@@ -716,6 +716,7 @@ final class ThemeSession {
       outputProfile: environment.usesNativeConsole ? environment.profile : null,
       mode: resolved.mode,
       onWriterFailure: period.writerFailed,
+      screenReader: resolved.screenReader,
     );
     period.done = done;
     done.then(

@@ -209,7 +209,8 @@ void main() {
             contains('\x1b[38;2;$foreground;49mProject name (Optional).'),
           );
           expect(text, contains('\x1b[38;2;$muted;49mLeft/Right move;'));
-          expect(text, contains('Enter submits. F1 opens help.'));
+          expect(text, contains('Enter submits.'));
+          expect(text, contains('F1 opens help.'));
           expect(text, contains('› '));
           expect(
             text.indexOf('Project name'),

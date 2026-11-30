@@ -612,11 +612,13 @@ void main() {
     final starter = lines.indexWhere((line) => line.contains('Starter'));
     final library = lines.indexWhere((line) => line.contains('Library'));
     final help = lines.indexWhere(
-      (line) => line.startsWith('hint:') && line.contains('F1'),
+      (line) => line.startsWith('hint:') && line.contains('Up/Down navigate'),
     );
+    final helpRoute = lines.indexWhere((line) => line.contains('F1'));
     expect(starter, greaterThan(0));
     expect(library, greaterThan(starter));
     expect(help, greaterThan(library));
+    expect(helpRoute, greaterThan(help));
     expect(
       lines.where((line) => line.startsWith('result:')),
       isNotEmpty,

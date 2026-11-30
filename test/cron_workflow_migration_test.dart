@@ -72,10 +72,13 @@ Iterable<String> _visibleLines(String text) => text
     )
     .where((line) => line.isNotEmpty);
 
-/// Reassembles text that guidance wrapping split at a display-cell boundary.
-/// Wrapping only inserts line breaks, so removing them restores the emitted
-/// content and lets a test assert content independently of the declared width.
-String _unwrapped(String text) => text.replaceAll('\n', '');
+/// Reassembles prose that guidance wrapping split at a display-cell boundary.
+/// A wrap consumes the whitespace between words, so restoring whitespace lets a
+/// test assert content independently of the declared width. Rich row repaints
+/// use carriage returns rather than newlines, so those boundaries are restored
+/// as whitespace too.
+String _unwrapped(String text) =>
+    text.replaceAll('\n', ' ').replaceAll('\r\x1b[2K', ' ');
 
 /// A selected output whose shared writer fails on every attempt.
 final class _ThrowingSink implements StringSink {
@@ -626,7 +629,7 @@ void main() {
     expect((linear as Accepted<CronExpression>).value.expression, '0 0 31 2 *');
     final linearGuidance = _visibleLines(linearOutput.toString())
         .takeWhile((line) => !line.startsWith('Current text:'));
-    final joined = linearGuidance.join();
+    final joined = linearGuidance.join(' ');
     expect(joined, contains('Enter an expression, then /preview'));
     expect(joined, contains('/help opens help'));
     for (final line in linearGuidance) {

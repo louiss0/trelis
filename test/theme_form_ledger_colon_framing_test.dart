@@ -1480,12 +1480,11 @@ void main() {
           'Name',
           structure: PromptStructure.colon,
         ).prompt(source: _scripted(mode, 'Ada\r', out), mode: mode);
-        expect(
-          _visibleLines(out.toString())
-              .where((line) => line.startsWith('hint:')),
-          isNotEmpty,
-          reason: mode.name,
-        );
+        final typedHint = mode == PromptMode.rich
+            ? RegExp(r'\x1b\[2Khint:').hasMatch(out.toString())
+            : _visibleLines(out.toString())
+                  .any((line) => line.startsWith('hint:'));
+        expect(typedHint, isTrue, reason: mode.name);
         expect(
           _visibleLines(out.toString()).where(
             (line) => line.startsWith(
@@ -1498,11 +1497,11 @@ void main() {
           isNotEmpty,
           reason: mode.name,
         );
-        expect(
-          _visibleLines(out.toString()).where((line) => line.startsWith('  ')),
-          isNotEmpty,
-          reason: mode.name,
-        );
+        final typedBody = mode == PromptMode.rich
+            ? RegExp(r'\x1b\[2K  :: ').hasMatch(out.toString())
+            : _visibleLines(out.toString())
+                  .any((line) => line.startsWith('  '));
+        expect(typedBody, isTrue, reason: mode.name);
       }
     });
   });

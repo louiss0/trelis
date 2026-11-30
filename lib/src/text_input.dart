@@ -334,10 +334,10 @@ void _writeStructureIntro(
   required ({String title, String guidance}) parts,
   required TerminalColor foreground,
   bool rawWhenUnframed = false,
+  bool includeGuidance = true,
 }) {
-  final joined = parts.guidance.isEmpty
-      ? parts.title
-      : '${parts.title} ${parts.guidance}';
+  final guidance = spine.screenReader || !includeGuidance ? '' : parts.guidance;
+  final joined = guidance.isEmpty ? parts.title : '${parts.title} $guidance';
   if (!usesStructureFraming(spine.structure)) {
     // An unframed component keeps its reference introduction: the components
     // that never route through the spine keep their single unwrapped line, and
@@ -346,16 +346,32 @@ void _writeStructureIntro(
       output.writeln(joined);
       spine.countWrappedRow(joined);
     } else {
-      spine.write(output, joined, foreground: foreground, closes: true);
+      spine.write(
+        output,
+        joined,
+        foreground: foreground,
+        closes: true,
+        prose: true,
+      );
     }
     return;
   }
   if (spine.encloses || spine.heads) {
     spine.heading(output, parts.title, foreground: foreground);
-    spine.hint(output, parts.guidance, foreground: foreground);
+    if (!spine.screenReader && guidance.isNotEmpty) {
+      spine.hint(output, guidance, foreground: foreground);
+    } else {
+      spine.closeEnclosure(output);
+    }
     return;
   }
-  spine.write(output, joined, foreground: foreground, closes: true);
+  spine.write(
+    output,
+    joined,
+    foreground: foreground,
+    closes: true,
+    prose: true,
+  );
 }
 
 /// Joins the non-empty parts of component help guidance.
@@ -496,6 +512,7 @@ final class TerminalSession {
     this._applicationPreference,
     this._outputProfile,
     this._onWriterFailure,
+    this._screenReader,
   ) {
     _writer = SharedOutputCoordinator(
       _output,
@@ -511,6 +528,7 @@ final class TerminalSession {
   final PromptMode? _applicationPreference;
   final OutputProfile? _outputProfile;
   final void Function(Object error, StackTrace stackTrace)? _onWriterFailure;
+  final bool _screenReader;
   final SharedReaderCoordinator _readers = SharedReaderCoordinator();
   final List<TerminalSessionFeedbackRegion> _feedback = [];
   final Map<int, int> _liveGenerations = {};
@@ -1184,6 +1202,7 @@ final class TerminalSession {
     PromptMode? applicationPreference,
     OutputProfile? outputProfile,
     void Function(Object error, StackTrace stackTrace)? onWriterFailure,
+    bool screenReader = false,
   }) async {
     if (source != null && terminal != null) {
       throw ArgumentError('Specify either source or terminal, not both.');
@@ -1207,6 +1226,7 @@ final class TerminalSession {
       applicationPreference,
       outputProfile,
       onWriterFailure,
+      screenReader,
     );
     // Replace the temporary claim with the handle exposed to the callback.
     _screenOwners[selectedSink as Object] = session;
@@ -1494,6 +1514,41 @@ bool _structureAscii(OutputProfile? profile) =>
     profile.glyphs == GlyphSet.ascii ||
     profile.glyphs == GlyphSet.automatic;
 
+/// The first and continuation leads a heading structure gives one live hint
+/// row, plus the cells the wrap must reserve for them.
+({String first, String continuation, int cells, int? width})? _headingLiveHint(
+  PromptStructure structure, {
+  required bool ascii,
+  required int? width,
+}) {
+  final heading = headingGlyphsFor(structure, ascii: ascii);
+  if (heading == null) return null;
+  final stageWidth = heading.drawsBand
+      ? structureBandWidth(structure, width)
+      : heading.drawsRule
+      ? structureRuleWidth(structure, width)
+      : width;
+  final lead = heading.hintLead;
+  final leadCells = heading.hintLeadCells;
+  final narrow = stageWidth != null && leadCells + 1 > stageWidth;
+  final trimmed = heading.hintPrefix.trimRight();
+  final trimmedCells = TextDisplayMap(trimmed).cellWidth;
+  final dropsMarker = stageWidth != null && trimmedCells + 1 > stageWidth;
+  final first = dropsMarker ? '' : (narrow ? trimmed : lead);
+  final continuation = dropsMarker
+      ? ''
+      : narrow
+      ? ' ' * trimmedCells
+      : '${heading.hintIndent ?? heading.bodyIndent}'
+            '${' ' * heading.hintPrefixCells}';
+  return (
+    first: first,
+    continuation: continuation,
+    cells: TextDisplayMap(first).cellWidth,
+    width: stageWidth,
+  );
+}
+
 /// Whether [profile] declares support for monochrome SGR styles, so a label
 /// band may be drawn inverted as well as filled.
 ///
@@ -1543,6 +1598,9 @@ final class _StructureSpine {
   /// cannot see those writes, so [reset] asks the session for them, rewinds
   /// over their rows and re-emits them above the frame.
   final TerminalSession? session;
+
+  /// Whether the owning session resolved screen-reader presentation.
+  bool get screenReader => session?._screenReader == true;
   int _lines = 0;
   bool _open = false;
   bool _closed = false;
@@ -1702,13 +1760,19 @@ final class _StructureSpine {
     StringSink output,
     String text,
     TerminalColor foreground,
-    Iterable<String> atomicText,
-  ) {
+    Iterable<String> atomicText, {
+    bool prose = false,
+  }) {
     if (!_open) {
       _openEnclosure(output, text, foreground, atomicText);
       return;
     }
-    for (final line in _wrapText(text, _contentWidth, atomicText: atomicText)) {
+    for (final line in _wrapText(
+      text,
+      _contentWidth,
+      atomicText: atomicText,
+      prose: prose,
+    )) {
       _emit(
         output,
         enclosureBodyRow(
@@ -1744,14 +1808,32 @@ final class _StructureSpine {
     );
   }
 
+  /// Closes an enclosure whose compact hint is presented elsewhere.
+  ///
+  /// Rich editors repaint their essential guidance below the editable row, and
+  /// screen-reader presentation moves that guidance before the prompt. Neither
+  /// case may leave the already opened frame without its bottom rule.
+  void closeEnclosure(StringSink output) {
+    if (!_encloses) return;
+    _flushPendingClose(output);
+    _closeEnclosure(output);
+    _closed = true;
+  }
+
   /// Writes a compact block outside a closed frame.
   void _writeOutside(
     StringSink output,
     String text,
     TerminalColor foreground, {
     Iterable<String> atomicText = const [],
+    bool prose = false,
   }) {
-    for (final line in _wrapText(text, _outsideWidth, atomicText: atomicText)) {
+    for (final line in _wrapText(
+      text,
+      _outsideWidth,
+      atomicText: atomicText,
+      prose: prose,
+    )) {
       _emit(output, '  $line', foreground);
     }
   }
@@ -1775,6 +1857,7 @@ final class _StructureSpine {
     bool compact = false,
     Iterable<String> atomicText = const [],
     StageEvent event = StageEvent.body,
+    bool prose = false,
   }) {
     if (_encloses) {
       _flushPendingClose(output);
@@ -1782,10 +1865,16 @@ final class _StructureSpine {
         // A stage that already reported its compact hint keeps later events
         // outside the frame, and they never repaint the frame above them.
         _closeEnclosure(output);
-        _writeOutside(output, text, foreground, atomicText: atomicText);
+        _writeOutside(
+          output,
+          text,
+          foreground,
+          atomicText: atomicText,
+          prose: prose,
+        );
         return;
       }
-      _writeEnclosed(output, text, foreground, atomicText);
+      _writeEnclosed(output, text, foreground, atomicText, prose: prose);
       if (closes) {
         _closeEnclosure(output);
         _closed = true;
@@ -1793,7 +1882,14 @@ final class _StructureSpine {
       return;
     }
     if (_heading != null) {
-      _writeHeadedBody(output, text, foreground, atomicText, event: event);
+      _writeHeadedBody(
+        output,
+        text,
+        foreground,
+        atomicText,
+        event: event,
+        prose: prose,
+      );
       return;
     }
     final available = width == null
@@ -1806,7 +1902,12 @@ final class _StructureSpine {
     if (narrowEnclosure) {
       // Narrow output keeps the enclosure's left rule as its marker instead of
       // silently becoming an unframed component.
-      final lines = _wrapText(text, available, atomicText: atomicText);
+      final lines = _wrapText(
+        text,
+        available,
+        atomicText: atomicText,
+        prose: prose,
+      );
       _open = !closes;
       for (final line in lines) {
         if (line.isEmpty) continue;
@@ -1825,7 +1926,7 @@ final class _StructureSpine {
     final framed = frameStructureLines(
       structure,
       ascii: ascii,
-      lines: _wrapText(text, available, atomicText: atomicText),
+      lines: _wrapText(text, available, atomicText: atomicText, prose: prose),
       opens: !_open,
       closes: closes,
     );
@@ -1852,6 +1953,7 @@ final class _StructureSpine {
     bool closes = false,
     Iterable<String> atomicText = const [],
     StageEvent event = StageEvent.body,
+    bool prose = false,
   }) {
     if (_heading == null) {
       final joined = body.isEmpty ? title : '$title $body';
@@ -1861,6 +1963,7 @@ final class _StructureSpine {
         foreground: foreground,
         closes: closes,
         atomicText: atomicText,
+        prose: prose,
       );
       return;
     }
@@ -1873,6 +1976,7 @@ final class _StructureSpine {
       closes: closes,
       atomicText: atomicText,
       event: event,
+      prose: prose,
     );
   }
 
@@ -2039,6 +2143,7 @@ final class _StructureSpine {
     TerminalColor foreground,
     Iterable<String> atomicText, {
     StageEvent event = StageEvent.body,
+    bool prose = false,
   }) {
     final glyphs = _heading!;
     // Body rows are measured against the same stage width the heading and the
@@ -2056,7 +2161,12 @@ final class _StructureSpine {
           : (stageWidth - (dropsLabel ? 0 : leadCells)).clamp(1, stageWidth);
       final continuation = ' ' * (dropsLabel ? 0 : leadCells);
       var firstLine = true;
-      for (final line in _wrapText(text, available, atomicText: atomicText)) {
+      for (final line in _wrapText(
+        text,
+        available,
+        atomicText: atomicText,
+        prose: prose,
+      )) {
         if (line.isEmpty) continue;
         _emit(output, '${firstLine ? lead : continuation}$line', foreground);
         firstLine = false;
@@ -2066,7 +2176,12 @@ final class _StructureSpine {
     final available = stageWidth == null
         ? null
         : (stageWidth - glyphs.bodyIndentCells).clamp(1, stageWidth);
-    for (final line in _wrapText(text, available, atomicText: atomicText)) {
+    for (final line in _wrapText(
+      text,
+      available,
+      atomicText: atomicText,
+      prose: prose,
+    )) {
       if (line.isEmpty) continue;
       _emit(output, glyphs.body(line), foreground);
     }
@@ -2083,7 +2198,13 @@ final class _StructureSpine {
     String text, {
     required TerminalColor foreground,
     Iterable<String> atomicText = const [],
+    bool prose = true,
+    bool suppressInScreenReader = true,
   }) {
+    if (suppressInScreenReader && screenReader) {
+      closeEnclosure(output);
+      return;
+    }
     final glyphs = _heading;
     if (glyphs != null) {
       // A heading structure keeps its hint under the body rows, marked with the
@@ -2111,7 +2232,12 @@ final class _StructureSpine {
           ? null
           : (stageWidth - TextDisplayMap(first).cellWidth).clamp(1, stageWidth);
       var firstLine = true;
-      for (final line in _wrapText(text, available, atomicText: atomicText)) {
+      for (final line in _wrapText(
+        text,
+        available,
+        atomicText: atomicText,
+        prose: prose,
+      )) {
         if (line.isEmpty) continue;
         _emit(output, '${firstLine ? first : continuation}$line', foreground);
         firstLine = false;
@@ -2125,12 +2251,19 @@ final class _StructureSpine {
         foreground: foreground,
         closes: true,
         atomicText: atomicText,
+        prose: prose,
       );
       return;
     }
     _flushPendingClose(output);
     _closeEnclosure(output);
-    _writeOutside(output, text, foreground, atomicText: atomicText);
+    _writeOutside(
+      output,
+      text,
+      foreground,
+      atomicText: atomicText,
+      prose: prose,
+    );
     _closed = true;
   }
 
@@ -2227,6 +2360,7 @@ List<String> _wrapText(
   String text,
   int? width, {
   Iterable<String> atomicText = const [],
+  bool prose = false,
 }) {
   final paragraphs = text.split(_paragraphBreak);
   if (width == null) {
@@ -2234,8 +2368,151 @@ List<String> _wrapText(
   }
   return [
     for (final paragraph in paragraphs)
-      ..._wrapParagraph(paragraph, width, atomicText: atomicText),
+      ..._wrapParagraph(paragraph, width, atomicText: atomicText, prose: prose),
   ];
+}
+
+/// Whether [text] ends a sentence after any closing punctuation.
+bool _sentenceTerminal(String text) {
+  var end = text.trimRight();
+  while (end.isNotEmpty &&
+      (end.endsWith(')') ||
+          end.endsWith(']') ||
+          end.endsWith('"') ||
+          end.endsWith("'"))) {
+    end = end.substring(0, end.length - 1);
+  }
+  return end.endsWith('.') || end.endsWith('?') || end.endsWith('!');
+}
+
+/// Wraps measured prose without splitting a word.
+///
+/// Separate sentences share a line only while their combined display width fits
+/// within 75% of the usable width. A single sentence may use the full width; a
+/// longer sentence wraps at a word boundary, and only a single word that cannot
+/// fit at all is split by display cells.
+List<String> _wrapProsePieces(
+  List<({String text, int cells})> pieces,
+  int width,
+) {
+  final joinBudget = (width * 3) ~/ 4;
+  final joinLimit = joinBudget < 1 ? 1 : joinBudget;
+  final lineLimit = width < 1 ? 1 : width;
+  final words = <({String text, int cells})>[];
+  var word = StringBuffer();
+  var cells = 0;
+  void flushWord() {
+    if (word.isEmpty) return;
+    words.add((text: word.toString(), cells: cells));
+    word = StringBuffer();
+    cells = 0;
+  }
+
+  for (final piece in pieces) {
+    if (piece.text == ' ') {
+      flushWord();
+    } else {
+      word.write(piece.text);
+      cells += piece.cells;
+    }
+  }
+  flushWord();
+  if (words.isEmpty) return const [''];
+
+  final sentences = <List<({String text, int cells})>>[];
+  var sentence = <({String text, int cells})>[];
+  for (final item in words) {
+    sentence.add(item);
+    if (_sentenceTerminal(item.text)) {
+      sentences.add(sentence);
+      sentence = <({String text, int cells})>[];
+    }
+  }
+  if (sentence.isNotEmpty) sentences.add(sentence);
+
+  int sentenceCells(List<({String text, int cells})> value) {
+    var result = 0;
+    for (var index = 0; index < value.length; index++) {
+      result += value[index].cells;
+      if (index + 1 < value.length) result++;
+    }
+    return result;
+  }
+
+  String sentenceText(List<({String text, int cells})> value) =>
+      value.map((item) => item.text).join(' ');
+
+  List<String> wrapSentence(List<({String text, int cells})> value) {
+    final lines = <String>[];
+    var line = StringBuffer();
+    var lineCells = 0;
+    void flush() {
+      if (line.isEmpty) return;
+      lines.add(line.toString());
+      line = StringBuffer();
+      lineCells = 0;
+    }
+
+    for (final item in value) {
+      if (item.cells > lineLimit) {
+        flush();
+        var fragment = StringBuffer();
+        var fragmentCells = 0;
+        for (final entry in TextDisplayMap(item.text).entries) {
+          if (fragmentCells > 0 &&
+              fragmentCells + entry.cellWidth > lineLimit) {
+            lines.add(fragment.toString());
+            fragment = StringBuffer();
+            fragmentCells = 0;
+          }
+          fragment.write(entry.display);
+          fragmentCells += entry.cellWidth;
+        }
+        if (fragment.isNotEmpty) lines.add(fragment.toString());
+        continue;
+      }
+      final addition = lineCells == 0 ? item.cells : lineCells + 1 + item.cells;
+      if (addition > lineLimit) flush();
+      if (line.isNotEmpty) line.write(' ');
+      line.write(item.text);
+      lineCells = lineCells == 0 ? item.cells : lineCells + 1 + item.cells;
+    }
+    flush();
+    return lines;
+  }
+
+  final lines = <String>[];
+  var current = '';
+  var currentCells = 0;
+  void flushSentenceLine() {
+    if (current.isEmpty) return;
+    lines.add(current);
+    current = '';
+    currentCells = 0;
+  }
+
+  for (final item in sentences) {
+    final cells = sentenceCells(item);
+    if (cells <= lineLimit) {
+      final addition = currentCells == 0 ? cells : currentCells + 1 + cells;
+      if (addition <= joinLimit) {
+        current = current.isEmpty
+            ? sentenceText(item)
+            : '$current ${sentenceText(item)}';
+        currentCells = addition;
+        continue;
+      }
+    }
+    flushSentenceLine();
+    if (cells <= lineLimit) {
+      current = sentenceText(item);
+      currentCells = cells;
+    } else {
+      lines.addAll(wrapSentence(item));
+    }
+  }
+  flushSentenceLine();
+  return lines;
 }
 
 final _paragraphBreak = RegExp('\r\n|\n');
@@ -2244,6 +2521,7 @@ List<String> _wrapParagraph(
   String text,
   int width, {
   Iterable<String> atomicText = const [],
+  bool prose = false,
 }) {
   // DisplayText's visible control spelling is one protected display unit: a
   // wrap may precede it but must not split `\\u{202E}` into misleading pieces.
@@ -2267,6 +2545,9 @@ List<String> _wrapParagraph(
     offset = match.end;
   }
   addMeasured(text.substring(offset));
+  if (prose) {
+    return _wrapProsePieces(pieces, width);
+  }
   final lines = <String>[];
   var line = StringBuffer();
   var cells = 0;
@@ -2346,6 +2627,7 @@ void _renderTextInputOpening(
   OutputProfile? outputProfile,
   ColorTheme colors = ColorThemes.terminalDefault,
   PromptStructure structure = PromptStructure.plain,
+  TerminalSession? session,
 }) {
   final composition = _composeTextInput(
     TextInputPresentationContent(
@@ -2376,24 +2658,32 @@ void _renderTextInputOpening(
     width: width,
     background: colors.background,
     border: colors.border,
+    session: session,
   );
   spine.heading(output, header, foreground: colors.foreground);
-  if (spine.encloses || spine.heads) {
-    // A frame or a decorated heading ends with its compact hint, so the
-    // guidance and the command hint are both marked blocks below it.
-    spine.hint(output, guidance, foreground: colors.muted);
-  } else {
-    // A rail or branch keeps its merged spine: the guidance continues the
-    // structural line only when no command hint closes it.
-    spine.write(
-      output,
-      guidance,
-      foreground: colors.muted,
-      closes: commandHint == null,
-    );
+  final bottomInLiveRegion = !linear;
+  if (bottomInLiveRegion || spine.screenReader) {
+    spine.closeEnclosure(output);
   }
-  if (commandHint != null) {
-    spine.hint(output, commandHint, foreground: colors.muted);
+  if (linear && !spine.screenReader) {
+    if (spine.encloses || spine.heads) {
+      // A frame or a decorated heading ends with its compact hint, so the
+      // guidance and the command hint are both marked blocks below it.
+      spine.hint(output, guidance, foreground: colors.muted);
+    } else {
+      // A rail or branch keeps its merged spine: the guidance continues the
+      // structural line only when no command hint closes it.
+      spine.write(
+        output,
+        guidance,
+        foreground: colors.muted,
+        closes: commandHint == null,
+        prose: true,
+      );
+    }
+    if (commandHint != null) {
+      spine.hint(output, commandHint, foreground: colors.muted);
+    }
   }
 }
 
@@ -2454,7 +2744,12 @@ void _renderTextInputValidation(
   );
   if (!spine.encloses && !spine.heads) {
     // A rail, branch or plain stage keeps its single closing validation block.
-    spine.hint(output, validation, foreground: colors.error);
+    spine.hint(
+      output,
+      validation,
+      foreground: colors.error,
+      suppressInScreenReader: false,
+    );
     return;
   }
   // A validation is stage content, not the compact hint: the message is the
@@ -2847,6 +3142,7 @@ final class TextInput {
       outputProfile: effectiveProfile,
       colors: effectiveColors,
       structure: structure,
+      session: session,
     );
     scripted.transcript?._event(
       TextInputPresentationEventKind.opened,
@@ -2883,6 +3179,9 @@ final class TextInput {
           linearHelpText: linearHelpText,
           onChanged: rich ? null : _onChanged,
           livePreview: rich ? _livePreview : null,
+          bottomHint: rich && resolved?.screenReader != true
+              ? _textInputGuidance(linear: false, instructions: instructions)
+              : null,
           transcript: scripted.transcript,
           outputProfile: effectiveProfile,
           colors: effectiveColors,
@@ -2997,6 +3296,7 @@ Future<({String action, String value})> _edit(
   void Function(int caret)? onCaretChanged,
   void Function(bool belowEditableRow)? onEditableRowBoundary,
   String? Function(String draft)? livePreview,
+  String? bottomHint,
   void Function()? onHelpDismissed,
   void Function(bool visible)? onHelpVisibilityChanged,
   TextInputTranscript? transcript,
@@ -3031,12 +3331,13 @@ Future<({String action, String value})> _edit(
   }
   var activeProfile = outputProfile;
 
-  /// Whether a live preview is currently drawn below the editable row.
+  /// Whether live rows are currently drawn below the editable row.
   ///
-  /// The preview is live state rather than committed history: [display] draws it
-  /// inside the region it rewrites, and anything that commits a line or ends
-  /// the editor erases it instead of leaving it behind.
-  var previewDrawn = false;
+  /// Preview and guidance rows are live state rather than committed history:
+  /// [display] draws them inside the region it rewrites, and anything that
+  /// commits a line or ends the editor erases them instead of leaving them
+  /// behind.
+  var liveRowsDrawn = false;
 
   /// Writes one editor event through the component's structural grammar.
   ///
@@ -3071,18 +3372,19 @@ Future<({String action, String value})> _edit(
       closes: closes,
       compact: compact,
       event: event,
+      prose: true,
     );
   }
 
-  /// Erases the live preview drawn below the editable row.
+  /// Erases the live rows drawn below the editable row.
   ///
-  /// The preview is part of the region the rich renderer rewrites, so a write
-  /// that commits history or ends the editor releases it first: only the draft
-  /// row the reader already had stays behind. Sequential and private entries
-  /// never draw the preview, so this is a no-op for them.
-  void finishLivePreview() {
-    if (!previewDrawn) return;
-    previewDrawn = false;
+  /// Those rows are part of the region the rich renderer rewrites, so a write
+  /// that commits history or ends the editor releases them first: only the
+  /// draft row the reader already had stays behind. Sequential and private
+  /// entries never draw the rows, so this is a no-op for them.
+  void finishLiveRows() {
+    if (!liveRowsDrawn) return;
+    liveRowsDrawn = false;
     // The caret is parked on the editable row, so the rows below it are the
     // only ones to release; clearing to the end of the screen also removes the
     // rows a multi-row or overlong preview drew.
@@ -3097,7 +3399,7 @@ Future<({String action, String value})> _edit(
 
   /// Ends the editor with [action], releasing the live preview first.
   ({String action, String value}) leave(String action, [String value = '']) {
-    finishLivePreview();
+    finishLiveRows();
     return (action: action, value: value);
   }
 
@@ -3106,7 +3408,7 @@ Future<({String action, String value})> _edit(
   /// A refusal or a validation notice is a [StageEvent.warning] so a grammar
   /// that spells typed labels presents it as one; guidance keeps its body row.
   void notice(String text, {StageEvent event = StageEvent.body}) {
-    finishLivePreview();
+    finishLiveRows();
     if (!sequential && !secret) output.writeln();
     writeEvent(text, closes: true, compact: true, event: event);
   }
@@ -3123,7 +3425,7 @@ Future<({String action, String value})> _edit(
   /// entry never exposes a draft row to terminate.
   void finishEditableRow() {
     if (sequential || secret) return;
-    finishLivePreview();
+    finishLiveRows();
     void clear() => output.write('\r\x1b[2K\n');
     final activeSession = session;
     if (activeSession == null) {
@@ -3271,6 +3573,11 @@ Future<({String action, String value})> _edit(
     );
     final liveCells = TextDisplayMap(livePrefix).cellWidth;
     final totalWidth = profile == null ? null : _textInputWidth(profile);
+    final headingHint = _headingLiveHint(
+      structure,
+      ascii: _structureAscii(profile),
+      width: totalWidth,
+    );
     if (totalWidth != null) {
       // The live marker is structural chrome; each truthful overflow marker
       // consumes one cell too. Reserve the declared marker and both markers
@@ -3303,37 +3610,71 @@ Future<({String action, String value})> _edit(
     );
     final editable = _slot(composition, PresentationSlot.body);
     final preview = livePreview?.call(chars.join());
+    final hintWidth = totalWidth == null
+        ? null
+        : ((headingHint?.width ?? totalWidth) -
+                  (headingHint?.cells ?? liveCells))
+              .clamp(1, headingHint?.width ?? totalWidth);
+    final liveBottomHint = session?._screenReader == true ? null : bottomHint;
+    final hintRows = liveBottomHint == null
+        ? const <String>[]
+        : [
+            for (final row in _wrapText(liveBottomHint, hintWidth, prose: true))
+              if (row.isNotEmpty) row,
+          ];
     writePrompt(() {
       output.write(
         '\r\x1b[2K$livePrefix${start > 0 ? '<' : ''}${_colorText(_renderEditableText(editable, beforeCaret: true), colors.foreground, colors.background, outputProfile)}\x1b[s${_colorText(_renderEditableText(editable, beforeCaret: false), colors.foreground, colors.background, outputProfile)}${end < chars.length ? '>' : ''}\x1b[u',
       );
-      if (preview == null && !previewDrawn) return;
-      // A live preview is part of this region rather than a line appended
-      // around it: it is drawn under the editable row, the same marker starts
-      // every row of it, and each row is cleared before it is rewritten, so a
-      // keystroke replaces the preview instead of adding another copy to the
-      // transcript. A preview may be several rows (the returned text is split
-      // on newlines), and clearing to the end of the screen after the last one
-      // releases the rows a longer previous preview drew — including the rows
-      // an overlong row wrapped onto — before the caret returns to the editable
-      // row.
+      if (preview == null && hintRows.isEmpty && !liveRowsDrawn) return;
+      // Live rows belong to the region rather than to the transcript: the
+      // preview and the guidance are drawn under the editable row, cleared on
+      // every repaint and released when the editor leaves. Clearing to the end
+      // of the screen after the last row also releases rows a longer previous
+      // region drew before the caret returns to the editable row.
       output.write('\x1b[s');
-      final previewRows = preview?.split('\n') ?? const [''];
-      for (var row = 0; row < previewRows.length; row++) {
+      final previewRows = preview?.split('\n') ?? const <String>[];
+      for (final row in previewRows) {
         output.write('\n\r\x1b[2K');
-        if (preview != null) {
-          output.write(
-            _colorText(
-              '$livePrefix${previewRows[row]}',
-              colors.foreground,
-              colors.background,
-              outputProfile,
-            ),
-          );
-        }
+        output.write(
+          _colorText(
+            '$livePrefix$row',
+            colors.foreground,
+            colors.background,
+            outputProfile,
+          ),
+        );
       }
-      output.write('\x1b[J\x1b[u');
-      previewDrawn = preview != null;
+      for (var index = 0; index < hintRows.length; index++) {
+        final row = hintRows[index];
+        final hintPrefix = usesStructurePrefix(structure)
+            ? (index == hintRows.length - 1
+                  ? glyphsFor(
+                      structure,
+                      ascii: _structureAscii(outputProfile),
+                    ).end
+                  : livePrefix)
+            : usesStructureEnclosure(structure)
+            ? '  '
+            : headingHint != null
+            ? (index == 0 ? headingHint.first : headingHint.continuation)
+            : livePrefix;
+        output.write('\n\r\x1b[2K');
+        output.write(
+          _colorText(
+            '$hintPrefix$row',
+            colors.muted,
+            colors.background,
+            outputProfile,
+          ),
+        );
+      }
+      if (previewRows.isEmpty && hintRows.isEmpty) {
+        output.write('\n\r\x1b[J\x1b[u');
+      } else {
+        output.write('\x1b[J\x1b[u');
+      }
+      liveRowsDrawn = previewRows.isNotEmpty || hintRows.isNotEmpty;
     });
   }
 
@@ -3488,7 +3829,7 @@ Future<({String action, String value})> _edit(
             '\r\x1b[2K$promptPrefix${DisplayText.from(chars.join()).value}',
           );
         }
-        finishLivePreview();
+        finishLiveRows();
         output.writeln();
         if (!sequential && !secret) onEditableRowBoundary?.call(true);
         var text = chars.join();
@@ -4321,7 +4662,7 @@ final class Password {
     spine.opening(
       scripted.output,
       title: '$label (${required ? 'Required' : 'Optional'}).',
-      body: 'Hidden entry; Enter opens actions. F1 opens help; Escape cancels; Ctrl+C interrupts.',
+      body: spine.screenReader ? '' : 'Hidden entry; Enter opens actions. F1 opens help; Escape cancels; Ctrl+C interrupts.',
       foreground: colors.foreground,
       bodyForeground: colors.muted,
       closes: !mask && initialValue.isEmpty,
@@ -4374,6 +4715,7 @@ final class Password {
             scripted.output,
             'Actions: submit, edit, clear, help, cancel. /help and /cancel are also available. Enter an action:',
             foreground: colors.foreground,
+            suppressInScreenReader: false,
           );
           final action = await _edit(
             inputKeys,
@@ -4741,7 +5083,12 @@ abstract class _BooleanPrompt {
         if (_isHelpGesture(key)) {
           if (help) continue;
           help = true;
-          writeStyled(_help(linear: false), colors.foreground);
+          spine.write(
+            out,
+            _help(linear: false),
+            foreground: colors.foreground,
+            prose: true,
+          );
           continue;
         }
         if (help) continue;
@@ -4956,11 +5303,13 @@ final class Multiline {
       closes: closes,
       event: event,
     );
+    final bottomInLiveRegion = mode == PromptMode.rich && !spine.screenReader;
     _writeStructureIntro(
       spine,
       out,
       parts: _openingParts(linear: mode == PromptMode.linear),
       foreground: colors.foreground,
+      includeGuidance: !bottomInLiveRegion,
     );
     final inputKeys =
         keys ?? SharedTerminalReader(scripted.input.transform(utf8.encoder));
@@ -5146,6 +5495,21 @@ final class Multiline {
     var action = 0;
     var help = false;
     var activeProfile = effectiveProfile;
+    var guidanceDrawn = false;
+    final richGuidance = bottomInLiveRegion
+        ? _openingParts(linear: false).guidance
+        : '';
+    void finishGuidance() {
+      if (!guidanceDrawn) return;
+      guidanceDrawn = false;
+      void clear() => out.write('\x1b[s\n\r\x1b[J\x1b[u');
+      if (session == null) {
+        clear();
+      } else {
+        session._writeShared(clear);
+      }
+    }
+
     void insert(String text) {
       final before = chars.take(pos).join() + text;
       final candidate = before + chars.skip(pos).join();
@@ -5182,6 +5546,11 @@ final class Multiline {
       String visible(Iterable<String> part) =>
           part.join().replaceAll(r'\', r'\\').replaceAll('\t', r'\t');
       final width = _textInputWidth(activeProfile);
+      final livePrefix = structureLivePrefix(
+        structure,
+        ascii: _structureAscii(activeProfile),
+      );
+      final liveCells = TextDisplayMap(livePrefix).cellWidth;
       var shownStart = start;
       var shownEnd = end;
       if (width != null) {
@@ -5189,7 +5558,7 @@ final class Multiline {
         // the remaining budget centres on the logical caret in the current
         // line, measured in display cells rather than code units.
         int cells(String cluster) => TextDisplayMap(cluster).cellWidth;
-        final prefixCells = 'Line $line: '.length;
+        final prefixCells = liveCells + 'Line $line: '.length;
         final budget = (width - prefixCells - 2).clamp(
           0,
           _textInputTotalWidthCap,
@@ -5207,8 +5576,48 @@ final class Multiline {
         }
       }
       out.write(
-        '\r\x1b[2KLine $line: ${shownStart > start ? '<' : ''}${visible(chars.getRange(shownStart, pos))}\x1b[s${visible(chars.getRange(pos, shownEnd))}${shownEnd < end ? '>' : ''}\x1b[u',
+        '\r\x1b[2K${livePrefix}Line $line: ${shownStart > start ? '<' : ''}${visible(chars.getRange(shownStart, pos))}\x1b[s${visible(chars.getRange(pos, shownEnd))}${shownEnd < end ? '>' : ''}\x1b[u',
       );
+      final headingHint = _headingLiveHint(
+        structure,
+        ascii: _structureAscii(activeProfile),
+        width: width,
+      );
+      final hintWidth = width == null
+          ? null
+          : ((headingHint?.width ?? width) - (headingHint?.cells ?? liveCells))
+                .clamp(1, headingHint?.width ?? width);
+      final guidanceRows = [
+        for (final row in _wrapText(richGuidance, hintWidth, prose: true))
+          if (row.isNotEmpty) row,
+      ];
+      out.write('\x1b[s');
+      for (var index = 0; index < guidanceRows.length; index++) {
+        final row = guidanceRows[index];
+        final hintPrefix = usesStructurePrefix(structure)
+            ? (index == guidanceRows.length - 1
+                  ? glyphsFor(
+                      structure,
+                      ascii: _structureAscii(activeProfile),
+                    ).end
+                  : livePrefix)
+            : usesStructureEnclosure(structure)
+            ? '  '
+            : headingHint != null
+            ? (index == 0 ? headingHint.first : headingHint.continuation)
+            : livePrefix;
+        out.write('\n\r\x1b[2K');
+        out.write(
+          _colorText(
+            '$hintPrefix$row',
+            colors.muted,
+            colors.background,
+            activeProfile,
+          ),
+        );
+      }
+      out.write('\x1b[J\x1b[u');
+      guidanceDrawn = guidanceRows.isNotEmpty;
     }
 
     display();
@@ -5300,6 +5709,7 @@ final class Multiline {
             _help(linear: false),
             foreground: colors.foreground,
             closes: true,
+            prose: true,
           );
           continue;
         }
@@ -5436,6 +5846,7 @@ final class Multiline {
           out.write('\x1b[?1049l');
         }
       }
+      finishGuidance();
       session?._setPromptRepaint(null);
       resizeFallback?.cancel();
       await resizeSubscription?.cancel();
@@ -6150,7 +6561,12 @@ abstract class _SingleChoice<T> {
         }
         if (_isHelpGesture(key)) {
           help = true;
-          write(_help(linear: false), colors.foreground);
+          spine.write(
+            out,
+            DisplayText.from(_help(linear: false)).value,
+            foreground: colors.foreground,
+            prose: true,
+          );
           continue;
         }
         if (help) continue;
@@ -6667,7 +7083,13 @@ final class MultiSelect<T> {
         }
         if (_isHelpGesture(key)) {
           help = true;
-          write(_help(linear: false), colors.foreground, closes: true);
+          spine.write(
+            out,
+            DisplayText.from(_help(linear: false)).value,
+            foreground: colors.foreground,
+            closes: true,
+            prose: true,
+          );
           continue;
         }
         if (help) continue;
@@ -7058,6 +7480,7 @@ final class TimeInput {
         out,
         'Focus: ${controls[focus]}. Tab moves; Up/Down or + and - adjust a segment without wrapping; Enter edits a field or activates an action; F1 opens help; Escape cancels; Ctrl+C interrupts.',
         foreground: colors.foreground,
+        suppressInScreenReader: false,
       );
     }
 

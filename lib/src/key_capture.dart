@@ -1185,7 +1185,7 @@ final class Keybind<T> {
         background: colors.background,
         border: colors.border,
         outputProfile: profile,
-      ).write(out, text, foreground: colors.muted, closes: true);
+      ).write(out, text, foreground: colors.muted, closes: true, prose: true);
     }
 
     /// Opens the stage help screen for the current focus. While it is open
@@ -1208,7 +1208,13 @@ final class Keybind<T> {
           // editable row did.
           moveCursorTo(bottomRow());
           out.write('\x1b[2K');
-          spine.write(out, text, foreground: colors.muted, closes: true);
+          spine.write(
+            out,
+            text,
+            foreground: colors.muted,
+            closes: true,
+            prose: true,
+          );
           cursorBelowTop = bottomRow();
         }
       } else if (helpUsedAltScreen) {
@@ -1217,7 +1223,13 @@ final class Keybind<T> {
       } else {
         moveCursorTo(bottomRow());
         out.write('\x1b[2K');
-        spine.write(out, text, foreground: colors.muted, closes: true);
+        spine.write(
+          out,
+          text,
+          foreground: colors.muted,
+          closes: true,
+          prose: true,
+        );
         cursorBelowTop = bottomRow();
       }
     }

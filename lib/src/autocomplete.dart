@@ -150,6 +150,7 @@ final class Autocomplete {
       width: _textInputWidth(effectiveProfile),
       background: colors.background,
       border: colors.border,
+      session: session,
     );
     // An unframed component keeps its unwrapped event lines; a declared
     // structure frames and wraps them so rail/branch continuity or the
@@ -421,15 +422,21 @@ final class Autocomplete {
       width: _textInputWidth(effectiveProfile),
       background: colors.background,
       border: colors.border,
+      session: session,
     );
     // An unframed component keeps its unwrapped event lines; a declared
     // structure frames and wraps them so rail/branch continuity or the
     // enclosure holds.
+    var editorActive = false;
     void write(
       String text, {
       bool closes = false,
       StageEvent event = StageEvent.body,
     }) {
+      // A notice emitted while the editor owns its repaint region starts at
+      // the restored caret position. Move it onto the next row first so the
+      // state cue never appends itself to the editable row or the guidance.
+      if (editorActive) out.write('\n');
       if (!usesStructureFraming(structure)) {
         out.writeln(text);
         return;
@@ -443,27 +450,29 @@ final class Autocomplete {
       );
     }
 
+    final introParts = _instructionIntroParts(
+      instructions,
+      hidden: (
+        title: '${safe(label)}.',
+        guidance:
+            'Type text; Tab accepts a suggestion; Enter submits. F1 help.',
+      ),
+      compact: (
+        title: '${safe(label)}.',
+        guidance: 'Type text; Tab accepts a suggestion; Enter submits the text. F1 help.',
+      ),
+      expanded: (
+        title: '${safe(label)}.',
+        guidance: 'Type text; Up/Down inspect suggestions; Tab accepts the first or active candidate; Enter accepts an active candidate or submits text; Escape dismisses suggestions, then cancels.',
+      ),
+    );
     _writeStructureIntro(
       spine,
       out,
-      parts: _instructionIntroParts(
-        instructions,
-        hidden: (
-          title: '${safe(label)}.',
-          guidance:
-              'Type text; Tab accepts a suggestion; Enter submits. F1 help.',
-        ),
-        compact: (
-          title: '${safe(label)}.',
-          guidance: 'Type text; Tab accepts a suggestion; Enter submits the text. F1 help.',
-        ),
-        expanded: (
-          title: '${safe(label)}.',
-          guidance: 'Type text; Up/Down inspect suggestions; Tab accepts the first or active candidate; Enter accepts an active candidate or submits text; Escape dismisses suggestions, then cancels.',
-        ),
-      ),
+      parts: introParts,
       foreground: colors.foreground,
       rawWhenUnframed: true,
+      includeGuidance: false,
     );
     final inputKeys = keys ?? _Keys(source.input.transform(utf8.encoder));
     var value = initialValue;
@@ -597,6 +606,7 @@ final class Autocomplete {
 
     try {
       while (true) {
+        editorActive = true;
         final result = await _edit(
           inputKeys,
           value,
@@ -609,6 +619,7 @@ final class Autocomplete {
               effectiveProfile.alternateScreen == CapabilitySupport.supported,
           resizeObserver: source.resizeObserver,
           onChanged: changed,
+          bottomHint: introParts.guidance,
           onHelpVisibilityChanged: (visible) => helpVisible = visible,
           onHelpDismissed: () {
             if (deferredNotice case final text?) write(text);
@@ -682,6 +693,7 @@ final class Autocomplete {
             return null;
           },
         );
+        editorActive = false;
         if (result.action == 'cancel') return Cancelled();
         if (result.action == 'interrupt') return Interrupted();
         if (result.action == 'eof') return InputEnded();

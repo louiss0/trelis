@@ -634,8 +634,9 @@ void _expectEnclosed(
   }
   // The compact hint is outside a closed frame: rich repaints can draw more
   // than one frame, but each of them closes before the hint is written.
+  final bottomHint = RegExp(r'\x1b\[2K(?:\x1b\[[0-9;]*m)*  \S').hasMatch(text);
   expect(
-    lines.any((line) => line.startsWith('  ')),
+    lines.any((line) => line.startsWith('  ')) || bottomHint,
     isTrue,
     reason: 'the compact hint is indented outside the bottom rule',
   );

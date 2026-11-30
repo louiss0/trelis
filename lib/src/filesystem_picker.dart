@@ -592,6 +592,7 @@ final class _FilesystemPicker {
       width: _textInputWidth(effectiveProfile),
       background: colors.background,
       border: colors.border,
+      session: session,
     );
     if (error != null) {
       spine.write(

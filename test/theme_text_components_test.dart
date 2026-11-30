@@ -66,10 +66,7 @@ void main() {
         final text = output.toString();
         expect(text, contains('Hidden entry for Password.'));
         expect(text, contains('F1 opens help; hidden values stay hidden.'));
-        expect(
-          text.indexOf('Hidden entry for Password.'),
-          lessThan(text.indexOf('Hidden entry; Enter opens actions.')),
-        );
+        expect(text, isNot(contains('Hidden entry; Enter opens actions.')));
         expect(text, isNot(contains(canary)));
       },
     );
@@ -171,6 +168,14 @@ void main() {
         expect(text, contains('Notes lines. Enter adds a line'));
         expect(
           text.indexOf('Notes lines.'),
+          lessThan(text.indexOf('Notes (Optional')),
+        );
+        final helpRoutes = RegExp(r'/help opens help')
+            .allMatches(text)
+            .toList();
+        expect(helpRoutes, hasLength(1));
+        expect(
+          text.indexOf('/help opens help'),
           lessThan(text.indexOf('Notes (Optional')),
         );
       },

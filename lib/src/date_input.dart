@@ -611,7 +611,12 @@ final class DateInput {
           event: StageEvent.state,
         );
       }
-      spine.hint(out, cue, foreground: colors.foreground);
+      spine.hint(
+        out,
+        cue,
+        foreground: colors.foreground,
+        suppressInScreenReader: false,
+      );
     }
 
     var focus = 0;
@@ -796,6 +801,7 @@ final class DateInput {
       width: width,
       background: colors.background,
       border: colors.border,
+      session: session,
     );
     void write(
       String text, {
@@ -884,6 +890,7 @@ final class DateInput {
           out,
           'Type /submit to accept or /edit to return to the draft; /cancel cancels.',
           foreground: colors.foreground,
+          suppressInScreenReader: false,
         );
         var reviewFocus = 0;
         if (mode != PromptMode.linear) {
@@ -891,6 +898,7 @@ final class DateInput {
             out,
             'Review action: Edit. Tab or Ctrl+B changes action; Enter activates.',
             foreground: colors.foreground,
+            suppressInScreenReader: false,
           );
         }
         while (true) {
@@ -920,6 +928,7 @@ final class DateInput {
                         out,
                         'Review action: ${reviewFocus == 0 ? 'Edit' : 'Submit'}.',
                         foreground: colors.foreground,
+                        suppressInScreenReader: false,
                       );
                       return 'handled';
                     }

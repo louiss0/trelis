@@ -12,16 +12,23 @@ final _richProfile = OutputProfile(
 /// The marker a rail repeats on the live rows it does not enclose.
 const _rail = '| ';
 
+/// The closing marker of a rail's final guidance row.
+const _railEnd = r'\ ';
+
+/// A live row marker: continuation for a preview or guidance row, closure for
+/// the final guidance row.
+final _liveMarker = '(?:${RegExp.escape(_rail)}|${RegExp.escape(_railEnd)})';
+
 /// The rows one presentation of a preview rewrote below the draft row: the
 /// caret is saved, every row is cleared and rewritten, and the region below is
 /// cleared to the end of the screen before the caret returns to the draft.
 final _region = RegExp(
-  '${RegExp.escape('\x1b[s')}((?:${RegExp.escape('\n\r\x1b[2K$_rail')}'
-  '[^\\n\\x1b]*)+)${RegExp.escape('\x1b[J\x1b[u')}',
+  '${RegExp.escape('\x1b[s')}((?:${RegExp.escape('\n\r\x1b[2K')}'
+  '$_liveMarker[^\n\x1b]*)+)${RegExp.escape('\x1b[J\x1b[u')}',
 );
 
 /// One rewritten preview row inside a region, without its rail marker.
-final _row = RegExp('${RegExp.escape('\r\x1b[2K$_rail')}([^\\n\\x1b]*)');
+final _row = RegExp('${RegExp.escape('\r\x1b[2K')}$_liveMarker([^\n\x1b]*)');
 
 /// The bytes that release a preview: the caret parked on the editable row is
 /// saved, the region below the row is cleared, and the caret returns to the
@@ -33,6 +40,26 @@ List<List<String>> _regions(String transcript) => [
   for (final region in _region.allMatches(transcript))
     [for (final row in _row.allMatches(region.group(0)!)) row.group(1)!],
 ];
+
+const _guidanceRows = [
+  'Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits.',
+  'F1 opens help. Escape cancels; Ctrl+C interrupts.',
+];
+
+/// Preview rows without the mandatory bottom guidance that shares their live region.
+List<List<String>> _previewRegions(String transcript) => [
+  for (final region in _regions(transcript))
+    [
+      for (final row in region)
+        if (!_guidanceRows.contains(row)) row,
+    ],
+];
+
+void _expectGuidanceAtBottom(String transcript) {
+  for (final region in _regions(transcript)) {
+    expect(region.sublist(region.length - _guidanceRows.length), _guidanceRows);
+  }
+}
 
 /// The colour preview of a parsed draft: the value row and its hex row.
 const _colourValue = 'Value: #f00. sRGB: 1.0, 0.0, 0.0. Alpha: 1.0.';
@@ -88,7 +115,7 @@ void main() {
     // validation retry opens the editor once more.
     final transcript = await _colour('#f00x\r\x7f\r', PromptMode.rich);
 
-    expect(_regions(transcript), [
+    expect(_previewRegions(transcript), [
       [_colourNoDraft],
       [_colourInvalid],
       [_colourInvalid],
@@ -101,6 +128,7 @@ void main() {
       [_colourInvalid],
       [_colourValue, _colourHex],
     ]);
+    _expectGuidanceAtBottom(transcript);
     // Every copy of a preview row belongs to one of those regions: no keystroke
     // appends a duplicate line to the history around the draft.
     final outside = transcript.replaceAll(_region, '');
@@ -123,11 +151,12 @@ void main() {
   test('a rich duration input rewrites its interpretation in place', () async {
     final transcript = await _duration('1s\r', PromptMode.rich);
 
-    expect(_regions(transcript), [
+    expect(_previewRegions(transcript), [
       ['Interpretation unavailable: enter a valid duration.'],
       ['Interpretation unavailable: enter a valid duration.'],
       ['Elapsed interpretation: 1000000 microseconds.'],
     ]);
+    _expectGuidanceAtBottom(transcript);
     expect(
       'Elapsed interpretation: 1000000 microseconds.'.allMatches(transcript),
       hasLength(1),

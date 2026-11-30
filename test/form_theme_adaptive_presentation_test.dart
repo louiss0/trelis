@@ -495,7 +495,7 @@ void main() {
           reason: 'the status keeps its text label even when it wraps',
         );
         expect(plain, contains('Enter submits'));
-        expect(plain, contains('F1 help'));
+        expect(plain, contains(RegExp(r'F1\s+help')));
         expect(text, isNot(contains('\x1b[38;2;')));
         expect(text, isNot(contains('\x1b[48;2;')));
         expect(text, isNot(contains('\x1b[?1049h')));

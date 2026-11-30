@@ -209,6 +209,7 @@ final class PathInput {
       width: width,
       background: colors.background,
       border: colors.border,
+      session: session,
     );
     void write(
       String text,
@@ -237,13 +238,16 @@ final class PathInput {
       'Literal native path; no shell expansion. Returned paths do not guarantee later operations succeed.',
       colors.muted,
     );
-    spine.hint(
-      out,
-      linear
-          ? r'Enter edits the path, then review and confirm. Exact /help and /cancel are commands; quote them with a backslash. Double a leading backslash: enter three for a UNC pair. Identified paste is literal. Escape cancels; Ctrl+C interrupts.'
-          : 'Enter edits the path, then review and confirm. F1 opens help; Escape cancels; Ctrl+C interrupts.',
-      foreground: colors.muted,
-    );
+    final guidance = linear
+        ? r'Enter edits the path, then review and confirm. Exact /help and /cancel are commands; quote them with a backslash. Double a leading backslash: enter three for a UNC pair. Identified paste is literal. Escape cancels; Ctrl+C interrupts.'
+        : 'Enter edits the path, then review and confirm. F1 opens help; Escape cancels; Ctrl+C interrupts.';
+    final bottomInLiveRegion = !linear;
+    if (bottomInLiveRegion || spine.screenReader) {
+      spine.closeEnclosure(out);
+    }
+    if (!bottomInLiveRegion) {
+      spine.hint(out, guidance, foreground: colors.muted);
+    }
     final entryHelp = _pathEntryHelp(
       linear: linear,
       allowNonexistent: allowNonexistent,
@@ -266,6 +270,7 @@ final class PathInput {
           outputProfile: effectiveProfile,
           structure: structure,
           session: session,
+          bottomHint: bottomInLiveRegion ? guidance : null,
         );
         if (edit.action == 'cancel') return Cancelled();
         if (edit.action == 'interrupt') return Interrupted();

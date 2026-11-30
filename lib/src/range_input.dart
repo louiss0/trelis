@@ -249,9 +249,14 @@ final class Slider {
       );
     }
 
-    void hint(String text) {
+    void hint(String text, {bool guidance = false}) {
       spine.width = _textInputWidth(effectiveProfile);
-      spine.hint(out, text, foreground: colors.foreground);
+      spine.hint(
+        out,
+        text,
+        foreground: colors.foreground,
+        suppressInScreenReader: guidance,
+      );
     }
 
     // The stage heading is the slider's own description; the current value is
@@ -285,6 +290,7 @@ final class Slider {
       mode == PromptMode.linear
           ? 'Enter an exact value, then submit. /help explains the bounds; /cancel cancels.'
           : 'Tab moves through Slider, Edit and Submit; arrows adjust; Enter activates Edit or Submit; F1 opens help; Escape cancels; Ctrl+C interrupts.',
+      guidance: true,
     );
     try {
       if (mode == PromptMode.linear) {

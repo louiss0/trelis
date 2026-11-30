@@ -252,7 +252,8 @@ void main() {
       expect(library, greaterThan(starter));
       expect(help, greaterThan(library));
       expect(lines[help], contains('\u21b3'));
-      expect(lines[help], contains('F1'));
+      final helpRoute = lines.indexWhere((line) => line.contains('F1'));
+      expect(helpRoute, greaterThan(help));
       expect(text, isNot(contains('\u2550')));
     },
   );

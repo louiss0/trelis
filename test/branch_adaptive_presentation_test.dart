@@ -414,7 +414,7 @@ void main() {
         expect(text, contains('[checked]'));
         expect(text, contains('[default]'));
         expect(text, contains('Unavailable: needs owner rol'));
-        expect(text, contains('F1 help'));
+        expect(text, contains(RegExp(r'F1[\s\S]{0,12}help')));
         expect(text.indexOf(r'\-'), greaterThan(text.indexOf('Starter')));
         expect(text, isNot(contains('\x1b[38;2;')));
         expect(text, isNot(contains('\x1b[48;2;')));

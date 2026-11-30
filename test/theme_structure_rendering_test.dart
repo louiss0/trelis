@@ -62,7 +62,7 @@ void main() {
     test('RailTheme / wrapped Unicode', () async {
       expect(
         await render(PromptStructure.rail, _wrappedProfile),
-        '''\u{2502} Name (Optional).\n\u{2502} Left/Right move; Home/End go to boundaries; Backspace/Delete erase; En\n\u{2502} ter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n\u{2502} Exact /help and /cancel are commands. Quote a command with a backslash\n\u{2502} ; double a leading backslash to enter one. Identified paste is literal\n\u{2514} .\n\r\x1B[2K\u{2502} \x1B[s\x1B[u\r\x1B[2K\u{2502} A\x1B[s\x1B[u\r\x1B[2K\u{2502} Ad\x1B[s\x1B[u\r\x1B[2K\u{2502} Ada\x1B[s\x1B[u\r\x1B[2K\u{2502} Ada\n''',
+        '''│ Name (Optional).\n│ Left/Right move; Home/End go to boundaries; Backspace/Delete erase;\n│ Enter submits.\n│ /help opens help. Escape cancels; Ctrl+C interrupts.\n│ Exact /help and /cancel are commands.\n│ Quote a command with a backslash; double a leading backslash to enter\n│ one.\n└ Identified paste is literal.\n\r\x1B[2K│ \x1B[s\x1B[u\r\x1B[2K│ A\x1B[s\x1B[u\r\x1B[2K│ Ad\x1B[s\x1B[u\r\x1B[2K│ Ada\x1B[s\x1B[u\r\x1B[2K│ Ada\n''',
       );
     });
 
@@ -76,7 +76,7 @@ void main() {
     test('BranchTheme / wrapped Unicode', () async {
       expect(
         await render(PromptStructure.branch, _wrappedProfile),
-        '''\u{251C} Name (Optional).\n\u{2502} Left/Right move; Home/End go to boundaries; Backspace/Delete erase; En\n\u{2502} ter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n\u{2502} Exact /help and /cancel are commands. Quote a command with a backslash\n\u{2502} ; double a leading backslash to enter one. Identified paste is literal\n\u{2514} .\n\r\x1B[2K\u{2502} \x1B[s\x1B[u\r\x1B[2K\u{2502} A\x1B[s\x1B[u\r\x1B[2K\u{2502} Ad\x1B[s\x1B[u\r\x1B[2K\u{2502} Ada\x1B[s\x1B[u\r\x1B[2K\u{2502} Ada\n''',
+        '''├ Name (Optional).\n│ Left/Right move; Home/End go to boundaries; Backspace/Delete erase;\n│ Enter submits.\n│ /help opens help. Escape cancels; Ctrl+C interrupts.\n│ Exact /help and /cancel are commands.\n│ Quote a command with a backslash; double a leading backslash to enter\n│ one.\n└ Identified paste is literal.\n\r\x1B[2K│ \x1B[s\x1B[u\r\x1B[2K│ A\x1B[s\x1B[u\r\x1B[2K│ Ad\x1B[s\x1B[u\r\x1B[2K│ Ada\x1B[s\x1B[u\r\x1B[2K│ Ada\n''',
       );
     });
 
@@ -90,7 +90,7 @@ void main() {
     test('PlainTheme / wrapped Unicode', () async {
       expect(
         await render(PromptStructure.plain, _wrappedProfile),
-        '''Name (Optional).\nLeft/Right move; Home/End go to boundaries; Backspace/Delete erase; Ente\nr submits. /help opens help. Escape cancels; Ctrl+C interrupts.\nExact /help and /cancel are commands. Quote a command with a backslash; \ndouble a leading backslash to enter one. Identified paste is literal.\n\r\x1B[2K> \x1B[s\x1B[u\r\x1B[2K> A\x1B[s\x1B[u\r\x1B[2K> Ad\x1B[s\x1B[u\r\x1B[2K> Ada\x1B[s\x1B[u\r\x1B[2K> Ada\n''',
+        '''Name (Optional).\nLeft/Right move; Home/End go to boundaries; Backspace/Delete erase;\nEnter submits.\n/help opens help. Escape cancels; Ctrl+C interrupts.\nExact /help and /cancel are commands.\nQuote a command with a backslash; double a leading backslash to enter\none.\nIdentified paste is literal.\n\r\x1B[2K> \x1B[s\x1B[u\r\x1B[2K> A\x1B[s\x1B[u\r\x1B[2K> Ad\x1B[s\x1B[u\r\x1B[2K> Ada\x1B[s\x1B[u\r\x1B[2K> Ada\n''',
       );
     });
   });

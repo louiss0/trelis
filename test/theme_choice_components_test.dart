@@ -119,10 +119,11 @@ void main() {
         final text = output.toString();
         expect(text, contains('Email me, checkbox question.'));
         expect(
-          text,
-          contains('Enter yes or no; an empty line accepts the default'),
+          'Enter yes or no; an empty line accepts the default'.allMatches(text),
+          hasLength(1),
+          reason: 'the essential instruction must not be repeated inline',
         );
-        expect(text, contains('/help opens help.'));
+        expect('/help opens help.'.allMatches(text), hasLength(1));
         expect(
           text.indexOf('Email me, checkbox question.'),
           lessThan(text.indexOf('Default: unchecked')),
@@ -382,8 +383,12 @@ void main() {
         expect((await prompt.prompt() as Accepted<String>).value, 'a');
         final text = output.toString();
         expect(text, contains('Pick, selection of 2 choices.'));
-        expect(text, contains('Enter a choice number to accept'));
-        expect(text, contains('/help opens help.'));
+        expect(
+          'Enter a choice number to accept'.allMatches(text),
+          hasLength(1),
+          reason: 'the essential instruction must not be repeated inline',
+        );
+        expect('/help opens help.'.allMatches(text), hasLength(1));
         expect(
           text.indexOf('Pick, selection of 2 choices.'),
           lessThan(text.indexOf('Pick Select:')),
@@ -587,8 +592,12 @@ void main() {
         expect((await prompt.prompt() as Accepted<List<String>>).value, ['a']);
         final text = output.toString();
         expect(text, contains('Features, multiple selection of 2 choices.'));
-        expect(text, contains('Enter a number to toggle; /done submits'));
-        expect(text, contains('/help opens help.'));
+        expect(
+          'Enter a number to toggle; /done submits'.allMatches(text),
+          hasLength(1),
+          reason: 'the essential instruction must not be repeated inline',
+        );
+        expect('/help opens help.'.allMatches(text), hasLength(1));
         expect(
           text.indexOf('Features, multiple selection of 2 choices.'),
           lessThan(text.indexOf('Features MultiSelect')),

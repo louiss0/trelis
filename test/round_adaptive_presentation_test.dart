@@ -201,10 +201,8 @@ void main() {
         expect(text, contains('\x1b[38;2;$foreground;49m│ Project name'));
         expect(text, contains('\x1b[38;2;$border;49m╰─'));
         expect(text, contains('─╯\x1b[0m'));
-        expect(
-          text,
-          contains('\x1b[38;2;$muted;49m  Enter submits. F1 opens help.'),
-        );
+        expect(text, contains('\x1b[38;2;$muted;49m  Enter submits.'));
+        expect(text, contains('F1 opens help.'));
         expect(text.indexOf('╮'), lessThan(text.indexOf('Project name')));
         expect(text.indexOf('╯'), lessThan(text.indexOf('F1 opens help.')));
         expect(text, isNot(contains('\x1b[48;2;')));
@@ -466,7 +464,7 @@ void main() {
         // Narrow output wraps the status label across lines; it never
         // truncates essential text to fit the nominal column count.
         expect(text, contains('Unavailable: needs owner rol'));
-        expect(text, contains('F1 help'));
+        expect(text, contains(RegExp(r'F1[\s\S]{0,12}help')));
         expect(text, isNot(contains('\x1b[38;2;')));
         expect(text, isNot(contains('\x1b[48;2;')));
         expect(text, isNot(contains('\x1b[?1049h')));

@@ -179,9 +179,9 @@ void main() {
           reason: '${mode.name} line exceeds the declared width: "$line"',
         );
       }
-      expect(lines.join(), contains('units dB'));
+      expect(lines.join(' '), contains('units dB'));
       expect(
-        lines.join(),
+        lines.join(' '),
         contains(
           mode == PromptMode.rich
               ? 'Enter activates Edit or Submit'

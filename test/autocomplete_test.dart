@@ -257,7 +257,7 @@ void main() {
       expect((await result as Accepted<String>).value, 'A');
       expect(
         output.toString(),
-        contains('Help: Autocomplete. Tab accepts a candidate'),
+        contains('Help: Autocomplete.\nTab accepts a candidate'),
       );
       expect(output.toString(), contains('Enter submits free text'));
       await input.close();
@@ -542,8 +542,12 @@ void main() {
       expect(
         out.toString(),
         contains(
-          'Tab accepts the first or active candidate; Enter accepts an active candidate or submits text',
+          'Tab accepts the first or active candidate; Enter accepts',
         ),
+      );
+      expect(
+        out.toString(),
+        contains('an active candidate or submits text; Escape dismisses'),
       );
     },
   );

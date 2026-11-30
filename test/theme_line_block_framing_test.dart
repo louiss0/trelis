@@ -88,15 +88,104 @@ const _pinnedLinear = <PromptStructure, String>{
   PromptStructure.plain: '''Name (Optional).\nLeft/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\nExact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\nCurrent text: \nCursor position: 0 of 0 graphemes.\nCurrent text: A\nCursor position: 1 of 1 graphemes.\nCurrent text: Ad\nCursor position: 2 of 2 graphemes.\nCurrent text: Ada\nCursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.rail: '''| Name (Optional).\n| Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n\\ Exact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\n| Current text: \n\\ Cursor position: 0 of 0 graphemes.\n| Current text: A\n\\ Cursor position: 1 of 1 graphemes.\n| Current text: Ad\n\\ Cursor position: 2 of 2 graphemes.\n| Current text: Ada\n\\ Cursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.branch: '''+-Name (Optional).\n| Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n\\-Exact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\n+-Current text: \n\\-Cursor position: 0 of 0 graphemes.\n+-Current text: A\n\\-Cursor position: 1 of 1 graphemes.\n+-Current text: Ad\n\\-Cursor position: 2 of 2 graphemes.\n+-Current text: Ada\n\\-Cursor position: 3 of 3 graphemes.\n\n''',
-  PromptStructure.box: '''+------------------------------------------------------------------------------+\n| Name (Optional).                                                             |\n+------------------------------------------------------------------------------+\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter subm\n  its. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double\n   a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
-  PromptStructure.round: '''.------------------------------------------------------------------------------.\n| Name (Optional).                                                             |\n'------------------------------------------------------------------------------'\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter subm\n  its. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double\n   a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
-  PromptStructure.double: '''+==============================================================================+\n|| Name (Optional).                                                           ||\n+==============================================================================+\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter subm\n  its. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double\n   a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
+  PromptStructure.box: '''+------------------------------------------------------------------------------+
+| Name (Optional).                                                             |
++------------------------------------------------------------------------------+
+  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter
+  submits.
+  /help opens help. Escape cancels; Ctrl+C interrupts.
+  Exact /help and /cancel are commands.
+  Quote a command with a backslash; double a leading backslash to enter one.
+  Identified paste is literal.
+  Current text:\x20
+  Cursor position: 0 of 0 graphemes.
+  Current text: A
+  Cursor position: 1 of 1 graphemes.
+  Current text: Ad
+  Cursor position: 2 of 2 graphemes.
+  Current text: Ada
+  Cursor position: 3 of 3 graphemes.
+
+''',
+  PromptStructure.round: '''.------------------------------------------------------------------------------.
+| Name (Optional).                                                             |
+'------------------------------------------------------------------------------'
+  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter
+  submits.
+  /help opens help. Escape cancels; Ctrl+C interrupts.
+  Exact /help and /cancel are commands.
+  Quote a command with a backslash; double a leading backslash to enter one.
+  Identified paste is literal.
+  Current text:\x20
+  Cursor position: 0 of 0 graphemes.
+  Current text: A
+  Cursor position: 1 of 1 graphemes.
+  Current text: Ad
+  Cursor position: 2 of 2 graphemes.
+  Current text: Ada
+  Cursor position: 3 of 3 graphemes.
+
+''',
+  PromptStructure.double: '''+==============================================================================+
+|| Name (Optional).                                                           ||
++==============================================================================+
+  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter
+  submits.
+  /help opens help. Escape cancels; Ctrl+C interrupts.
+  Exact /help and /cancel are commands.
+  Quote a command with a backslash; double a leading backslash to enter one.
+  Identified paste is literal.
+  Current text:\x20
+  Cursor position: 0 of 0 graphemes.
+  Current text: A
+  Cursor position: 1 of 1 graphemes.
+  Current text: Ad
+  Cursor position: 2 of 2 graphemes.
+  Current text: Ada
+  Cursor position: 3 of 3 graphemes.
+
+''',
   PromptStructure.minimal: '''Name (Optional).\nLeft/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\nExact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\nCurrent text: \nCursor position: 0 of 0 graphemes.\nCurrent text: A\nCursor position: 1 of 1 graphemes.\nCurrent text: Ad\nCursor position: 2 of 2 graphemes.\nCurrent text: Ada\nCursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.ascii: '''? NAME (OPTIONAL).\n  -- Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n  -- Exact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.chevron: '''> Name (Optional).\n  -> Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n  -> Exact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.bracket: '''[ Name (Optional). ]\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
-  PromptStructure.form: '''NAME (OPTIONAL).\n--------------------------------------------------------------------------------\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter subm\n  its. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double\n   a leading backslash to enter one. Identified paste is literal.\n| Current text: \n| Cursor position: 0 of 0 graphemes.\n| Current text: A\n| Cursor position: 1 of 1 graphemes.\n| Current text: Ad\n| Cursor position: 2 of 2 graphemes.\n| Current text: Ada\n| Cursor position: 3 of 3 graphemes.\n\n''',
-  PromptStructure.ledger: '''01 / Name (Optional).\n................................................................................\n   note: Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Ent\n         er submits. /help opens help. Escape cancels; Ctrl+C interrupts.\n   note: Exact /help and /cancel are commands. Quote a command with a backslash;\n          double a leading backslash to enter one. Identified paste is literal.\n   Current text: \n   Cursor position: 0 of 0 graphemes.\n   Current text: A\n   Cursor position: 1 of 1 graphemes.\n   Current text: Ad\n   Cursor position: 2 of 2 graphemes.\n   Current text: Ada\n   Cursor position: 3 of 3 graphemes.\n\n''',
+  PromptStructure.form: '''NAME (OPTIONAL).
+--------------------------------------------------------------------------------
+  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter
+  submits.
+  /help opens help. Escape cancels; Ctrl+C interrupts.
+  Exact /help and /cancel are commands.
+  Quote a command with a backslash; double a leading backslash to enter one.
+  Identified paste is literal.
+| Current text:\x20
+| Cursor position: 0 of 0 graphemes.
+| Current text: A
+| Cursor position: 1 of 1 graphemes.
+| Current text: Ad
+| Cursor position: 2 of 2 graphemes.
+| Current text: Ada
+| Cursor position: 3 of 3 graphemes.
+
+''',
+  PromptStructure.ledger: '''01 / Name (Optional).
+................................................................................
+   note: Left/Right move; Home/End go to boundaries; Backspace/Delete erase;
+         Enter submits.
+         /help opens help. Escape cancels; Ctrl+C interrupts.
+   note: Exact /help and /cancel are commands.
+         Quote a command with a backslash; double a leading backslash to enter
+         one.
+         Identified paste is literal.
+   Current text:\x20
+   Cursor position: 0 of 0 graphemes.
+   Current text: A
+   Cursor position: 1 of 1 graphemes.
+   Current text: Ad
+   Cursor position: 2 of 2 graphemes.
+   Current text: Ada
+   Cursor position: 3 of 3 graphemes.
+
+''',
   PromptStructure.colon: '''ask:Name (Optional).\nhint:Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. /help opens help. Escape cancels; Ctrl+C interrupts.\nhint:Exact /help and /cancel are commands. Quote a command with a backslash; double a leading backslash to enter one. Identified paste is literal.\nstate:Current text: \nstate:Cursor position: 0 of 0 graphemes.\nstate:Current text: A\nstate:Cursor position: 1 of 1 graphemes.\nstate:Current text: Ad\nstate:Cursor position: 2 of 2 graphemes.\nstate:Current text: Ada\nstate:Cursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.line: '''Name (Optional).\n--------------------------------------------------------------------------------\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter subm\n  its. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double\n   a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
   PromptStructure.block: '''# NAME (OPTIONAL). #############################################################\n  Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter subm\n  its. /help opens help. Escape cancels; Ctrl+C interrupts.\n  Exact /help and /cancel are commands. Quote a command with a backslash; double\n   a leading backslash to enter one. Identified paste is literal.\n  Current text: \n  Cursor position: 0 of 0 graphemes.\n  Current text: A\n  Cursor position: 1 of 1 graphemes.\n  Current text: Ad\n  Cursor position: 2 of 2 graphemes.\n  Current text: Ada\n  Cursor position: 3 of 3 graphemes.\n\n''',
@@ -679,6 +768,7 @@ void main() {
               .split('\r')
               .where((row) => row.contains('\x1b[s'))
               .map(_plain)
+              .where((row) => row.startsWith(livePrefix) && row.contains('Ada'))
               .toList();
           expect(caretRows, isNotEmpty);
           for (final row in caretRows) {

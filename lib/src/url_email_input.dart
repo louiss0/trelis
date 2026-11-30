@@ -195,6 +195,7 @@ final class URLInput {
       width: width,
       background: colors.background,
       border: colors.border,
+      session: session,
     );
     void write(
       String text,

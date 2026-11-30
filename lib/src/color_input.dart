@@ -118,7 +118,12 @@ final class ColorInput {
     if (report.unavailable) {
       // A preview that withdraws the previous interpretation is one compact
       // warning hint rather than a body row.
-      preview.hint(sink, report.rows.single, foreground: colors.warning);
+      preview.hint(
+        sink,
+        report.rows.single,
+        foreground: colors.warning,
+        suppressInScreenReader: false,
+      );
       return;
     }
     for (var row = 0; row < report.rows.length; row++) {

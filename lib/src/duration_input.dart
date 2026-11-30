@@ -194,6 +194,7 @@ final class DurationInput {
           foreground: interpretation.unavailable
               ? colors.warning
               : colors.muted,
+          suppressInScreenReader: false,
         );
       }
 

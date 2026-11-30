@@ -104,17 +104,20 @@ void main() {
       // The draft opens empty, so an immediate submit is a genuine rejection.
       await harness.type('\r');
       // The declared profile wraps at 40 columns, so compare unwrapped text.
-      expect(
-        harness.output.toString().replaceAll('\n', ''),
-        contains(rejection),
-      );
+      final unwrappedRejection = harness.output
+          .toString()
+          .replaceAll(RegExp(r'\x1b\[[0-9;?]*[A-Za-z]'), '')
+          .replaceAll(RegExp(r'\s+'), ' ');
+      expect(unwrappedRejection, contains(rejection));
       await harness.type('beta');
       await harness.type('\r');
       await harness.finish();
 
       expect(await run, 'accepted:beta');
       final transcript = harness.output.toString();
-      final unwrapped = transcript.replaceAll('\n', '');
+      final unwrapped = transcript
+          .replaceAll(RegExp(r'\x1b\[[0-9;?]*[A-Za-z]'), '')
+          .replaceAll(RegExp(r'\s+'), ' ');
       expect(
         RegExp(RegExp.escape(rejection)).allMatches(unwrapped).length,
         1,

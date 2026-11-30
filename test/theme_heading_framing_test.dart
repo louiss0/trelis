@@ -581,20 +581,27 @@ void _expectHeaded(
   final decorated =
       glyphs.headingPrefix.isNotEmpty || glyphs.headingSuffix.isNotEmpty;
   if (decorated) {
+    final live = structureLivePrefix(structure, ascii: ascii);
+    final committedBody = lines.where((line) {
+      if (line == lines.first) return false;
+      return {
+        body,
+        live,
+        '> ',
+      }.any((prefix) => line.startsWith(prefix) && line.length > prefix.length);
+    });
+    final liveRowStarts = {body, live, '> '}.map(RegExp.escape).join('|');
+    final liveBody = RegExp(
+      r'\x1b\[2K(?:\x1b\[[0-9;]*m)*(?:' + liveRowStarts + r')\S',
+    ).hasMatch(text);
     expect(
-      lines.where(
-        (line) =>
-            line != lines.first &&
-            line.startsWith(body) &&
-            line.length > body.length,
-      ),
-      isNotEmpty,
+      committedBody.isNotEmpty || liveBody,
+      isTrue,
       reason: 'the stage has body rows under its heading',
     );
     // Every line of the run keeps the declared vocabulary: a decorated
     // heading, an indented body row, or the structure's own live row marker.
     // Nothing falls back to the undecorated reference column.
-    final live = structureLivePrefix(structure, ascii: ascii);
     for (final line in lines) {
       expect(
         line.startsWith(glyphs.headingPrefix) ||
