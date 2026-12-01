@@ -123,7 +123,7 @@ void exercise(StructuralTheme theme, List<Object> sink) {
 }
 
 void main() {
-  final io = TerminalEnvironment.scripted(
+  final io = IoRecipe.scripted(
     input: const Stream<String>.empty(),
     output: stdout,
   );

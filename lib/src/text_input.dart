@@ -236,10 +236,12 @@ OutputProfile _terminalOutputProfile(TerminalIo terminal) =>
     ? (terminal as TerminalIoOutputProfile).outputProfile
     : const OutputProfile();
 
-TerminalResizeObserver? _terminalResizeObserver(TerminalIo terminal) =>
-    terminal is TerminalIoResizeObserver
-    ? (terminal as TerminalIoResizeObserver).resizeObserver
-    : null;
+TerminalResizeObserver? _terminalResizeObserver(TerminalIo terminal) {
+  if (terminal is TerminalEnvironment) return terminal.resizeObserver;
+  return terminal is IoAdapterResizeObserver
+      ? (terminal as IoAdapterResizeObserver).resizeObserver
+      : null;
+}
 
 OutputProfile _constrainToObservedGeometry(
   OutputProfile profile,

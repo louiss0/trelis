@@ -93,7 +93,7 @@ typedef ThemeResolvedCallback = FutureOr<void> Function(
 
 /// Supplies injected interaction facts for one active period.
 typedef ThemeInteractionFactsProvider = FutureOr<InteractionFacts> Function(
-  TerminalEnvironment io,
+  IoEnvironment io,
 );
 
 final class _Participation {
@@ -341,7 +341,7 @@ final class ThemeSession {
        _fixedFacts = facts,
        _fixedColorFacts = colorFacts;
 
-  final TerminalEnvironment environment;
+  final IoEnvironment environment;
   final InteractionPreferences interaction;
   final ColorPreferences colors;
 

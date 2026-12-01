@@ -39,9 +39,8 @@ Construct one of the fifteen exported structural themes (`PlainTheme`,
 active period of your application. A theme accepts optional named `io`,
 `interaction`, `colors`, `selectionStyle`, `onResolved` and `hints`
 arguments. When `io` is omitted the theme uses
-`TerminalEnvironment.nativeThemeDefault`, which binds the handle-preserving
-native console transport and re-observes the selected output's geometry and
-colour facts on each use.
+`IoRecipe.native()`, which binds the handle-preserving native console transport
+and re-observes the selected output's geometry and colour facts on each use.
 
 ```dart
 final theme = RailTheme(
@@ -82,15 +81,15 @@ explicit rich interaction returns an unavailable outcome instead of emitting
 escape sequences. In automatic mode, interaction selection falls back to
 linear when the output cannot support a cursor-addressed screen.
 
-### Scripted input is an explicit stream environment
+### Scripted input is an explicit stream recipe
 
 There is no supplied-answer API. Non-interactive input is provided by
-constructing the theme with a scripted environment:
+constructing the theme with a scripted recipe:
 
 ```dart
 import 'dart:io';
 
-final scripted = TerminalEnvironment.scripted(
+final scripted = IoRecipe.scripted(
   input: Stream.value('Ada\n'),
   output: stdout, // or any StringSink, such as a test buffer
   profile: const OutputProfile(colorDepth: ColorDepth.rgb),

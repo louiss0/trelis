@@ -97,6 +97,8 @@ const _internalNames = <String>[
   'PresentationPreferences',
   'prototypeTextInputPrompt',
   'prototypeSelectPrompt',
+  'instantiateIoRecipe',
+  'IoEnvironment',
 ];
 
 /// Resolver functions stay internal; hints arrive through theme parameters.
@@ -111,7 +113,7 @@ const _legacyInputSources = <String>['PromptSource', 'ScriptedInput'];
 _Case _snippet(String body, Set<String> codes) => _Case('''
 import 'package:trelis/trelis.dart';
 void main() {
-  final theme = RailTheme(io: TerminalEnvironment.scripted(
+  final theme = RailTheme(io: IoRecipe.scripted(
     input: const Stream<String>.empty(), output: StringBuffer()));
 $body
 }

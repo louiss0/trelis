@@ -86,18 +86,23 @@ supplementary help lines and `multiSpinner` task names - are snapshotted at
 that point, so later caller-side mutation of the original collections cannot
 change a created prompt. Reusing a prompt reruns the same configuration.
 
-## Native environment default
+## Native I/O recipe default
 
-When no `io` is supplied the theme uses `TerminalEnvironment.nativeThemeDefault`,
-which binds the handle-preserving native console transport rather than a Dart
-stdin subscription. Each prompt still acquires and restores its own native
-lease - echo, line mode and VT input handling stay with the existing per-prompt
-transport - and the environment's output profile is re-observed from the
-selected output on each use. The marker stream is never subscribed, so the
-session-owned background query is unavailable for the default environment;
-background resolution then falls back to the passive hint and the dark default.
-A custom `TerminalEnvironment` with a real input stream remains the seam for
-scripted runs and background queries.
+When no `io` is supplied the theme instantiates `IoRecipe.native()`, which
+binds the handle-preserving native console transport rather than a Dart stdin
+subscription. Use `IoRecipe.native(output: stderr)` to select standard error.
+Each prompt still acquires and restores its own native lease - echo, line mode
+and VT input handling stay with the existing per-prompt transport - and the
+environment's output profile is re-observed from the selected output on each
+use. The marker stream is never subscribed, so the session-owned background
+query is unavailable for the default environment; background resolution then
+falls back to the passive hint and the dark default. `IoRecipe.custom` remains
+the advanced seam for adapters with a real input stream and background queries.
+Custom adapters can additionally declare output profile, ownership identity and
+live resize observation through the exported optional adapter interfaces.
+A concrete `TerminalEnvironment` remains accepted as its own recipe during the
+compatibility migration, but new composition should use `IoRecipe`; environment
+instantiation is intentionally internal to theme ownership.
 
 ## Passive background hint
 
@@ -136,9 +141,8 @@ Preferred migration is to keep that decision in application logic: call the
 theme prompt when a real answer is needed, and apply the application's own
 default or pre-validated value when no interaction is intended.
 
-A scripted environment (`TerminalEnvironment.scripted`) is available for
-deterministic tests and demonstrations, but it is not behaviourally equivalent
-to a supplied answer: scripted bytes still pass through input parsing,
+A scripted recipe (`IoRecipe.scripted`) is available for deterministic tests
+and demonstrations, but it is not behaviourally equivalent to a supplied answer: scripted bytes still pass through input parsing,
 editing, validation, help commands and EOF handling. Values can be rejected or
 interpreted as commands, and exhaustion returns `InputEnded` rather than an
 instant answer. Do not replace user-facing supplied-answer shortcuts with

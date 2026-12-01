@@ -7,17 +7,17 @@ import 'package:trelis/trelis.dart';
 ///
 /// With a terminal attached the prompt reads real input. With `--scripted`, or
 /// when stdout is redirected, it replays one fixed linear answer through a
-/// scripted [TerminalEnvironment], so the component is still shown without a
+/// scripted [IoRecipe], so the component is still shown without a
 /// terminal. Every component file calls this helper once: no example shows
 /// two components.
 Future<void> runOnePrompt(
   List<String> arguments,
   String answer,
-  ThemePrompt<Object?> Function(TerminalEnvironment? io) create,
+  ThemePrompt<Object?> Function(IoRecipe? io) create,
 ) async {
   final scripted = arguments.contains('--scripted') || !stdout.hasTerminal;
   final io = scripted
-      ? TerminalEnvironment.scripted(
+      ? IoRecipe.scripted(
           input: Stream.value(answer),
           output: stdout,
           profile: const OutputProfile(colorDepth: ColorDepth.rgb),

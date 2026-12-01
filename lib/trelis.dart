@@ -33,7 +33,22 @@ export 'src/themes/block_theme.dart';
 export 'src/color_theme.dart';
 export 'src/output_profile.dart';
 export 'src/prompt_structure.dart';
-export 'src/terminal_io.dart';
+export 'src/terminal_io.dart'
+    show
+        IoAdapter,
+        IoAdapterOutputProfile,
+        IoAdapterOwnershipIdentity,
+        IoAdapterResizeObserver,
+        IoRecipe,
+        TerminalEnvironment,
+        TerminalIo,
+        TerminalIoOutputProfile,
+        TerminalIoResizeObserver,
+        TerminalLease,
+        TerminalOwnershipIdentity,
+        TerminalResizeObserver,
+        TerminalRestorationException,
+        TerminalSessionCleanupException;
 
 // Immutable colour and interaction inputs, observations and results.
 // Resolver functions, resolver fact inputs and the theme session state

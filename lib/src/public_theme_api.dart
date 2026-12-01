@@ -1,11 +1,11 @@
 /// Unstable public theme-instance API for the coordinated cutover.
 ///
-/// A theme owns one [TerminalEnvironment] and one lazy active period. Its
-/// component methods create reusable prompts or feedback participants; there
-/// is no public close, invocation-level I/O or per-prompt presentation
-/// configuration. Return types and result types stay public, while concrete
-/// component construction remains internal. This signature cutover is not an
-/// accessibility qualification.
+/// A theme creates and owns one I/O environment from an [IoRecipe] and one
+/// lazy active period. Its component methods create reusable prompts or
+/// feedback participants; there is no public close, invocation-level I/O or
+/// per-prompt presentation configuration. Return types and result types stay
+/// public, while concrete component construction remains internal. This
+/// signature cutover is not an accessibility qualification.
 library;
 
 import 'dart:async';
@@ -25,7 +25,7 @@ import 'hint_observations.dart' show NativeHintObservations;
 import 'interaction_resolution.dart' show InteractionPreferences;
 import 'prompt_structure.dart' show PromptStructure;
 import 'state_help_presentation.dart' show SingleSelectionStyle;
-import 'terminal_io.dart' show TerminalEnvironment;
+import 'terminal_io.dart' show IoEnvironment, IoRecipe, instantiateIoRecipe;
 import 'text_input.dart'
     show
         Choice,
@@ -316,11 +316,6 @@ final class ThemeMultiSpinnerControl extends ThemeLiveFeedbackControl {
   }
 }
 
-/// The default environment is built by the terminal seam so native geometry,
-/// colour facts and acquisition stay out of the public theme surface.
-final TerminalEnvironment _defaultThemeEnvironment =
-    TerminalEnvironment.nativeThemeDefault();
-
 /// Shared behavior of the 15 structural theme instances.
 ///
 /// The constructor captures application-level configuration once. Component
@@ -328,17 +323,37 @@ final TerminalEnvironment _defaultThemeEnvironment =
 /// entry points take no runtime configuration.
 abstract class StructuralTheme {
   StructuralTheme({
-    TerminalEnvironment? io,
-    this.structure = PromptStructure.plain,
+    IoRecipe? io,
+    PromptStructure structure = PromptStructure.plain,
     ThemePaletteDefaults? palettes,
-    this.interaction = const InteractionPreferences(),
-    this.colors = const ColorPreferences(),
-    this.selectionStyle = SingleSelectionStyle.circles,
-    this.onResolved,
-    this.hints,
-  }) : _io = io ?? _defaultThemeEnvironment,
+    InteractionPreferences interaction = const InteractionPreferences(),
+    ColorPreferences colors = const ColorPreferences(),
+    SingleSelectionStyle selectionStyle = SingleSelectionStyle.circles,
+    ThemeResolvedCallback? onResolved,
+    NativeHintObservations? hints,
+  }) : this._(
+         environment: instantiateIoRecipe(io ?? IoRecipe.native()),
+         structure: structure,
+         palettes: palettes,
+         interaction: interaction,
+         colors: colors,
+         selectionStyle: selectionStyle,
+         onResolved: onResolved,
+         hints: hints,
+       );
+
+  StructuralTheme._({
+    required IoEnvironment environment,
+    required this.structure,
+    required ThemePaletteDefaults? palettes,
+    required this.interaction,
+    required this.colors,
+    required this.selectionStyle,
+    required this.onResolved,
+    required this.hints,
+  }) : _io = environment,
        _owner = ThemeSession(
-         environment: io ?? _defaultThemeEnvironment,
+         environment: environment,
          palettes: palettes,
          interaction: interaction,
          colors: colors,
@@ -346,7 +361,7 @@ abstract class StructuralTheme {
          hints: hints,
        );
 
-  final TerminalEnvironment _io;
+  final IoEnvironment _io;
   final PromptStructure structure;
   final ThemeSession _owner;
 

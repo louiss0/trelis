@@ -10,7 +10,7 @@ import 'output_profile.dart';
 /// for an invocation that needs interactive input, then restores the returned
 /// lease exactly once. This is an additive alternative to the legacy native
 /// terminal path; it does not make a synthetic adapter a native terminal.
-abstract interface class TerminalIo {
+abstract interface class IoAdapter {
   /// The input selected by this adapter.
   ///
   /// The prompt listens lazily, after [acquire] succeeds.
@@ -41,31 +41,152 @@ abstract interface class TerminalIo {
   TerminalLease acquire();
 }
 
-/// Optional declared output facts for a [TerminalIo] implementation.
+/// Compatibility alias for the advanced adapter port.
+typedef TerminalIo = IoAdapter;
+
+/// Immutable instructions for creating one theme-owned I/O environment.
 ///
-/// Implement this alongside [TerminalIo] when an adapter owns a synthetic or
+/// A recipe is composition configuration rather than a live terminal owner.
+/// Each theme instance uses it to create its own environment, so stream,
+/// acquisition and ownership lifetime stay outside component behavior.
+sealed class IoRecipe {
+  /// Selects the native console output for a theme.
+  factory IoRecipe.native({Stdout? output}) => _NativeIoRecipe(output: output);
+
+  /// Binds scripted or explicitly declared I/O without native acquisition.
+  ///
+  /// Geometry notifications are optional observer hints used to repaint rich
+  /// prompts; the declared output profile remains the initial capability fact.
+  factory IoRecipe.scripted({
+    required Stream<String> input,
+    required StringSink output,
+    OutputProfile profile = const OutputProfile(),
+    Object? ownershipIdentity,
+    Map<String, String?> environment = const <String, String?>{},
+    bool? supportsRich,
+    TerminalResizeObserver? resizeObserver,
+    void Function()? closeInput,
+  }) => _ScriptedIoRecipe(
+    input: input,
+    output: output,
+    profile: profile,
+    ownershipIdentity: ownershipIdentity,
+    environment: environment,
+    supportsRich: supportsRich,
+    resizeObserver: resizeObserver,
+    closeInput: closeInput,
+  );
+
+  /// Creates a custom advanced adapter for each theme using this recipe.
+  ///
+  /// Adapters may also implement [IoAdapterOutputProfile],
+  /// [IoAdapterOwnershipIdentity] or [IoAdapterResizeObserver]; those facts
+  /// are carried into the theme-owned environment.
+  factory IoRecipe.custom({
+    required IoAdapter Function() createAdapter,
+    void Function()? closeInput,
+  }) => _CustomIoRecipe(createAdapter: createAdapter, closeInput: closeInput);
+}
+
+final class _NativeIoRecipe implements IoRecipe {
+  const _NativeIoRecipe({this.output});
+
+  final Stdout? output;
+}
+
+final class _ScriptedIoRecipe implements IoRecipe {
+  const _ScriptedIoRecipe({
+    required this.input,
+    required this.output,
+    this.profile = const OutputProfile(),
+    this.ownershipIdentity,
+    this.environment = const <String, String?>{},
+    this.supportsRich,
+    this.resizeObserver,
+    this.closeInput,
+  });
+
+  final Stream<String> input;
+  final StringSink output;
+  final OutputProfile profile;
+  final Object? ownershipIdentity;
+  final Map<String, String?> environment;
+  final bool? supportsRich;
+  final TerminalResizeObserver? resizeObserver;
+  final void Function()? closeInput;
+}
+
+final class _CustomIoRecipe implements IoRecipe {
+  const _CustomIoRecipe({required this.createAdapter, this.closeInput});
+
+  final IoAdapter Function() createAdapter;
+  final void Function()? closeInput;
+}
+
+/// Instantiates the theme-owned environment described by [recipe].
+///
+/// This function is exported from this implementation library for theme
+/// composition, but it is intentionally omitted from the public package
+/// barrel. A concrete [TerminalEnvironment] is accepted during migration as
+/// its own recipe; new composition should use declarative [IoRecipe] values.
+TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
+  TerminalEnvironment environment => environment,
+  _NativeIoRecipe recipe => TerminalEnvironment.nativeThemeDefault(
+    output: recipe.output,
+  ),
+  _ScriptedIoRecipe recipe => TerminalEnvironment.scripted(
+    input: recipe.input,
+    output: recipe.output,
+    profile: recipe.profile,
+    ownershipIdentity: recipe.ownershipIdentity,
+    environment: recipe.environment,
+    supportsRich: recipe.supportsRich,
+    resizeObserver: recipe.resizeObserver,
+    closeInput: recipe.closeInput,
+  ),
+  _CustomIoRecipe recipe => TerminalEnvironment.custom(
+    adapter: recipe.createAdapter(),
+    closeInput: recipe.closeInput,
+  ),
+};
+
+/// The internal theme-owned I/O environment vocabulary.
+///
+/// This is currently an alias while the legacy concrete name remains as a
+/// compatibility seam. New implementation should depend on this narrower
+/// domain term rather than treating the migration name as the end state.
+typedef IoEnvironment = TerminalEnvironment;
+
+/// Optional declared output facts for an [IoAdapter] implementation.
+///
+/// Implement this alongside [IoAdapter] when an adapter owns a synthetic or
 /// otherwise explicitly declared output profile. It remains separate so
 /// existing terminal adapters keep their source-compatible contract.
-abstract interface class TerminalIoOutputProfile {
+abstract interface class IoAdapterOutputProfile {
   OutputProfile get outputProfile;
 }
+
+/// Compatibility alias for the previous adapter-profile name.
+typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 
 /// An internal binding of input, one selected output, that output's declared
 /// profile, acquisition and a stable ownership identity when one is available.
 ///
-/// This is a theme-owner seam, not invocation-level prompt configuration: the
-/// future public API passes one environment to a theme instance. Callers of
-/// the current component API can still pass it as a [TerminalIo] adapter until
-/// the coordinated cutover. A null [ownershipIdentity] means the environment
-/// cannot identify the shared terminal; two such wrappers may overlap
-/// unnoticed.
+/// This is a theme-owner seam, not invocation-level prompt configuration.
+/// Public themes compose it through an [IoRecipe]; a concrete environment is
+/// also accepted as its own recipe only during the compatibility migration.
+/// Callers of the internal component API can still pass it as an [IoAdapter]
+/// until the coordinated cutover. A null [ownershipIdentity] means the
+/// environment cannot identify the shared terminal; two such wrappers may
+/// overlap unnoticed.
 ///
 /// Externally supplied streams stay open by default. Supplying [closeInput]
 /// transfers ownership: the environment then closes it at most once when the
 /// acquired lease is restored or acquisition fails. Cancelling the reader's
 /// subscription can still invoke the caller stream's own cancellation behavior;
 /// that is distinct from the environment closing the stream.
-final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
+final class TerminalEnvironment
+    implements IoRecipe, IoAdapter, IoAdapterOutputProfile {
   TerminalEnvironment._({
     required this.input,
     required this.output,
@@ -73,6 +194,7 @@ final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
     required this.ownershipIdentity,
     this.environment = const <String, String?>{},
     this._supportsRich,
+    this.resizeObserver,
     required this._acquire,
     this.closeInput,
     this.usesNativeConsole = false,
@@ -224,27 +346,33 @@ final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
   /// adapter without a declared profile remains automatic. An explicit
   /// [ownershipIdentity] overrides one the adapter exposes.
   factory TerminalEnvironment.custom({
-    required TerminalIo adapter,
+    required IoAdapter adapter,
     OutputProfile? profile,
     Object? ownershipIdentity,
     Map<String, String?>? environment,
     bool? supportsRich,
+    TerminalResizeObserver? resizeObserver,
     void Function()? closeInput,
   }) => TerminalEnvironment._(
     input: adapter.input,
     output: adapter.output,
     profile:
         profile ??
-        (adapter is TerminalIoOutputProfile
-            ? (adapter as TerminalIoOutputProfile).outputProfile
+        (adapter is IoAdapterOutputProfile
+            ? (adapter as IoAdapterOutputProfile).outputProfile
             : const OutputProfile()),
     ownershipIdentity:
         ownershipIdentity ??
-        (adapter is TerminalOwnershipIdentity
-            ? (adapter as TerminalOwnershipIdentity).ownershipIdentity
+        (adapter is IoAdapterOwnershipIdentity
+            ? (adapter as IoAdapterOwnershipIdentity).ownershipIdentity
             : null),
     environment: environment ?? adapter.environment,
     supportsRich: supportsRich ?? adapter.supportsRich,
+    resizeObserver:
+        resizeObserver ??
+        (adapter is IoAdapterResizeObserver
+            ? (adapter as IoAdapterResizeObserver).resizeObserver
+            : null),
     acquire: adapter.acquire,
     closeInput: closeInput,
   );
@@ -274,6 +402,7 @@ final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
     Object? ownershipIdentity,
     Map<String, String?> environment = const <String, String?>{},
     bool? supportsRich,
+    TerminalResizeObserver? resizeObserver,
     void Function()? closeInput,
   }) => TerminalEnvironment._(
     input: input,
@@ -282,6 +411,7 @@ final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
     ownershipIdentity: ownershipIdentity,
     environment: environment,
     supportsRich: supportsRich,
+    resizeObserver: resizeObserver,
     acquire: () => TerminalLease(null),
     closeInput: closeInput,
   );
@@ -331,6 +461,10 @@ final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
   bool get supportsRich =>
       _supportsRich ?? profile.cursor == CapabilitySupport.supported;
 
+  /// Optional live geometry observation supplied by a scripted or custom
+  /// adapter. Native console input observes geometry through its own transport.
+  final TerminalResizeObserver? resizeObserver;
+
   /// Closes an externally supplied stream only when ownership was transferred.
   final void Function()? closeInput;
 
@@ -378,14 +512,17 @@ final class TerminalEnvironment implements TerminalIo, TerminalIoOutputProfile {
   }
 }
 
-/// Optional stable identity for a terminal adapter.
+/// Optional stable identity for an I/O adapter.
 ///
 /// Adapters that wrap the same physical terminal should expose the same value.
 /// An adapter that cannot make that guarantee should not implement this
 /// interface; distinct unidentifiable wrappers may overlap undetected.
-abstract interface class TerminalOwnershipIdentity {
+abstract interface class IoAdapterOwnershipIdentity {
   Object? get ownershipIdentity;
 }
+
+/// Compatibility alias for the previous ownership-identity name.
+typedef TerminalOwnershipIdentity = IoAdapterOwnershipIdentity;
 
 /// Optional live geometry observation for a selected terminal output.
 ///
@@ -405,10 +542,13 @@ abstract interface class TerminalResizeObserver {
   Duration get fallbackInterval;
 }
 
-/// Optional live geometry observation owned by a [TerminalIo] adapter.
-abstract interface class TerminalIoResizeObserver {
+/// Optional live geometry observation owned by an [IoAdapter].
+abstract interface class IoAdapterResizeObserver {
   TerminalResizeObserver get resizeObserver;
 }
+
+/// Compatibility alias for the previous adapter resize-observer name.
+typedef TerminalIoResizeObserver = IoAdapterResizeObserver;
 
 /// Reports both a prompt failure and a failure while restoring its terminal.
 ///

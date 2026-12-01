@@ -8,7 +8,7 @@ import 'support/text_input_native_fixture.dart';
 /// Public-theme native fixture routes.
 ///
 /// This library deliberately imports only the public barrel. Every route
-/// constructs exported theme instances over [TerminalEnvironment.nativeThemeDefault]
+/// constructs exported theme instances over [IoRecipe.native]
 /// and invokes parameterless prompt or feedback methods; native input, console
 /// acquisition and restoration stay behind that public seam.
 Future<void> runPublicTextInputScenario(
@@ -32,7 +32,7 @@ Future<void> runPublicTextInputScenario(
   };
 
   PlainTheme theme({Stdout? output}) => PlainTheme(
-    io: TerminalEnvironment.nativeThemeDefault(output: output ?? stderr),
+    io: IoRecipe.native(output: output ?? stderr),
     interaction: InteractionPreferences(mode: mode),
   );
 
