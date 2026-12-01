@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 01
 
 **What to build:** Move projection interpretation responsibilities that currently sit in the TextInput adapter or legacy component loops into theme-owned session/rendering machinery. This is the shared rendering foundation used by subsequent family migrations.
