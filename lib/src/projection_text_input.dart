@@ -250,6 +250,12 @@ final class ProjectionTextInput {
           chars.removeAt(caret);
           provenance.removeAt(caret);
         }
+      } else {
+        // Keys this component does not use — vertical navigation, paging,
+        // tab, insert, the multiline finish chord — are ignored input: they
+        // neither edit the draft nor clear a validation message.
+        emit();
+        continue;
       }
       validation = null;
       emit();
