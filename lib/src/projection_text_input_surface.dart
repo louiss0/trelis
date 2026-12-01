@@ -5,12 +5,15 @@ part of 'text_input.dart';
 /// This adapter is deliberately inside the legacy terminal library during the
 /// expand phase: it may coordinate sessions, structural rendering and decoded
 /// terminal input, while the behavior library across the seam cannot.
+/// Session-coordinated writing, modal help, resize repaint, interaction
+/// interpretation and writer-failure propagation go through the shared
+/// [ProjectionSessionRuntime] rather than adapter-private copies.
 final class ProjectionTextInputSessionAdapter implements PromptSurface {
   ProjectionTextInputSessionAdapter({
-    required this.output,
-    required this.keys,
-    required this.session,
-    required this.profile,
+    required StringSink output,
+    required SharedTerminalReader keys,
+    required TerminalSession? session,
+    required OutputProfile? profile,
     required this.colors,
     required this.structure,
     required this.interaction,
@@ -19,12 +22,17 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     required this.maxLength,
     required this.instructions,
     this.transcript,
-  });
+  }) : runtime = ProjectionSessionRuntime(
+         output: output,
+         keys: keys,
+         session: session,
+         profile: profile,
+         interaction: interaction,
+       );
 
-  final StringSink output;
-  final SharedTerminalReader keys;
-  final TerminalSession? session;
-  OutputProfile? profile;
+  /// The shared runtime seam: session-coordinated writing, modal help,
+  /// resize repaint and writer-failure propagation.
+  final ProjectionSessionRuntime runtime;
   final ColorTheme colors;
   final PromptStructure structure;
   @override
@@ -34,6 +42,8 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   final int? maxLength;
   final InstructionDisplay instructions;
   final TextInputTranscript? transcript;
+
+  OutputProfile? get profile => runtime.profile;
 
   TextInputProjection? _projection;
   bool _helpWritten = false;
@@ -45,7 +55,7 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   void open() {
     void writeOpening() {
       _renderTextInputOpening(
-        output,
+        runtime.output,
         label,
         required: required,
         maxLength: maxLength,
@@ -54,74 +64,31 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
         outputProfile: profile,
         colors: colors,
         structure: structure,
-        session: session,
+        session: runtime.session,
       );
     }
 
-    final activeSession = session;
-    if (activeSession == null) {
-      writeOpening();
-    } else {
-      activeSession._writeShared(writeOpening);
-    }
+    runtime.write(writeOpening);
     transcript?._event(TextInputPresentationEventKind.opened, text: label);
   }
 
   @override
   Future<PromptInputEvent> nextEvent() async {
     try {
-      final key = await keys.next();
-      if (key == null || key == '\x1a') {
+      final key = await runtime.keys.next();
+      if (key == null) {
         return const PromptInputEndedEvent();
       }
-      if (key == '\x03') {
-        return const PromptKeyEvent(PromptSurfaceKey.interrupt);
-      }
-      if (key == '\r' || key == '\n') {
+      final event = decodePromptInputKey(key);
+      if (event is PromptKeyEvent && event.key == PromptSurfaceKey.enter) {
         if (interaction == PromptSurfaceInteraction.rich) {
-          _write(() => output.write('\x1b[s\n\r\x1b[J\x1b[u'));
+          runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
           _richLiveRowsDrawn = false;
         }
-        _write(() => output.writeln());
+        runtime.write(() => runtime.output.writeln());
         _enterLineEndingPending = true;
-        return const PromptKeyEvent(PromptSurfaceKey.enter);
       }
-      if (key == '\x1b') {
-        return const PromptKeyEvent(PromptSurfaceKey.escape);
-      }
-      if (_isHelpGesture(key)) {
-        return const PromptKeyEvent(PromptSurfaceKey.help);
-      }
-      if (key == '\x1b[D') {
-        return const PromptKeyEvent(PromptSurfaceKey.arrowLeft);
-      }
-      if (key == '\x1b[C') {
-        return const PromptKeyEvent(PromptSurfaceKey.arrowRight);
-      }
-      if (key == '\x1b[H' || key == '\x01') {
-        return const PromptKeyEvent(PromptSurfaceKey.home);
-      }
-      if (key == '\x1b[F' || key == '\x05') {
-        return const PromptKeyEvent(PromptSurfaceKey.end);
-      }
-      if (key == '\x7f' || key == '\x08') {
-        return const PromptKeyEvent(PromptSurfaceKey.backspace);
-      }
-      if (key == '\x1b[3~') {
-        return const PromptKeyEvent(PromptSurfaceKey.delete);
-      }
-      if (key == '\x1b[999~') {
-        return const PromptRejectedInputEvent(
-          'Paste rejected: exceeds 4096 UTF-16 code units.',
-        );
-      }
-      if (key.startsWith('\x1b[200~')) {
-        return PromptTextEvent(key.substring(6, key.length - 6), paste: true);
-      }
-      if (!key.startsWith('\x1b') && key.codeUnitAt(0) >= 32) {
-        return PromptTextEvent(key);
-      }
-      return const PromptIgnoredInputEvent();
+      return event;
     } catch (error, stackTrace) {
       return PromptInputFailureEvent(error, stackTrace);
     }
@@ -172,33 +139,12 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     }
   }
 
-  void _write(void Function() action) {
-    final activeSession = session;
-    if (activeSession == null) {
-      action();
-    } else {
-      activeSession._writeShared(action);
-    }
-  }
-
   /// Repaints the rich projection against newly observed output geometry.
   void resizeTo(({int columns, int rows}) dimensions) {
-    final current = profile;
-    if (current == null) return;
-    profile = OutputProfile(
-      cursor: current.cursor,
-      alternateScreen: current.alternateScreen,
-      styles: current.styles,
-      colorDepth: current.colorDepth,
-      glyphs: current.glyphs,
-      geometry: OutputGeometry.fixed(
-        columns: dimensions.columns,
-        rows: dimensions.rows,
-      ),
-      ambiguousWidth: current.ambiguousWidth,
-    );
+    if (runtime.profile == null) return;
+    runtime.resizeTo(dimensions);
     if (_helpOpen) return;
-    _write(_repaintRich);
+    runtime.write(_repaintRich);
   }
 
   _StructureSpine _spine() => _structureSpine(
@@ -210,21 +156,16 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     },
     background: colors.background,
     border: colors.border,
-    session: session,
+    session: runtime.session,
   );
 
   void _presentLinear(TextInputProjection projection) {
-    _write(() {
+    runtime.write(() {
       if (projection.helpActive) {
         if (!_helpWritten) {
-          final transient =
-              profile?.alternateScreen == CapabilitySupport.supported;
-          session?._openModalHelp(useAlternateScreen: transient);
-          if (session == null && transient) {
-            output.write('\x1b[?1049h\x1b[H');
-          }
+          runtime.openModalHelp();
           _spine().write(
-            output,
+            runtime.output,
             projection.help?.map((line) => line.value).join('\n') ?? '',
             foreground: colors.muted,
             closes: true,
@@ -237,24 +178,12 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       final dismissedHelp = _helpWritten;
       _helpWritten = false;
       if (dismissedHelp) {
-        final transient =
-            profile?.alternateScreen == CapabilitySupport.supported;
-        final activeSession = session;
-        if (activeSession != null) {
-          activeSession._dismissModalHelp(
-            showTranscriptDismissal: !transient,
-            repaintPrompt: () {},
-          );
-        } else if (transient) {
-          output.write('\x1b[?1049l');
-        } else {
-          output.writeln('Help dismissed.');
-        }
+        runtime.dismissModalHelp(repaintPrompt: () {});
       }
       final transcriptHelp = projection.help;
       if (transcriptHelp != null) {
         _spine().write(
-          output,
+          runtime.output,
           transcriptHelp.map((line) => line.value).join('\n'),
           foreground: colors.muted,
           closes: true,
@@ -265,7 +194,7 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       final validation = projection.validation?.value;
       if (validation != null) {
         _renderTextInputValidation(
-          output,
+          runtime.output,
           validation,
           linear: true,
           instructions: instructions,
@@ -279,14 +208,14 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
           projection.editable.afterCaret.value;
       final spine = _spine();
       spine.write(
-        output,
+        runtime.output,
         'Current text: $text',
         foreground: colors.muted,
         compact: true,
         event: StageEvent.state,
       );
       spine.write(
-        output,
+        runtime.output,
         'Cursor position: ${projection.caret} of ${projection.length} graphemes.',
         foreground: colors.muted,
         compact: true,
@@ -299,19 +228,19 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   void _presentRich(TextInputProjection projection) {
     if (!_repaintRegistered) {
       _repaintRegistered = true;
-      session?._setPromptRepaint(_repaintRich);
+      runtime.session?._setPromptRepaint(_repaintRich);
     }
     final validation = projection.validation?.value;
     if (validation != null) {
       final endEditableRow = !_enterLineEndingPending;
-      _write(() {
+      runtime.write(() {
         if (endEditableRow) {
-          output.write('\x1b[s\n\r\x1b[J\x1b[u');
-          output.writeln();
+          runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u');
+          runtime.output.writeln();
           _richLiveRowsDrawn = false;
         }
         _renderTextInputValidation(
-          output,
+          runtime.output,
           validation,
           linear: false,
           instructions: instructions,
@@ -323,20 +252,18 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     }
     _enterLineEndingPending = false;
 
-    final activeSession = session;
+    final activeSession = runtime.session;
     if (projection.helpActive) {
       if (!_helpOpen && activeSession != null) {
         _helpOpen = true;
-        final transient =
-            profile?.alternateScreen == CapabilitySupport.supported;
-        activeSession._openModalHelp(useAlternateScreen: transient);
-        _write(() {
-          if (!transient) {
-            output.write('\x1b[s\n\r\x1b[J\x1b[u');
-            output.write('\r\x1b[2K\n');
+        runtime.openModalHelp();
+        runtime.write(() {
+          if (!runtime.alternateScreenTransient) {
+            runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u');
+            runtime.output.write('\r\x1b[2K\n');
           }
           _spine().write(
-            output,
+            runtime.output,
             projection.help?.map((line) => line.value).join('\n') ?? '',
             foreground: colors.foreground,
             closes: true,
@@ -348,19 +275,16 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     }
     if (_helpOpen && activeSession != null) {
       _helpOpen = false;
-      final transient = profile?.alternateScreen == CapabilitySupport.supported;
-      activeSession._dismissModalHelp(
-        showTranscriptDismissal: !transient,
-        repaintPrompt: _repaintRich,
-      );
+      runtime.dismissModalHelp(repaintPrompt: _repaintRich);
       return;
     }
-    _write(_repaintRich);
+    runtime.write(_repaintRich);
   }
 
   void _repaintRich() {
     final projection = _projection;
     if (projection == null) return;
+    final output = runtime.output;
     final ascii = _structureAscii(profile);
     final livePrefix = structureLivePrefix(structure, ascii: ascii);
     final width = switch (profile) {
@@ -443,21 +367,16 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
 
   void finish() {
     if (_richLiveRowsDrawn) {
-      _write(() => output.write('\x1b[s\n\r\x1b[J\x1b[u'));
+      runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
       _richLiveRowsDrawn = false;
     }
     if (_helpOpen || _helpWritten) {
-      final activeSession = session;
-      if (activeSession != null) {
-        activeSession._abortModalHelp();
-      } else if (profile?.alternateScreen == CapabilitySupport.supported) {
-        output.write('\x1b[?1049l');
-      }
+      runtime.abortModalHelp();
       _helpOpen = false;
       _helpWritten = false;
     }
     if (_repaintRegistered) {
-      session?._setPromptRepaint(null);
+      runtime.session?._setPromptRepaint(null);
       _repaintRegistered = false;
     }
   }
@@ -484,23 +403,15 @@ Future<PromptResult<String>> promptProjectionTextInputWithSession(
 }) async {
   final scripted = source as ScriptedInput;
   final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
-  var effectiveMode = mode;
-  if (effectiveMode == PromptMode.rich &&
-      !effectiveProfile.supportsRichInteraction) {
-    return Unavailable<String>(
-      'Rich interaction unavailable; declare cursor support and positive geometry, or use linear or automatic mode.',
-    );
+  final resolution = resolveProjectionInteraction(
+    profile: effectiveProfile,
+    mode: mode,
+    screenReader: session?._screenReader == true,
+  );
+  final interaction = resolution.interaction;
+  if (interaction == null) {
+    return Unavailable<String>(resolution.unavailableReason!);
   }
-  if (effectiveMode == PromptMode.automatic) {
-    effectiveMode = effectiveProfile.supportsRichInteraction
-        ? PromptMode.rich
-        : PromptMode.linear;
-  }
-  final interaction = session?._screenReader == true
-      ? PromptSurfaceInteraction.screenReader
-      : effectiveMode == PromptMode.rich
-      ? PromptSurfaceInteraction.rich
-      : PromptSurfaceInteraction.linear;
   final adapter = ProjectionTextInputSessionAdapter(
     output: scripted.output,
     keys: keys!,
@@ -516,57 +427,14 @@ Future<PromptResult<String>> promptProjectionTextInputWithSession(
     transcript: scripted.transcript,
   );
   adapter.open();
-  StreamSubscription<void>? resizeSubscription;
-  Timer? resizeFallback;
-  void stopResizeObservation() {
-    resizeFallback?.cancel();
-    resizeFallback = null;
-    final subscription = resizeSubscription;
-    resizeSubscription = null;
-    if (subscription != null) unawaited(subscription.cancel());
-  }
-
-  final resizeObserver = scripted.resizeObserver;
-  if (interaction == PromptSurfaceInteraction.rich && resizeObserver != null) {
-    void observeResize() {
-      final ({int columns, int rows})? dimensions;
-      try {
-        dimensions = resizeObserver.readDimensions();
-      } catch (_) {
-        return;
-      }
-      if (dimensions == null ||
-          dimensions.columns <= 0 ||
-          dimensions.rows <= 0) {
-        return;
-      }
-      final old = adapter.profile?.geometry;
-      if (old != null &&
-          !old.isAutomatic &&
-          old.columns == dimensions.columns &&
-          old.rows == dimensions.rows) {
-        return;
-      }
-      try {
-        adapter.resizeTo(dimensions);
-      } catch (error, stackTrace) {
-        stopResizeObservation();
-        keys.fail(error, stackTrace);
-      }
-    }
-
-    resizeSubscription = resizeObserver.notifications.listen(
-      (_) => observeResize(),
-      onError: (_, _) {},
-    );
-    final milliseconds = resizeObserver.fallbackInterval.inMilliseconds.clamp(
-      100,
-      30000,
-    );
-    resizeFallback = Timer.periodic(Duration(milliseconds: milliseconds), (_) {
-      observeResize();
-    });
-  }
+  final resizeObservation = interaction == PromptSurfaceInteraction.rich
+      ? ProjectionResizeObservation.start(
+          observer: scripted.resizeObserver,
+          currentGeometry: () => adapter.profile?.geometry,
+          applyResize: adapter.resizeTo,
+          failInput: keys.fail,
+        )
+      : null;
   try {
     final result = await ProjectionTextInput(
       label,
@@ -588,7 +456,7 @@ Future<PromptResult<String>> promptProjectionTextInputWithSession(
     }
     return result;
   } finally {
-    stopResizeObservation();
+    resizeObservation?.stop();
     adapter.finish();
   }
 });

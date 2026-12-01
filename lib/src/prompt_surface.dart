@@ -23,7 +23,11 @@ final class PromptTextEvent extends PromptInputEvent {
   final bool paste;
 }
 
-/// Logical keys understood by the initial prompt-surface implementation.
+/// Logical keys understood by the prompt-surface implementation.
+///
+/// These are the semantically meaningful keys ordinary components may
+/// receive. They carry no terminal byte-sequence meaning: how a transport
+/// encodes them is decoding machinery's concern, never behavior's.
 enum PromptSurfaceKey {
   enter,
   escape,
@@ -31,10 +35,22 @@ enum PromptSurfaceKey {
   help,
   arrowLeft,
   arrowRight,
+  arrowUp,
+  arrowDown,
   home,
   end,
+  pageUp,
+  pageDown,
   backspace,
   delete,
+  insert,
+  tab,
+  backtab,
+
+  /// The multiline finish chord: Ctrl+J on POSIX byte streams and Ctrl+Enter
+  /// on the Windows console path. Distinct from [enter], which multiline
+  /// editing treats as newline insertion.
+  finish,
 }
 
 /// One decoded logical key input.
@@ -42,6 +58,42 @@ final class PromptKeyEvent extends PromptInputEvent {
   const PromptKeyEvent(this.key);
 
   final PromptSurfaceKey key;
+}
+
+/// A modifier carried by a decoded logical gesture.
+enum PromptKeyModifier { control, alt, shift, meta }
+
+/// How certainly the transport identified a gesture's key and modifiers.
+enum PromptGestureProvenance {
+  /// The transport positively identified the key and every modifier, as the
+  /// native console capture path does.
+  observed,
+
+  /// Legacy byte-stream input cannot identify all modifiers: control bytes
+  /// conflate shift states and terminals differ in what they encode.
+  ambiguous,
+}
+
+/// One decoded logical gesture: a key plus the modifiers held with it.
+///
+/// Key-capture components receive these events instead of terminal-specific
+/// escape sequences, so capture behavior never parses bytes. Ordinary
+/// components receive only [PromptSurfaceKey] keys, text, paste and lifecycle
+/// events; gesture chords reach them only when their decoding profile opts in,
+/// and always in this decoded form.
+final class PromptGestureEvent extends PromptInputEvent {
+  const PromptGestureEvent(
+    this.key, {
+    this.modifiers = const {},
+    this.provenance = PromptGestureProvenance.ambiguous,
+  });
+
+  /// The logical key name: a printable character, or a named key such as
+  /// `ArrowUp`, `Enter`, `Tab` or `F1`. Never a raw terminal byte sequence.
+  final String key;
+
+  final Set<PromptKeyModifier> modifiers;
+  final PromptGestureProvenance provenance;
 }
 
 /// Input ended before the component accepted an answer.
