@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: None
 
 **What to build:** Close ownership gaps in the existing I/O environment and theme session without changing the public recipe boundary. Coordinate or conservatively refuse unidentifiable overlapping environments, audit acquisition/restoration balance, and prepare native ownership consolidation while retaining compatibility.
