@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: None
 
 **What to build:** Extend the internal projection architecture so non-TextInput behaviors can consume decoded logical input without parsing terminal byte sequences. Add the missing key/event vocabulary, reusable decoding helpers, and shared session-adapter/runtime scaffolding proven by the TextInput slice. Keep the vocabulary internal and keep raw terminal ownership outside behavior libraries.
