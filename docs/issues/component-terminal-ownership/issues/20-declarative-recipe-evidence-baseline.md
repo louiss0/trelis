@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: None
 
 **What to build:** Move migration evidence toward the spec's primary public composition seam: declarative native, scripted and custom I/O recipes consumed through public structural themes. Resolve how transcript evidence is observed, extend compile evidence for recipe/adapter use, and close custom adapter contract evidence gaps without deleting compatibility yet.
