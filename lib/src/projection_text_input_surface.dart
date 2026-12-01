@@ -18,12 +18,13 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     required this.required,
     required this.maxLength,
     required this.instructions,
+    this.transcript,
   });
 
   final StringSink output;
   final SharedTerminalReader keys;
   final TerminalSession? session;
-  final OutputProfile? profile;
+  OutputProfile? profile;
   final ColorTheme colors;
   final PromptStructure structure;
   @override
@@ -32,6 +33,7 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   final bool required;
   final int? maxLength;
   final InstructionDisplay instructions;
+  final TextInputTranscript? transcript;
 
   TextInputProjection? _projection;
   bool _helpWritten = false;
@@ -62,6 +64,7 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     } else {
       activeSession._writeShared(writeOpening);
     }
+    transcript?._event(TextInputPresentationEventKind.opened, text: label);
   }
 
   @override
@@ -134,6 +137,34 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       );
     }
     _projection = projection;
+    transcript?._view(
+      TextInputCurrentView(
+        text:
+            projection.editable.beforeCaret.value +
+            projection.editable.afterCaret.value,
+        caret: projection.caret,
+        containsPaste: projection.containsPaste,
+      ),
+    );
+    final submission = projection.submission;
+    if (submission != null) {
+      transcript?._event(
+        TextInputPresentationEventKind.submitted,
+        text: submission.value,
+        isLiteral: submission.isLiteral,
+        containsPaste: submission.containsPaste,
+      );
+    }
+    if (submission != null && projection.validation != null) {
+      transcript?._event(
+        TextInputPresentationEventKind.validation,
+        text: projection.validation!.value,
+      );
+    }
+    if (projection.help != null) {
+      transcript?._event(TextInputPresentationEventKind.help);
+    }
+    if (submission != null && projection.validation == null) return;
     if (interaction == PromptSurfaceInteraction.rich) {
       _presentRich(projection);
     } else {
@@ -148,6 +179,26 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     } else {
       activeSession._writeShared(action);
     }
+  }
+
+  /// Repaints the rich projection against newly observed output geometry.
+  void resizeTo(({int columns, int rows}) dimensions) {
+    final current = profile;
+    if (current == null) return;
+    profile = OutputProfile(
+      cursor: current.cursor,
+      alternateScreen: current.alternateScreen,
+      styles: current.styles,
+      colorDepth: current.colorDepth,
+      glyphs: current.glyphs,
+      geometry: OutputGeometry.fixed(
+        columns: dimensions.columns,
+        rows: dimensions.rows,
+      ),
+      ambiguousWidth: current.ambiguousWidth,
+    );
+    if (_helpOpen) return;
+    _write(_repaintRich);
   }
 
   _StructureSpine _spine() => _structureSpine(
@@ -166,6 +217,12 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     _write(() {
       if (projection.helpActive) {
         if (!_helpWritten) {
+          final transient =
+              profile?.alternateScreen == CapabilitySupport.supported;
+          session?._openModalHelp(useAlternateScreen: transient);
+          if (session == null && transient) {
+            output.write('\x1b[?1049h\x1b[H');
+          }
           _spine().write(
             output,
             projection.help?.map((line) => line.value).join('\n') ?? '',
@@ -179,6 +236,21 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       }
       final dismissedHelp = _helpWritten;
       _helpWritten = false;
+      if (dismissedHelp) {
+        final transient =
+            profile?.alternateScreen == CapabilitySupport.supported;
+        final activeSession = session;
+        if (activeSession != null) {
+          activeSession._dismissModalHelp(
+            showTranscriptDismissal: !transient,
+            repaintPrompt: () {},
+          );
+        } else if (transient) {
+          output.write('\x1b[?1049l');
+        } else {
+          output.writeln('Help dismissed.');
+        }
+      }
       final transcriptHelp = projection.help;
       if (transcriptHelp != null) {
         _spine().write(
@@ -189,9 +261,6 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
           prose: true,
         );
         return;
-      }
-      if (dismissedHelp) {
-        output.writeln('Help dismissed.');
       }
       final validation = projection.validation?.value;
       if (validation != null) {
@@ -377,9 +446,15 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       _write(() => output.write('\x1b[s\n\r\x1b[J\x1b[u'));
       _richLiveRowsDrawn = false;
     }
-    if (_helpOpen) {
-      session?._abortModalHelp();
+    if (_helpOpen || _helpWritten) {
+      final activeSession = session;
+      if (activeSession != null) {
+        activeSession._abortModalHelp();
+      } else if (profile?.alternateScreen == CapabilitySupport.supported) {
+        output.write('\x1b[?1049l');
+      }
       _helpOpen = false;
+      _helpWritten = false;
     }
     if (_repaintRegistered) {
       session?._setPromptRepaint(null);
@@ -438,10 +513,62 @@ Future<PromptResult<String>> promptProjectionTextInputWithSession(
     required: required,
     maxLength: maxLength,
     instructions: instructions,
+    transcript: scripted.transcript,
   );
   adapter.open();
+  StreamSubscription<void>? resizeSubscription;
+  Timer? resizeFallback;
+  void stopResizeObservation() {
+    resizeFallback?.cancel();
+    resizeFallback = null;
+    final subscription = resizeSubscription;
+    resizeSubscription = null;
+    if (subscription != null) unawaited(subscription.cancel());
+  }
+
+  final resizeObserver = scripted.resizeObserver;
+  if (interaction == PromptSurfaceInteraction.rich && resizeObserver != null) {
+    void observeResize() {
+      final ({int columns, int rows})? dimensions;
+      try {
+        dimensions = resizeObserver.readDimensions();
+      } catch (_) {
+        return;
+      }
+      if (dimensions == null ||
+          dimensions.columns <= 0 ||
+          dimensions.rows <= 0) {
+        return;
+      }
+      final old = adapter.profile?.geometry;
+      if (old != null &&
+          !old.isAutomatic &&
+          old.columns == dimensions.columns &&
+          old.rows == dimensions.rows) {
+        return;
+      }
+      try {
+        adapter.resizeTo(dimensions);
+      } catch (error, stackTrace) {
+        stopResizeObservation();
+        keys.fail(error, stackTrace);
+      }
+    }
+
+    resizeSubscription = resizeObserver.notifications.listen(
+      (_) => observeResize(),
+      onError: (_, _) {},
+    );
+    final milliseconds = resizeObserver.fallbackInterval.inMilliseconds.clamp(
+      100,
+      30000,
+    );
+    resizeFallback = Timer.periodic(Duration(milliseconds: milliseconds), (_) {
+      observeResize();
+    });
+  }
   try {
-    return await ProjectionTextInput(
+    final result = await ProjectionTextInput(
       label,
       initialValue: initialValue,
       required: required,
@@ -449,7 +576,19 @@ Future<PromptResult<String>> promptProjectionTextInputWithSession(
       maxLength: maxLength,
       supplementaryHelp: supplementaryHelp,
     ).prompt(adapter);
+    final transcript = scripted.transcript;
+    if (transcript != null) {
+      if (result is Cancelled<String>) {
+        transcript._event(TextInputPresentationEventKind.cancelled);
+      } else if (result is Interrupted<String>) {
+        transcript._event(TextInputPresentationEventKind.interrupted);
+      } else if (result is InputEnded<String>) {
+        transcript._event(TextInputPresentationEventKind.inputEnded);
+      }
+    }
+    return result;
   } finally {
+    stopResizeObservation();
     adapter.finish();
   }
 });

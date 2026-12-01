@@ -74,6 +74,19 @@ sealed class PresentationProjection {
   const PresentationProjection();
 }
 
+/// Submission-attempt evidence carried with the current text-input projection.
+final class TextInputSubmission {
+  const TextInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
 /// The current editable state of a text input.
 final class TextInputProjection extends PresentationProjection {
   const TextInputProjection({
@@ -85,6 +98,7 @@ final class TextInputProjection extends PresentationProjection {
     this.help,
     this.helpActive = false,
     this.containsPaste = false,
+    this.submission,
   });
 
   final DisplayText label;
@@ -95,6 +109,7 @@ final class TextInputProjection extends PresentationProjection {
   final List<DisplayText>? help;
   final bool helpActive;
   final bool containsPaste;
+  final TextInputSubmission? submission;
 }
 
 /// The narrow surface available to component behavior for one active period.

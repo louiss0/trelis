@@ -60,7 +60,7 @@ final class ProjectionTextInput {
       ].join('\n');
     }
 
-    void emit() {
+    void emit([TextInputSubmission? submission]) {
       surface.present(
         TextInputProjection(
           label: DisplayText.from(label),
@@ -81,6 +81,7 @@ final class ProjectionTextInput {
               : null,
           helpActive: helpVisible,
           containsPaste: provenance.contains(true),
+          submission: submission,
         ),
       );
       if (!helpVisible) helpTranscriptPending = false;
@@ -182,7 +183,9 @@ final class ProjectionTextInput {
       if (helpVisible) continue;
 
       if (key == PromptSurfaceKey.enter) {
+        validation = null;
         var text = chars.join();
+        var literal = provenance.contains(true);
         if (surface.interaction != PromptSurfaceInteraction.rich &&
             !provenance.contains(true)) {
           if (text == '/cancel') return Cancelled<String>();
@@ -199,9 +202,15 @@ final class ProjectionTextInput {
                 unquoted == '/cancel' ||
                 unquoted.startsWith(r'\')) {
               text = unquoted;
+              literal = true;
             }
           }
         }
+        final submission = TextInputSubmission(
+          value: text,
+          isLiteral: literal,
+          containsPaste: provenance.contains(true),
+        );
         final message = required && text.isEmpty
             ? 'Required: enter a non-empty value and submit again.'
             : maxLength != null && text.characters.length > maxLength!
@@ -210,9 +219,10 @@ final class ProjectionTextInput {
         if (message != null) {
           validation = message;
           helpVisible = false;
-          emit();
+          emit(submission);
           continue;
         }
+        emit(submission);
         return Accepted<String>(text);
       }
 
