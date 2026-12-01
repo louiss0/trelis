@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 /// Public instance factory template. `tool/generate_theme_tests.py` rewrites
 /// this file for the other 14 structural themes; do not edit those targets.
 FormTheme _theme() => FormTheme(
-  io: TerminalEnvironment.scripted(
+  io: IoRecipe.scripted(
     input: const Stream<String>.empty(),
     output: StringBuffer(),
   ),

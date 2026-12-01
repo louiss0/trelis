@@ -122,11 +122,78 @@ void exercise(StructuralTheme theme, List<Object> sink) {
   ]);
 }
 
+/// An external custom adapter using every optional adapter interface. The
+/// fixture only needs the types to compile as intentional public API.
+final class EmbeddedAdapter
+    implements
+        IoAdapter,
+        IoAdapterOutputProfile,
+        IoAdapterOwnershipIdentity,
+        IoAdapterResizeObserver {
+  final StringBuffer sink = StringBuffer();
+  var acquired = 0;
+  var restored = 0;
+
+  @override
+  Stream<String> get input => const Stream<String>.empty();
+
+  @override
+  StringSink get output => sink;
+
+  @override
+  bool get supportsRich => false;
+
+  @override
+  Map<String, String?> get environment => const {'TERM': 'xterm-256color'};
+
+  @override
+  TerminalLease acquire() {
+    acquired++;
+    return TerminalLease(() => restored++);
+  }
+
+  @override
+  OutputProfile get outputProfile => const OutputProfile(
+    cursor: CapabilitySupport.supported,
+    colorDepth: ColorDepth.rgb,
+  );
+
+  @override
+  Object get ownershipIdentity => this;
+
+  @override
+  TerminalResizeObserver get resizeObserver => const EmbeddedResizeObserver();
+}
+
+final class EmbeddedResizeObserver implements TerminalResizeObserver {
+  const EmbeddedResizeObserver();
+
+  @override
+  Stream<void> get notifications => const Stream<void>.empty();
+
+  @override
+  ({int columns, int rows})? readDimensions() => (columns: 80, rows: 24);
+
+  @override
+  Duration get fallbackInterval => const Duration(seconds: 1);
+}
+
 void main() {
   final io = IoRecipe.scripted(
     input: const Stream<String>.empty(),
     output: stdout,
   );
+  // Native and custom declarative recipes are intentional composition API.
+  final native = IoRecipe.native();
+  final nativeStderr = IoRecipe.native(output: stderr);
+  final embedded = EmbeddedAdapter();
+  final custom = IoRecipe.custom(createAdapter: EmbeddedAdapter.new);
+  final customClosing = IoRecipe.custom(
+    createAdapter: () => embedded,
+    closeInput: () {},
+  );
+  final recipes = <IoRecipe>[io, native, nativeStderr, custom, customClosing];
+  stdout.writeln('${recipes.length} recipes');
   final themes = <StructuralTheme>[
     PlainTheme(io: io),
     RailTheme(io: io),
