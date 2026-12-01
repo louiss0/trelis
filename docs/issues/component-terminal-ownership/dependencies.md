@@ -20,10 +20,12 @@ This index implements [the component/terminal ownership specification](spec.md).
 | [14: Migrate path entry and filesystem browsing to projections](issues/14-filesystem-projection-migration.md) | 08 |
 | [15: Migrate Keypress and Keybind capture to projections](issues/15-key-capture-projection-migration.md) | 01, 04 |
 | [16: Migrate feedback components to output-only projections](issues/16-feedback-projection-migration.md) | 02, 04 |
-| [17: Consolidate native ownership in the I/O environment](issues/17-native-ownership-consolidation.md) | 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16 |
+| [17: Consolidate native ownership in the I/O environment](issues/17-native-ownership-consolidation.md) | 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 21 |
+| [20: Establish declarative recipe, custom adapter and transcript evidence baseline](issues/20-declarative-recipe-evidence-baseline.md) | None |
+| [21: Complete TextInput vertical-slice migration evidence](issues/21-textinput-vertical-slice-evidence-completion.md) | 01, 04, 20 |
 | [18: Re-establish public native evidence and compile boundaries](issues/18-public-evidence-and-compile-gate.md) | 17 |
 | [19: Contract the legacy seam and complete the I/O environment rename](issues/19-legacy-contraction-and-domain-rename.md) | 18 |
 
 ## Frontier notes
 
-Tickets 01, 02 and 03 form the initial frontier. Ticket 04 unlocks most interactive migrations; tickets 08 and 05 unlock their dependent families. Migrations may proceed in parallel when their files do not overlap, but each must preserve scripted parity evidence before becoming default and must merge the integration tip before completion. Tickets 17-19 are gates and must not start early.
+Tickets 01, 02, 03 and 20 form the initial frontier. Ticket 04 unlocks most interactive migrations; tickets 08 and 05 unlock their dependent families. Migrations may proceed in parallel when their files do not overlap, but each must preserve scripted parity evidence before becoming default and must merge the integration tip before completion. Tickets 17-19 are gates and must not start early.
