@@ -10,11 +10,31 @@ The arrangement and visual grammar used to present a component, including its fr
 **Colour theme**:
 A set of colours assigned to presentation roles, independent of the structural theme.
 
+**I/O environment**:
+A binding of input, selected output, output profile, acquisition or restoration behavior, and ownership identity. It is distinct from the theme that uses it and from the prompt surface.
+_Avoid_: Terminal environment
+
+**I/O recipe**:
+The caller-supplied description from which a theme creates and owns a concrete I/O environment. It is configuration for composition, not a component's interaction with the terminal.
+
+**I/O adapter**:
+A custom terminal transport and capability implementation used by an I/O recipe. It is composition machinery, not component behavior.
+
 **Output profile**:
 Declared capabilities, geometry and display-width assumptions for a selected output. It is distinct from the chosen theme and from input or task behavior.
 
 **Shared session**:
 A coordinated presentation lifetime for one interactive prompt and independently updating feedback on the same output. It provides common help, history and cleanup without deciding the application's job outcomes.
+
+**Prompt surface**:
+The active-period seam through which component behavior receives decoded input and submits display-safe presentation projections for theme-owned rendering. It is distinct from the I/O environment that owns terminal acquisition and from the task's interaction rules.
+_Avoid_: Interaction surface, presentation surface, session surface
+
+**Prompt input event**:
+A decoded input occurrence delivered through a prompt surface, such as text or line entry, a logical key gesture, paste, end of input or failure. It is not a raw terminal byte sequence.
+
+**Presentation projection**:
+An immutable, display-safe description of a component's current presentation, submitted through a prompt surface for theme-owned rendering. It describes what may be presented without exposing terminal acquisition, output streams or capability detection.
 
 **Live region**:
 An independently updating part of a shared output presentation. Multiple live regions share the same output rather than acting as independent terminal writers.

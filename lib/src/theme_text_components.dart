@@ -23,11 +23,24 @@ import 'state_help_presentation.dart'
         composePromptPresentation;
 import 'terminal_io.dart';
 import 'text_input.dart'
-    show InstructionDisplay, Multiline, Password, PromptResult, TextInput;
+    show
+        InstructionDisplay,
+        Multiline,
+        Password,
+        PromptResult,
+        TextInput,
+        promptProjectionTextInputWithSession;
 import 'theme_session.dart';
 
 /// Which real component a [ThemeTextPrompt] delegates to.
 enum ThemeTextComponentKind { text, secret, multiline }
+
+/// Temporary expand-phase switch for the internal projection TextInput slice.
+///
+/// This hook is intentionally absent from the public barrel. It lets focused
+/// tests compare the new implementation through the public theme API while the
+/// legacy implementation remains the default until parity is established.
+bool projectionTextInputSliceEnabled = false;
 
 /// A reusable prompt from the text, secret and multiline family.
 final class ThemeTextPrompt {
@@ -198,6 +211,21 @@ final class ThemeTextPrompt {
     final mode = handle.presentationMode;
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essentialBefore(mode));
+    }
+    if (projectionTextInputSliceEnabled &&
+        kind == ThemeTextComponentKind.text) {
+      return promptProjectionTextInputWithSession(
+        handle.session,
+        label: label,
+        initialValue: initialValue,
+        required: required,
+        validate: validate,
+        maxLength: maxLength,
+        instructions: instructions,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      );
     }
     return switch (kind) {
       ThemeTextComponentKind.text => TextInput(

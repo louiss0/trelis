@@ -18,7 +18,12 @@ import 'presentation_preferences.dart';
 import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
+import 'projection_text_input.dart';
+import 'prompt_result.dart';
+import 'prompt_surface.dart';
 import 'prompt_structure.dart';
+
+export 'prompt_result.dart';
 import 'state_help_presentation.dart'
     show
         ChoicePresentation,
@@ -47,6 +52,8 @@ part 'autocomplete.dart';
 part 'search_select.dart';
 part 'tree_order.dart';
 
+part 'projection_text_input_surface.dart';
+
 part 'key_capture.dart';
 
 part 'duration_input.dart';
@@ -61,24 +68,6 @@ typedef _Keys = SharedTerminalReader;
 /// is not used. A plain Ctrl byte cannot serve: most are already claimed
 /// by the terminal itself or carry readline conventions.
 bool _isHelpGesture(String key) => key == '\x1bOP' || key == '\x1b[11~';
-
-sealed class PromptResult<T> {}
-
-final class Accepted<T> extends PromptResult<T> {
-  Accepted(this.value);
-  final T value;
-}
-
-final class InputEnded<T> extends PromptResult<T> {}
-
-final class Cancelled<T> extends PromptResult<T> {}
-
-final class Interrupted<T> extends PromptResult<T> {}
-
-final class Unavailable<T> extends PromptResult<T> {
-  Unavailable(this.reason);
-  final String reason;
-}
 
 /// The kind of a meaningful, ordered TextInput presentation occurrence.
 ///
