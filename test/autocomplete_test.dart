@@ -541,9 +541,7 @@ void main() {
       expect((result as Accepted<String>).value, 'Grace');
       expect(
         out.toString(),
-        contains(
-          'Tab accepts the first or active candidate; Enter accepts',
-        ),
+        contains('Tab accepts the first or active candidate; Enter accepts'),
       );
       expect(
         out.toString(),
