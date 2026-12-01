@@ -387,8 +387,14 @@ final class ThemeSession {
   final List<Object> _cleanupFailures = <Object>[];
 
   /// Identifiable environments cannot run overlapping active periods.
+  ///
+  /// An unidentifiable environment is conservative: it cannot overlap any
+  /// other active owner because it cannot prove that owner uses a different
+  /// physical terminal. Conversely, no identifiable owner may overlap an
+  /// active unidentifiable owner.
   static final Map<Object, _ThemePeriod> _identityOwners =
       <Object, _ThemePeriod>{};
+  static final Set<_ThemePeriod> _unidentifiableOwners = <_ThemePeriod>{};
   static Future<void> _identityTurn = Future<void>.value();
 
   /// The value published for the current active period, if one is running.
@@ -661,10 +667,9 @@ final class ThemeSession {
       initialColors,
     );
     final identity = environment.ownershipIdentity;
-    if (identity != null && !await _claimIdentity(identity, period)) {
-      throw const _InitializationUnavailable(
-        'This terminal already has an active theme owner.',
-      );
+    final ownershipConflict = await _claimOwnership(identity, period);
+    if (ownershipConflict != null) {
+      throw _InitializationUnavailable(ownershipConflict);
     }
     _active = period;
     final started = Completer<_ThemePeriod>();
@@ -748,16 +753,36 @@ final class ThemeSession {
     }
   }
 
-  /// Claims an identifiable terminal for one period across theme instances.
-  Future<bool> _claimIdentity(Object identity, _ThemePeriod period) async {
+  /// Claims terminal ownership for one period across theme instances.
+  ///
+  /// The return value is null when the claim succeeds. Identifiable owners
+  /// keep their existing conflict behavior. A null identity is not treated as
+  /// proof of a distinct terminal, so it is refused whenever any other owner
+  /// is active; an identifiable owner is likewise refused while an
+  /// unidentifiable owner is active.
+  Future<String?> _claimOwnership(Object? identity, _ThemePeriod period) async {
     final previous = _identityTurn;
     final next = Completer<void>();
     _identityTurn = next.future;
     await previous;
     try {
-      if (_identityOwners.containsKey(identity)) return false;
+      if (identity == null) {
+        if (_identityOwners.isNotEmpty || _unidentifiableOwners.isNotEmpty) {
+          return 'Terminal ownership cannot be identified while another '
+              'theme owner is active.';
+        }
+        _unidentifiableOwners.add(period);
+        return null;
+      }
+      if (_unidentifiableOwners.isNotEmpty) {
+        return 'Terminal ownership cannot be identified while another '
+            'theme owner is active.';
+      }
+      if (_identityOwners.containsKey(identity)) {
+        return 'This terminal already has an active theme owner.';
+      }
       _identityOwners[identity] = period;
-      return true;
+      return null;
     } finally {
       next.complete();
     }
@@ -912,15 +937,31 @@ final class ThemeSession {
     }
   }
 
+  /// Queues ownership release on the same serialization turn as claims.
+  ///
+  /// The period is already closed to local participants when this runs, but a
+  /// cross-theme claimant must still observe restoration order: a release
+  /// queued before its claim is applied before that claim is evaluated.
+  void _releaseOwnership(Object? identity, _ThemePeriod period) {
+    final previous = _identityTurn;
+    final next = Completer<void>();
+    _identityTurn = next.future;
+    previous.then((_) {
+      if (identity == null) {
+        _unidentifiableOwners.remove(period);
+      } else if (identical(_identityOwners[identity], period)) {
+        _identityOwners.remove(identity);
+      }
+      next.complete();
+    });
+  }
+
   void _finishPeriod(_ThemePeriod period, Completer<void> closed) {
     period.stopAccepting();
     if (identical(_published, period.state)) _published = null;
     if (identical(_active, period)) _active = null;
     if (identical(_closing, closed.future)) _closing = null;
-    final identity = environment.ownershipIdentity;
-    if (identity != null && identical(_identityOwners[identity], period)) {
-      _identityOwners.remove(identity);
-    }
+    _releaseOwnership(environment.ownershipIdentity, period);
     if (!closed.isCompleted) closed.complete();
   }
 }

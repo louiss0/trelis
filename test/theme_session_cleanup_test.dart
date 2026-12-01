@@ -145,8 +145,8 @@ void main() {
       );
       final first = owner(identity);
       final overlapping = owner(identity);
-      // Distinct wrappers without an identity cannot be proven to share a
-      // physical terminal, so they are not rejected by this seam.
+      // A wrapper without an identity cannot prove that it uses a distinct
+      // physical terminal, so overlap is refused conservatively.
       final unidentifiable = owner(null);
 
       final active = first.prompt((_) async {
@@ -164,8 +164,18 @@ void main() {
         (rejected as Unavailable<String>).reason,
         contains('active theme owner'),
       );
+      final unidentifiableRejected = await unidentifiable.prompt((_) async {
+        events.add('unidentifiable-overlap');
+        return Accepted('unidentifiable-overlap');
+      });
+      expect(unidentifiableRejected, isA<Unavailable<String>>());
+      expect(
+        (unidentifiableRejected as Unavailable<String>).reason,
+        contains('ownership cannot be identified'),
+      );
       expect(unidentifiable.resolvedInteraction, isNull);
       expect(events, isNot(contains('overlap')));
+      expect(events, isNot(contains('unidentifiable-overlap')));
 
       release.complete();
       expect((await active as Accepted<String>).value, 'first');
