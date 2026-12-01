@@ -58,10 +58,14 @@ the documentation or the tracker to silence the packaging-convention warning.
 
 This dry run is evidence that the package archives and validates with only
 the two accepted warnings. It is **not** authorization to publish, and no
-stable release is implied: the independent interaction and colour release
-gates remain open `ready-for-human` work, so no stable API, accessibility
-qualification, screen-reader usability or real-terminal colour-quality claim
-is attached to this evidence. A first dry run during the documentation work
-additionally reported a transient "checked-in files are modified in git"
-warning because the documentation edits were not yet committed; the recorded
-final run above was taken from a clean committed tree and does not show it.
+stable release is implied. When this evidence was captured, the independent
+interaction and colour release gates were open `ready-for-human` work. On
+2026-11-30 the maintainer explicitly waived those gates for the initial
+official stable release (`1.0.0`) only; that later waiver is risk
+acceptance, not evidence, so no stable API, accessibility qualification,
+screen-reader usability or real-terminal colour-quality claim is attached to
+this evidence. A first dry run during the documentation work additionally
+reported a transient
+"checked-in files are modified in git" warning because the documentation
+edits were not yet committed; the recorded final run above was taken from a
+clean committed tree and does not show it.

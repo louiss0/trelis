@@ -1,6 +1,6 @@
 # 42 Assess the interaction API release gate
 
-Status: ready-for-human
+Status: wontfix
 
 **Blocked by:** [32](32-public-api-cutover.md), [34](34-hints-locality.md), [39](39-enable-windows-hint.md), [40](40-enable-macos-hint.md)
 
@@ -25,3 +25,20 @@ verdict: pass | fail | blocked
 - [ ] Verify automatic last-component cleanup, later reacquisition and re-detection, callback and failure handling with recorded tests and relevant native observations.
 - [ ] Record formatter, analyzer, full tests, generators/generated diffs, examples, available native fixtures, and `dart run tool/check_issue_tracker.dart`; list any unperformed checks.
 - [ ] Publish a human pass/fail/blocked assessment independent of the colour gate; no stable interaction/accessibility claim until all baseline and actual reader evidence passes.
+
+## Answer
+
+Release waiver scope: stable 1.0.0 only
+
+Maintainer release waiver recorded on 2026-11-30 by bvlou: the required human
+interaction assessment will not be performed before the initial official
+stable release (`1.0.0`). The maintainer explicitly accepts the risk that
+interaction, accessibility, or screen-reader usability defects may remain and
+intends to correct any such defects in a subsequent version.
+
+This is an explicit maintainer risk acceptance, not passed human evidence and
+not evidence that the acceptance criteria above were performed. No actual
+accessibility qualification or screen-reader usability evidence is claimed by
+closing this gate as `wontfix`. If a later human assessment passes this gate,
+it must record the exact line `Release gate verdict: pass`; `Status: resolved`
+alone is not release evidence.

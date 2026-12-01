@@ -1,6 +1,6 @@
 # 41 Assess the independent colour API release gate
 
-Status: ready-for-human
+Status: wontfix
 
 **Blocked by:** [32](32-public-api-cutover.md), [33](33-background-query.md)
 
@@ -24,3 +24,20 @@ actual_dark_terminal_review: pass | fail | not tested
 - [ ] A human visually reviews representative actual light and dark terminals, recording terminal, OS, settings, screenshots or observations, failures and date; simulated output alone is insufficient.
 - [ ] Review migration guidance and example defaults/overrides; record formatter, analyzer, tests, generator diffs, example compilation, and `dart run tool/check_issue_tracker.dart`, or explicitly identify missing checks.
 - [ ] Issue a documented pass/fail decision independent of the interaction gate; do not call colour stable with unresolved failures or missing required human visual evidence.
+
+## Answer
+
+Release waiver scope: stable 1.0.0 only
+
+Maintainer release waiver recorded on 2026-11-30 by bvlou: the required human
+colour assessment will not be performed before the initial official stable
+release (`1.0.0`). The maintainer explicitly accepts the risk that
+real-terminal colour or visual-presentation defects may remain and intends to
+correct any such defects in a subsequent version.
+
+This is an explicit maintainer risk acceptance, not passed human evidence and
+not evidence that the acceptance criteria above were performed. No actual
+human visual review or real-terminal colour qualification is claimed by
+closing this gate as `wontfix`. If a later human assessment passes this gate,
+it must record the exact line `Release gate verdict: pass`; `Status: resolved`
+alone is not release evidence.

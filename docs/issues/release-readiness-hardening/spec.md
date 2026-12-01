@@ -3,6 +3,28 @@
 Status: stable
 Labels: ready-for-agent
 
+## Release decision update (2026-11-30)
+
+The maintainer explicitly waived the independent interaction and colour
+release gates for the initial official stable release (`1.0.0`) only. That
+decision supersedes the original hardening requirement below that stable
+`1.0.0` wait until those human gates pass. The waiver is risk acceptance, not
+qualification: automated and scripted evidence may be cited, but no
+accessibility, screen-reader, stable-interaction or real-terminal
+colour-quality claim follows from it. Release automation must treat the
+recorded waiver distinctly from completed human evidence. The
+machine-readable waiver scope line is:
+
+`Release waiver scope: stable 1.0.0 only`
+
+Later stable versions require a new maintainer decision. A future passed gate
+must record `Release gate verdict: pass` explicitly; `Status: resolved` alone
+is not release evidence. README, the migration guide, CHANGELOG and the
+public barrel each carry one machine-readable release-channel line of the
+form `Release channel: prerelease 1.0.0-dev.1` (or the corresponding stable
+version); release automation requires exactly one matching line in each
+document.
+
 ## Problem Statement
 
 A terminal user can currently lose the documented Multiline finish gesture after pressing Enter: in rich interaction, Enter inserts a newline into the draft answer, but a later Ctrl+J can be consumed by input decoding instead of finishing the answer. The component help and compact hint therefore describe a key gesture that does not always work.
@@ -62,7 +84,7 @@ Make the release evidence match the public contract before any stable 1.0.0 clai
 36. As a contributor, I want CI locale prerequisites provisioned or asserted, so that missing locale fixtures cannot silently remove numeric and date coverage.
 37. As a contributor, I want public API inventory tests to compare meaningful sets or compile behavior rather than literal source ordering, so that harmless formatting or export-order changes do not create false failures.
 38. As an accessibility-minded user, I want help, compact hints and protected content verified as behavior, but I do not want automated terminal tests presented as screen-reader qualification, so that accessibility claims remain truthful.
-39. As a release maintainer, I want the independent interaction and colour gates to remain explicit blockers until their required human evidence exists, so that automation does not overclaim readiness.
+39. As a release maintainer, I want the independent interaction and colour gates to remain explicit either as evidence blockers or as recorded maintainer waivers, so that automation does not overclaim readiness.
 40. As a release maintainer, I want one final verification battery spanning formatting, static analysis, tests, documentation links, tracker integrity, generated files, public API compilation and native terminal scenarios, so that the release decision is based on consistent evidence.
 
 ## Implementation Decisions
@@ -122,12 +144,12 @@ Make the release evidence match the public contract before any stable 1.0.0 clai
 - User-facing README examples are migrated to the public theme-instance API. Internal compatibility examples are removed from user documentation or moved to contributor-oriented documentation with an explicit internal-test purpose; they are not presented as supported authoring usage.
 - README text that still describes supplied answers, invocation-level output/session configuration, direct constructors or other removed public APIs is corrected. Scripted input is described honestly as an explicit stream environment, not as a supplied-answer equivalent.
 - The changelog is rewritten for the actual release state: the package rename, the breaking theme-instance cutover, removed APIs, new key gestures, remaining instability and missing human evidence are distinct entries. It no longer claims that direct constructors or invocation configuration remain supported in the public API.
-- The package version becomes `1.0.0-dev.1` while the API is unstable and the independent interaction and colour gates remain incomplete. The stable `1.0.0` version is restored only by a later release decision after those human gates pass. This is the consistent prerelease scope because an agent cannot produce the required human evidence.
+- The package version becomes `1.0.0-dev.1` while the API is unstable and the independent interaction and colour gates remain incomplete. The stable `1.0.0` version is restored only by a later release decision; after the 2026-11-30 maintainer waiver, that decision may proceed without the missing human evidence but must record the waiver as risk acceptance rather than a passed gate.
 - The public barrel, migration guide and README continue to state the unstable status during the prerelease, but that status now agrees with the package version.
 - The exact `termunicode` pin remains intentional. Prior project decisions require audited Unicode 16 data not to change silently through a dependency upgrade, so the publish warning about an exact constraint is documented as an accepted tradeoff rather than fixed by loosening the constraint.
 - The publishing-tool warning about the documentation directory name is also documented as accepted: the Git-backed documentation and issue-tracker layout is intentional project structure and must not be reorganized merely to satisfy a packaging convention.
 - Release evidence records both accepted publish warnings separately from failures. Publish dry-run output is evidence, not authorization to publish.
-- The independent interaction and colour release gates remain `ready-for-human`. Documentation may say what automated evidence exists, but must not claim stable interaction, accessibility qualification, actual screen-reader usability or real-terminal colour quality until those gates pass.
+- The independent interaction and colour release gates were originally `ready-for-human`; on 2026-11-30 the maintainer waived them for the initial official stable release (`1.0.0`) only. Documentation may say what automated evidence exists, but must not claim stable interaction, accessibility qualification, actual screen-reader usability or real-terminal colour quality because a waiver is not a passed gate.
 
 ### Verification sequence for the implementing agent
 
@@ -181,7 +203,7 @@ The generated acceptance matrices intentionally use the internal compatibility s
 
 ## Out of Scope
 
-- Performing the human interaction or colour release gates. Actual screen-reader use, Windows Terminal + NVDA evidence, macOS VoiceOver evidence and human light/dark terminal visual review remain `ready-for-human` work.
+- Performing the human interaction or colour release gates was out of scope for the original hardening work. Actual screen-reader use, Windows Terminal + NVDA evidence, macOS VoiceOver evidence and human light/dark terminal visual review were not produced; on 2026-11-30 the maintainer explicitly waived those gates for the initial official stable release (`1.0.0`) as risk acceptance, not qualification.
 - Claiming accessibility qualification, stable interaction, stable colour behavior or stable public API compatibility before those human gates pass.
 - Publishing to pub.dev or creating a real release. Publish dry-run output is evidence only.
 - Reorganizing the documentation or Git-backed issue tracker to silence the packaging convention warning.
@@ -196,4 +218,4 @@ The generated acceptance matrices intentionally use the internal compatibility s
 - No ADR directory currently exists in this repository; no ADR conflict was found. The exact Unicode pin is nevertheless an established tracked decision in the theming/backend tracker history and should not be reversed casually.
 - The chosen seams use existing modules and harnesses. No new production seam is expected; the only new infrastructure should be harness diagnostics/staging and, if needed, shared test helpers that remove duplicated bounded-wait logic.
 - The input-event-local CRLF rule is a deliberate tradeoff caused by adding distinct meaning to LF. It fixes the lost Ctrl+J gesture without pretending that unframed byte streams can perfectly distinguish physical keypresses from CRLF data.
-- This spec intentionally does not close or modify the existing adaptive-theme interaction and colour gate tickets. It makes the agent-resolvable evidence honest so those human gates can evaluate a coherent prerelease candidate.
+- This spec intentionally did not close or modify the existing adaptive-theme interaction and colour gate tickets during the original hardening work. The later maintainer waiver recorded on 2026-11-30 is a separate release decision: the gates are closed as `wontfix`, not passed, and the missing human evidence remains unclaimed.

@@ -2,8 +2,11 @@ name: Platform regression
 
 on:
   push:
+    branches:
+      - "**"
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   dart:

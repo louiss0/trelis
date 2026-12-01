@@ -1,0 +1,49 @@
+name: Release candidate
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  platform-regression:
+    name: Platform regression battery
+    uses: ./.github/workflows/platform-regression.yml
+
+  package-candidate:
+    name: Package release candidate
+    needs: platform-regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: dart pub get
+      - name: Test release-candidate checker
+        run: python tool/check_release_candidate_test.py
+      - name: Validate release candidate
+        env:
+          RELEASE_EVENT_NAME: ${{ github.event_name }}
+          RELEASE_REF_NAME: ${{ github.ref_name }}
+        run: python tool/check_release_candidate.py
+      - name: Upload release-candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-evidence
+          path: .dart_tool/release-candidate/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30

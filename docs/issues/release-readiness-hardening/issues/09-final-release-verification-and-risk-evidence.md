@@ -336,3 +336,14 @@ proof for every terminal emulator, Windows console host, or locale image; the re
 native diagnostics are the mechanism for investigating future environment-specific
 failures.
 
+
+### Release-gate waiver supersession - 2026-11-30
+
+Statements above that the interaction and colour gates remained
+`ready-for-human` or explicit blockers were true when this verification was
+recorded. On 2026-11-30 the maintainer closed tickets 41 and 42 as `wontfix`
+through a scoped release waiver for the initial official stable release
+(`1.0.0`) only. That waiver is maintainer risk acceptance, not passed human
+evidence: it does not qualify accessibility, screen-reader usability, stable
+interaction or real-terminal colour quality, and it does not invalidate the
+verification battery recorded above.

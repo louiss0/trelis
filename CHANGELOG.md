@@ -1,9 +1,13 @@
+<!-- Release channel: prerelease 1.0.0-dev.1 -->
+
 ## 1.0.0-dev.1
 
 Prerelease. The public API is **unstable**: the independent interaction and
-colour release gates have not passed, and the human evidence they require is
-still missing. Do not rely on API stability, accessibility qualification,
-screen-reader usability or real-terminal colour quality from this version.
+colour release gates have not passed. Their missing human evidence is
+explicitly waived by maintainer decision for the initial official stable
+release (`1.0.0`) only, which is risk acceptance rather than qualification.
+Do not rely on API stability, accessibility qualification, screen-reader
+usability or real-terminal colour quality from this version.
 
 ### Package rename
 
@@ -83,9 +87,12 @@ screen-reader usability or real-terminal colour quality from this version.
 
 ### Missing human evidence
 
-- The interaction and colour release gates remain open `ready-for-human`
-  work. No stable interaction, stable colour behavior, accessibility
-  qualification or screen-reader usability is claimed.
+- The interaction and colour release gates did not receive their required
+  human evidence. On 2026-11-30 the maintainer explicitly waived them for the
+  initial official stable release (`1.0.0`) only and accepted correction of
+  any resulting defects in a subsequent version. No stable interaction,
+  stable colour behavior, accessibility qualification or screen-reader
+  usability is claimed.
 - The whole-library Windows Terminal + NVDA baseline has not been performed.
   Component-level automated and native checks are recorded in
   `assets/ticket-31-regression-evidence.md`; they are not accessibility

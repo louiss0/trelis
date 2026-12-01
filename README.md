@@ -1,10 +1,15 @@
 # Trelis
 
+<!-- Release channel: prerelease 1.0.0-dev.1 -->
+
 A Dart prompting-library project. The public API is currently **unstable**:
 the coordinated theme-instance cutover has landed, but the independent
-interaction and colour release gates have not. The package version is a
-prerelease (`1.0.0-dev.1`) for exactly that reason: signatures, key gestures
-and presentation behavior can still change before a stable release.
+interaction and colour release gates have not passed. The maintainer has
+explicitly waived those human-evidence gates for the initial official stable
+release (`1.0.0`) only; that waiver is risk acceptance, not accessibility or
+colour qualification.
+The package version is still a prerelease (`1.0.0-dev.1`): signatures, key
+gestures and presentation behavior can still change before a stable release.
 Components are created through theme instances, which own one I/O environment
 and restore terminal resources after the last active component. There is no
 public theme `close()`.
@@ -211,8 +216,8 @@ is made. A focused human check of Password entry with real keyboard typing at
 one historical revision completed both sessions without NVDA character or
 length disclosure; that verifies one recorded Windows Terminal/NVDA
 configuration only and is not a broader qualification. The interaction and
-colour release gates remain open human work; see
-[the editable probe](assets/editable-probe.md) for evidence and limitations.
+colour release gates are waived by explicit maintainer decision, not passed;
+see [the editable probe](assets/editable-probe.md) for evidence and limitations.
 
 ## Visual reference
 
@@ -300,14 +305,25 @@ evidence. Do not loosen the pin without a new Unicode-data policy decision.
 ## Release status and evidence
 
 This package is a prerelease. The independent interaction and colour release
-gates are still open human evidence work, so no stable API, accessibility
-qualification, screen-reader usability or real-terminal colour-quality claim
-is made. `dart pub publish --dry-run` output is recorded as release evidence
-in [the publish dry-run evidence](assets/evidence/release-readiness/publish-dry-run.md),
+gates did not receive their required human evidence and were instead waived
+by explicit maintainer decision on 2026-11-30 for the initial official stable
+release (`1.0.0`) only. That is risk acceptance, not qualification: no stable
+API, accessibility qualification, screen-reader usability or real-terminal
+colour-quality claim is made. The `dart pub publish --dry-run` output is
+recorded as release evidence in
+[the publish dry-run evidence](assets/evidence/release-readiness/publish-dry-run.md),
 including the accepted packaging warnings. That output is evidence only; it
 is not authorization to publish, and this repository intentionally keeps its
 Git-backed `docs/` issue tracker layout even though it produces a
 documentation-directory publish warning.
+
+The release-candidate workflow (`.github/workflows/release-candidate.yml`)
+runs the platform regression battery as a reusable workflow, then validates
+version/changelog/tag/release-channel agreement, release-gate status and the
+publish dry run. It uploads the resulting summary and complete dry-run output
+as evidence. It never publishes to pub.dev. Actions artifacts are transient;
+archive the evidence under `assets/evidence/` before using a run as the
+permanent record of a release decision.
 
 ## Compatibility and migrations
 

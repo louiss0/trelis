@@ -2,3 +2,7 @@
 # published library. The atlas pages and tables use the SVG sheets, which stay
 # in the archive.
 assets/prototype-themes/sheets/*.png
+
+# Python bytecode caches are local qualification artifacts, not library source.
+__pycache__/
+*.py[cod]
