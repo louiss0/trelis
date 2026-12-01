@@ -460,6 +460,20 @@ final class TerminalSessionFeedbackRegion {
     _session._writeLiveFeedback(this, line);
   }
 
+  /// Reports a complete live snapshot with a narrower transcript fallback.
+  ///
+  /// The retained snapshot is always [line], so modal dismissal or a later
+  /// live repaint can restore the whole current block. When no live repaint or
+  /// modal deferral is active, only [transcriptFallback] is committed.
+  void writeLiveSnapshot(String line, {required String transcriptFallback}) {
+    if (_retired) return;
+    _session._writeLiveFeedbackSnapshot(
+      this,
+      line,
+      transcriptFallback: transcriptFallback,
+    );
+  }
+
   void retire() {
     if (_retired) return;
     _retired = true;
@@ -968,7 +982,19 @@ final class TerminalSession {
   /// A live block is still snapshot state: it is tracked like any feedback
   /// line, deferred while help owns painting, and appended as transcript when
   /// rich output or a prompt frame leaves no bottom row to repaint.
-  void _writeLiveFeedback(TerminalSessionFeedbackRegion region, String line) {
+  void _writeLiveFeedback(TerminalSessionFeedbackRegion region, String line) =>
+      _writeLiveFeedbackSnapshot(region, line, transcriptFallback: line);
+
+  /// Delivers a complete live snapshot while choosing the honest visible form.
+  ///
+  /// Modal help defers the complete snapshot and live output repaints it. A
+  /// transcript fallback receives only [transcriptFallback], while the retained
+  /// region state remains the complete snapshot for later restoration.
+  void _writeLiveFeedbackSnapshot(
+    TerminalSessionFeedbackRegion region,
+    String line, {
+    required String transcriptFallback,
+  }) {
     if (_closed ||
         _liveGenerations[region._id] != region._generation ||
         !_feedback.contains(region)) {
@@ -986,7 +1012,7 @@ final class TerminalSession {
       _writeShared(() => _paintLiveFeedback(region._id, line));
       return;
     }
-    _writeCommittedFeedback(region, line);
+    _writeCommittedFeedback(region, transcriptFallback);
     _writeShared(() => _promptRepaint?.call());
   }
 

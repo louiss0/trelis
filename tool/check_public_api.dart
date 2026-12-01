@@ -99,6 +99,21 @@ const _internalNames = <String>[
   'prototypeSelectPrompt',
   'instantiateIoRecipe',
   'IoEnvironment',
+  'FeedbackSurface',
+  'FeedbackProjection',
+  'FeedbackMessageProjection',
+  'FeedbackProgressKind',
+  'FeedbackProgressProjection',
+  'FeedbackSpinnerKind',
+  'FeedbackSpinnerProjection',
+  'feedbackFrameWaiting',
+  'feedbackTextState',
+  'feedbackOutcomeState',
+  'FeedbackTaskState',
+  'FeedbackTaskGroupProjection',
+  'FeedbackTaskOutcomeProjection',
+  'FeedbackSummaryProjection',
+  'ThemeFeedbackProjectionSurface',
 ];
 
 /// Resolver functions stay internal; hints arrive through theme parameters.
