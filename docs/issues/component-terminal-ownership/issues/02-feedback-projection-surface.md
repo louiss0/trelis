@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: None
 
 **What to build:** Introduce the internal output-only feedback role surface and typed immutable feedback projections required by the spec. The surface must not expose prompt input, environment facts, output-profile facts, acquisition, restoration, ownership identity, or cleanup controls.
