@@ -443,7 +443,7 @@ void main() {
     );
 
     setUp(() => projectionTextInputSliceEnabled = true);
-    tearDown(() => projectionTextInputSliceEnabled = false);
+    tearDown(() => projectionTextInputSliceEnabled = true);
 
     test(
       'linear input preserves the draft through validation recovery',

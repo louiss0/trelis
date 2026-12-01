@@ -35,12 +35,12 @@ import 'theme_session.dart';
 /// Which real component a [ThemeTextPrompt] delegates to.
 enum ThemeTextComponentKind { text, secret, multiline }
 
-/// Temporary expand-phase switch for the internal projection TextInput slice.
+/// Temporary migrate-phase switch for the internal projection TextInput slice.
 ///
-/// This hook is intentionally absent from the public barrel. It lets focused
-/// tests compare the new implementation through the public theme API while the
-/// legacy implementation remains the default until parity is established.
-bool projectionTextInputSliceEnabled = false;
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionTextInputSliceEnabled = true;
 
 /// A reusable prompt from the text, secret and multiline family.
 final class ThemeTextPrompt {

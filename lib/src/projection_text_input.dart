@@ -206,6 +206,13 @@ final class ProjectionTextInput {
             }
           }
         }
+        if (maxLength != null && text.characters.length > maxLength!) {
+          validation =
+              'Value rejected: character limit is $maxLength graphemes.';
+          helpVisible = false;
+          emit();
+          continue;
+        }
         final submission = TextInputSubmission(
           value: text,
           isLiteral: literal,
@@ -213,8 +220,6 @@ final class ProjectionTextInput {
         );
         final message = required && text.isEmpty
             ? 'Required: enter a non-empty value and submit again.'
-            : maxLength != null && text.characters.length > maxLength!
-            ? 'Maximum length is $maxLength graphemes.'
             : validate?.call(text);
         if (message != null) {
           validation = message;
