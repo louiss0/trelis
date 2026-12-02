@@ -6,9 +6,9 @@ import 'output_profile.dart';
 /// A replaceable terminal boundary for prompt input and selected output.
 ///
 /// A caller supplies the input stream, selected output sink, observed rich
-/// capability, and declared environment. The prompt acquires the adapter only
-/// for an invocation that needs interactive input, then restores the returned
-/// lease exactly once. This is an additive alternative to the legacy native
+/// capability, and declared environment. The owner acquires the adapter only
+/// for a scope that needs interactive input, then restores the returned lease
+/// exactly once. This is an additive alternative to the legacy native
 /// terminal path; it does not make a synthetic adapter a native terminal.
 abstract interface class IoAdapter {
   /// The input selected by this adapter.
@@ -34,10 +34,10 @@ abstract interface class IoAdapter {
   /// observations: no profile fact is resolved from them yet.
   Map<String, String?> get environment;
 
-  /// Acquires interactive terminal state for one prompt invocation.
+  /// Acquires interactive terminal state for one owned input scope.
   ///
   /// Implementations may throw when acquisition fails. The caller restores
-  /// the returned lease after every supported invocation exit.
+  /// the returned lease after every supported scope exit.
   TerminalLease acquire();
 }
 
@@ -177,8 +177,8 @@ typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 /// also accepted as its own recipe only during the compatibility migration.
 /// Callers of the internal component API can still pass it as an [IoAdapter]
 /// until the coordinated cutover. A null [ownershipIdentity] means the
-/// environment cannot identify the shared terminal; two such wrappers may
-/// overlap unnoticed.
+/// environment cannot identify the shared terminal, so theme ownership
+/// conservatively refuses to overlap it with any other active owner.
 ///
 /// Externally supplied streams stay open by default. Supplying [closeInput]
 /// transfers ownership: the environment then closes it at most once when the
@@ -516,7 +516,8 @@ final class TerminalEnvironment
 ///
 /// Adapters that wrap the same physical terminal should expose the same value.
 /// An adapter that cannot make that guarantee should not implement this
-/// interface; distinct unidentifiable wrappers may overlap undetected.
+/// interface; theme ownership treats it conservatively and refuses overlap
+/// with any other active owner.
 abstract interface class IoAdapterOwnershipIdentity {
   Object? get ownershipIdentity;
 }
