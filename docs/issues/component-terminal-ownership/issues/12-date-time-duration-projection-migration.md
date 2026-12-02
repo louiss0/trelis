@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 04
 
 **What to build:** Migrate date, time, duration and timezone prompt families to environment-agnostic projection behaviors, extracting output-profile and calendar rendering concerns into theme-owned rendering.
