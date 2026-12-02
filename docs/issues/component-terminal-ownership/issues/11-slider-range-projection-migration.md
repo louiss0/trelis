@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 04
 
 **What to build:** Migrate slider and range-slider behavior to immutable projections with logical adjustment events and renderer-owned visual presentation.
