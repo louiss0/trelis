@@ -194,6 +194,14 @@ void main() {
   );
   final recipes = <IoRecipe>[io, native, nativeStderr, custom, customClosing];
   stdout.writeln('${recipes.length} recipes');
+  // Themes compose declaratively through every recipe variant.
+  final composed = <StructuralTheme>[
+    PlainTheme(io: native),
+    PlainTheme(io: nativeStderr),
+    PlainTheme(io: custom),
+    PlainTheme(io: customClosing),
+  ];
+  stdout.writeln('${composed.length} recipe-composed themes');
   final themes = <StructuralTheme>[
     PlainTheme(io: io),
     RailTheme(io: io),

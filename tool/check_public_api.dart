@@ -125,6 +125,13 @@ const _projectionMachinery = <String>[
   'ProjectionTextInput',
   'ProjectionTextInputSessionAdapter',
   'promptProjectionTextInputWithSession',
+  'PromptGestureEvent',
+  'PromptKeyModifier',
+  'PromptGestureProvenance',
+  'PromptInputDecoding',
+  'ProjectionSessionRuntime',
+  'ProjectionInteractionResolution',
+  'ProjectionResizeObservation',
 ];
 
 /// Presentation-transcript recording is internal migration evidence observed
