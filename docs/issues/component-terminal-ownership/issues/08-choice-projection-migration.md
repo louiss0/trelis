@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 07
 
 **What to build:** Migrate single-choice and multi-choice families to projection behavior, using immutable choice declarations and typed navigation/selection projections.
