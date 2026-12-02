@@ -178,7 +178,6 @@ final class EmbeddedResizeObserver implements TerminalResizeObserver {
   Duration get fallbackInterval => const Duration(seconds: 1);
 }
 
-
 /// Compile references proving every intended public result, feedback,
 /// preference, observation, composition and control type is nameable from
 /// outside the package. Constructing a handful of result values proves the
@@ -305,7 +304,6 @@ void referencePublicTypes(List<Object> sink) {
     TextKind,
   ]);
 }
-
 
 /// The invocation seam is parameterless and typed: prompt invocation returns
 /// the typed result future, feedback presentation returns completion, and

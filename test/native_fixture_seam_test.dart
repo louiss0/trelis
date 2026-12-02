@@ -26,6 +26,12 @@ void main() {
       .where((file) => !file.path.endsWith('voiceover_native_probe_app.dart'))
       .toList();
 
+  // The numeric locale probe is deliberately scripted rather than native
+  // because it needs controlled stream input, but it is still a public
+  // fixture route and must stay at the same composition seam.
+  final preferencesProbe = File('test/number_input_preferences_app.dart');
+  if (preferencesProbe.existsSync()) routes.add(preferencesProbe);
+
   test('native fixture routes exist for representative migrated families', () {
     expect(
       routes.length,
@@ -46,10 +52,10 @@ void main() {
         return;
       }
 
-      final imports = RegExp(r"^import '([^']+)';", multiLine: true)
-          .allMatches(source)
-          .map((match) => match.group(1)!)
-          .toList();
+      final imports = RegExp(
+        r"^import '([^']+)';",
+        multiLine: true,
+      ).allMatches(source).map((match) => match.group(1)!).toList();
       for (final imported in imports) {
         expect(
           imported.startsWith('package:trelis/src'),

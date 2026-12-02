@@ -139,9 +139,7 @@ final class _CustomIoRecipe implements IoRecipe {
 /// its own recipe; new composition should use declarative [IoRecipe] values.
 TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
   TerminalEnvironment environment => environment,
-  _NativeIoRecipe recipe => nativeThemeDefault(
-    output: recipe.output,
-  ),
+  _NativeIoRecipe recipe => nativeThemeDefault(output: recipe.output),
   _ScriptedIoRecipe recipe => TerminalEnvironment.scripted(
     input: recipe.input,
     output: recipe.output,
@@ -186,7 +184,6 @@ TerminalEnvironment nativeThemeDefault({Stdout? output}) {
     nativeInputRelay: inputRelay,
   );
 }
-
 
 /// Optional declared output facts for an [IoAdapter] implementation.
 ///
