@@ -38,8 +38,20 @@ import 'text_input.dart'
         SearchSelect,
         SortableSelect,
         TreeSelect,
-        TreeNode;
+        TreeNode,
+        promptProjectionAutocompleteWithSession,
+        promptProjectionOrderWithSession,
+        promptProjectionSearchWithSession,
+        promptProjectionTreeSelectWithSession;
 import 'theme_session.dart';
+
+/// Temporary migrate-phase switch for the internal projection
+/// tree/search/order slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionTreeSearchSliceEnabled = true;
 
 /// ThemeSession-backed TreeSelect prompt.
 final class ThemeTreeSelectPrompt<T> {
@@ -103,6 +115,21 @@ final class ThemeTreeSelectPrompt<T> {
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essential(mode));
     }
+    final palette = handle.componentColors(colors).palette;
+    final presentation = _outputConfig(handle, _config);
+    if (projectionTreeSearchSliceEnabled) {
+      return promptProjectionTreeSelectWithSession<T>(
+        handle.session,
+        label: label,
+        nodes: nodes,
+        isCurrent: isCurrent,
+        defaultValue: defaultValue,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+        presentation: presentation,
+      );
+    }
     return TreeSelect<T>(
       label,
       nodes,
@@ -110,9 +137,9 @@ final class ThemeTreeSelectPrompt<T> {
       defaultValue: defaultValue,
       instructions: instructions,
       supplementaryHelp: supplementaryHelp,
-      colors: handle.componentColors(colors).palette,
+      colors: palette,
       structure: structure,
-      presentation: _outputConfig(handle, _config),
+      presentation: presentation,
     ).prompt(session: handle.session);
   });
 
@@ -240,14 +267,27 @@ final class ThemeOrderPrompt<T> {
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essential(mode));
     }
+    final palette = handle.componentColors(colors).palette;
+    final presentation = _outputConfig(handle, _config);
+    if (projectionTreeSearchSliceEnabled) {
+      return promptProjectionOrderWithSession<T>(
+        handle.session,
+        label: label,
+        choices: choices,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+        presentation: presentation,
+      );
+    }
     return SortableSelect<T>(
       label,
       choices,
       instructions: instructions,
       supplementaryHelp: supplementaryHelp,
-      colors: handle.componentColors(colors).palette,
+      colors: palette,
       structure: structure,
-      presentation: _outputConfig(handle, _config),
+      presentation: presentation,
     ).prompt(session: handle.session);
   });
 
@@ -331,6 +371,24 @@ final class ThemeAutocompletePrompt {
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essential(mode));
     }
+    final palette = handle.componentColors(colors).palette;
+    final presentation = _outputConfig(handle, _config);
+    if (projectionTreeSearchSliceEnabled) {
+      return promptProjectionAutocompleteWithSession(
+        handle.session,
+        label: label,
+        suggestions: suggestions,
+        initialValue: initialValue,
+        required: required,
+        validate: validate,
+        maxLength: maxLength,
+        instructions: instructions,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+        presentation: presentation,
+      );
+    }
     return Autocomplete(
       label,
       suggestions: suggestions,
@@ -340,9 +398,9 @@ final class ThemeAutocompletePrompt {
       maxLength: maxLength,
       instructions: instructions,
       supplementaryHelp: supplementaryHelp,
-      colors: handle.componentColors(colors).palette,
+      colors: palette,
       structure: structure,
-      presentation: _outputConfig(handle, _config),
+      presentation: presentation,
     ).prompt(session: handle.session);
   });
 
@@ -477,6 +535,20 @@ final class ThemeSearchPrompt<T> {
     }
     final palette = handle.componentColors(colors).palette;
     final presentation = _outputConfig(handle, _config);
+    if (projectionTreeSearchSliceEnabled) {
+      return promptProjectionSearchWithSession<T>(
+        handle.session,
+        label: label,
+        choices: choices,
+        search: search,
+        defaultValue: defaultValue,
+        instructions: instructions,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+        presentation: presentation,
+      );
+    }
     return SearchSelect<T>(
       label,
       choices,

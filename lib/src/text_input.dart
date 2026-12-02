@@ -24,6 +24,7 @@ import 'projection_multiline.dart';
 import 'projection_secret_input.dart';
 import 'projection_slider.dart';
 import 'projection_text_input.dart';
+import 'projection_tree_search.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -77,6 +78,7 @@ part 'projection_secret_input_surface.dart';
 part 'projection_slider_surface.dart';
 part 'projection_key_capture_surface.dart';
 part 'projection_cron_input_surface.dart';
+part 'projection_tree_search_surface.dart';
 
 part 'key_capture.dart';
 
