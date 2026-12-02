@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart';
 
 // In stale mode, type a then b: the a response is released after ab.
 Future<List<String>> Function(String) controlledSuggestions(String scenario) {
@@ -22,12 +23,19 @@ Future<List<String>> Function(String) controlledSuggestions(String scenario) {
 
 Future<void> main(List<String> args) async {
   final scenario = args.firstOrNull;
-  final result = await Autocomplete(
-    'Name',
-    suggestions: scenario == 'stale' || scenario == 'failure'
-        ? controlledSuggestions(scenario!)
-        : (_) => ['Ada', 'Grace'],
-  ).prompt(mode: PromptMode.rich);
+  final theme = PlainTheme(
+    io: IoRecipe.native(output: stderr),
+    interaction: const InteractionPreferences(mode: PromptMode.rich),
+    colors: const ColorPreferences(allowBackgroundQuery: false),
+  );
+  final result = await theme
+      .autocomplete(
+        'Name',
+        suggestions: scenario == 'stale' || scenario == 'failure'
+            ? controlledSuggestions(scenario!)
+            : (_) => ['Ada', 'Grace'],
+      )
+      .prompt();
   print(switch (result) {
     Accepted<String>(:final value) => value,
     Cancelled<String>() => 'cancel',

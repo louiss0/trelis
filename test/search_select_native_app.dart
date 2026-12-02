@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart';
 
 // In stale mode, type a then b: the a response is released after ab.
 Future<List<Choice<String>>> Function(String) controlledSearch(
@@ -24,13 +25,20 @@ Future<List<Choice<String>>> Function(String) controlledSearch(
 
 Future<void> main(List<String> args) async {
   final scenario = args.firstOrNull;
-  final result = await SearchSelect<String>(
+  final theme = PlainTheme(
+    io: IoRecipe.native(output: stderr),
+    interaction: InteractionPreferences(
+      mode: scenario == 'linear' ? PromptMode.linear : PromptMode.rich,
+    ),
+    colors: const ColorPreferences(allowBackgroundQuery: false),
+  );
+  final result = await theme.searchSelect<String>(
     'Pick',
     [Choice('a', 'A'), Choice('b', 'B')],
     search: scenario == 'stale' || scenario == 'failure'
         ? controlledSearch(scenario!)
         : null,
-  ).prompt(mode: scenario == 'linear' ? PromptMode.linear : PromptMode.rich);
+  ).prompt();
   print(switch (result) {
     Accepted<String>(:final value) => value,
     Cancelled<String>() => 'cancel',

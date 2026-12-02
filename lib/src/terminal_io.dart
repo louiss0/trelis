@@ -1,7 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:ffi/ffi.dart';
+
+import 'native_resize.dart';
 import 'output_profile.dart';
+
+part 'native_console_acquisition.dart';
 
 /// A replaceable terminal boundary for prompt input and selected output.
 ///
@@ -197,7 +205,8 @@ final class TerminalEnvironment
     this.resizeObserver,
     required this._acquire,
     this.closeInput,
-    this.usesNativeConsole = false,
+    this._isNativeConsole = false,
+    this._nativeInputRelay,
   });
 
   /// Declares the conservative profile for observed native-output facts.
@@ -384,13 +393,16 @@ final class TerminalEnvironment
   /// configuration.
   static TerminalEnvironment nativeThemeDefault({Stdout? output}) {
     final selected = output ?? stdout;
+    final inputRelay = NativeConsoleInputRelay();
     return TerminalEnvironment._(
-      input: const Stream<String>.empty(),
+      input: inputRelay.stream,
       output: selected,
       ownershipIdentity: selected,
       environment: Map.unmodifiable(Platform.environment),
+      resizeObserver: nativeConsoleResizeObserver(selected),
       acquire: () => TerminalLease(null),
-      usesNativeConsole: true,
+      isNativeConsole: true,
+      nativeInputRelay: inputRelay,
     );
   }
 
@@ -435,12 +447,80 @@ final class TerminalEnvironment
     return _observedNativeProfile(output as Stdout, environment);
   }
 
-  /// Whether prompts must use the handle-preserving native console path.
+  /// Whether this environment owns the process-native console transport.
   ///
   /// Only [nativeThemeDefault] selects this; scripted and custom adapters can
-  /// never opt into native console input. The marker's empty input stream is
-  /// never subscribed: each prompt acquires its own native transport.
-  final bool usesNativeConsole;
+  /// never opt into native console input. The environment exposes one stable
+  /// input identity and creates each acquisition scope itself, so component
+  /// behavior never subscribes to stdin or restores console modes directly.
+  /// This bit is reached only through internal library-level helper functions
+  /// so the exported environment surface carries no native transport control.
+  final bool _isNativeConsole;
+  final NativeConsoleInputRelay? _nativeInputRelay;
+
+  NativeConsoleInputLease? _activeNativeInput;
+  bool _nativeExplicitRich = false;
+  bool _nativeAutomatic = true;
+  bool _nativeLinearPasteControl = false;
+
+  /// Supplies interaction facts before the environment's owned acquisition.
+  ///
+  /// Acquisition itself remains parameterless at the public adapter boundary.
+  /// The theme owner resolves interaction first, then provides those immutable
+  /// facts here so native console mode selection and automatic fallback stay
+  /// environment-owned instead of being re-decided by each component.
+  void _prepareNativeInput({
+    required bool explicitRich,
+    required bool automatic,
+    bool enableLinearPasteControl = false,
+  }) {
+    if (!_isNativeConsole) {
+      throw StateError(
+        'Only a native console environment can prepare native input.',
+      );
+    }
+    _nativeExplicitRich = explicitRich;
+    _nativeAutomatic = automatic;
+    _nativeLinearPasteControl = enableLinearPasteControl;
+  }
+
+  TerminalLease _acquireNativeThemeInput() {
+    final existing = _activeNativeInput;
+    if (existing != null) {
+      // Nested compatibility entry shares the active-period acquisition. Its
+      // lease is deliberately inert so restoration remains owned by the outer
+      // environment lease rather than being duplicated per prompt.
+      return TerminalLease(null);
+    }
+    final acquisition = acquireNativeConsoleInput(
+      output: output as Stdout,
+      explicitRich: _nativeExplicitRich,
+      automatic: _nativeAutomatic,
+      enableLinearPasteControl: _nativeLinearPasteControl,
+      inputRelay: _nativeInputRelay!,
+    );
+    final native = acquisition.acquired;
+    if (native == null) {
+      throw NativeConsoleInputUnavailableException(
+        acquisition.unavailableReason!,
+      );
+    }
+    _activeNativeInput = native;
+    return TerminalLease(() {
+      try {
+        native.lease.restore();
+      } finally {
+        if (identical(_activeNativeInput, native)) {
+          _activeNativeInput = null;
+        }
+      }
+    });
+  }
+
+  /// Attaches prompt-scoped gesture capture to the active native input scope.
+  void _attachNativeCapture(NativeConsoleCaptureControl? capture) {
+    _activeNativeInput?.attachCapture(capture);
+  }
 
   @override
   OutputProfile get outputProfile => profile;
@@ -481,7 +561,7 @@ final class TerminalEnvironment
   TerminalLease acquire() {
     late final TerminalLease delegate;
     try {
-      delegate = _acquire();
+      delegate = _isNativeConsole ? _acquireNativeThemeInput() : _acquire();
     } catch (error, stackTrace) {
       try {
         _closeInputOnce();
@@ -511,6 +591,39 @@ final class TerminalEnvironment
     });
   }
 }
+
+/// Whether [environment] is the internal native-console environment created
+/// for public native recipes.
+///
+/// This helper is deliberately absent from the public barrel. Keeping the bit
+/// behind a library-level internal seam prevents callers of the exported
+/// compatibility [TerminalEnvironment] type from treating native transport
+/// state as public configuration.
+bool environmentOwnsNativeConsoleInput(TerminalEnvironment environment) =>
+    environment._isNativeConsole;
+
+/// The native input scope currently owned by [environment], if acquired.
+NativeConsoleInputLease? environmentActiveNativeInput(
+  TerminalEnvironment environment,
+) => environment._activeNativeInput;
+
+/// Supplies interaction facts before environment-owned native acquisition.
+void prepareEnvironmentNativeInput(
+  TerminalEnvironment environment, {
+  required bool explicitRich,
+  required bool automatic,
+  bool enableLinearPasteControl = false,
+}) => environment._prepareNativeInput(
+  explicitRich: explicitRich,
+  automatic: automatic,
+  enableLinearPasteControl: enableLinearPasteControl,
+);
+
+/// Attaches prompt-scoped gesture capture to environment-owned native input.
+void attachEnvironmentNativeCapture(
+  TerminalEnvironment environment,
+  NativeConsoleCaptureControl? capture,
+) => environment._attachNativeCapture(capture);
 
 /// Optional stable identity for an I/O adapter.
 ///

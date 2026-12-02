@@ -76,8 +76,10 @@ $dart = (Get-Command dart).Source
 $file = Join-Path $env:TEMP ("editable-probe-" + [guid]::NewGuid() + '.txt')
 $redirect = if ($Scenario -eq 'redirected') { "2> '$file.stderr'" } else { '' }
 $term = if ($Scenario -like 'dumb-*') { "`$env:TERM='dumb';" } else { "" }
-$appScenario = if ($PublicApi) { "public-$Scenario" } else { $Scenario }
-$routeName = if ($PublicApi) { 'public' } else { 'compatibility' }
+# -PublicApi is retained as a no-op for existing operators. The fixture has
+# only one implementation seam now: every scenario runs the public theme route.
+$appScenario = "public-$Scenario"
+$routeName = 'public'
 $line = "$term Set-Location '$root'; for(`$childWait=0;`$childWait -lt 600 -and !(Test-Path '$file.ready');`$childWait++){ Start-Sleep -Milliseconds 50 }; if(!(Test-Path '$file.ready')){ exit 3 }; & '$dart' run test/text_input_native_app.dart $appScenario '$file.trigger' $redirect > '$file'; Set-Content '$file.dart-exitcode' `$LASTEXITCODE; Set-Content '$file.done' done; for(`$childWait=0;`$childWait -lt 600 -and !(Test-Path '$file.release');`$childWait++){ Start-Sleep -Milliseconds 50 }"
 $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($line))
 $reportParent = Split-Path $Report -Parent
@@ -198,13 +200,14 @@ function Wait-ProbeSettled([scriptblock]$read, [string]$what) {
   throw "timed out waiting for ${what} to settle: $last"
 }
 # Table-driven scenario definitions keep the input driver, expected result and
-# cleanup contract paired under one behavior name. Route differences are data
-# (`ExpectedByRoute`), not a second classification switch.
+# cleanup contract paired under one behavior name.
 $waitForAlphaPaint = {
  # Console mode acquisition precedes the first complete component paint. Key-only
- # scenarios are especially sensitive to that transition: wait for the editable
- # default to observably paint before injecting a control key.
- [void](Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -match '^7:\d+:> alpha$'} 'the initial editable default paint')
+ # scenarios are especially sensitive to that transition. These scenarios use
+ # public linear presentation, whose editable state is transcript output rather
+ # than a cursor-addressed row, so wait for the transcript draft before
+ # injecting a control key.
+ [void](Wait-Probe {[NativeProbe]::ScreenText()} {param($v) $v.Contains('Current text: alpha')} 'the initial editable default paint')
 }
 $helpInput = {
  $isPassword=$Scenario.Contains('password')
@@ -213,6 +216,38 @@ $helpInput = {
  # a hidden secret prompt can be captured halfway through its opening frame.
  $promptLabel=if($isPassword){'Synthetic password'}else{'Name'}
  [void](Wait-Probe {[NativeProbe]::ScreenText()} {param($v) $v.Contains($promptLabel)} 'the opening prompt paint')
+ if ($Scenario.EndsWith('-linear')) {
+  # Public linear help is transcript output reached through the exact /help
+  # command, not a cursor-addressed alternate-screen editor. Make the command
+  # the whole draft, prove that the help appears, then erase the command and
+  # continue through the normal linear action grammar. For password entry the
+  # secret is submitted to its action stage first, which also proves the help
+  # text does not disclose that secret.
+  if($isPassword){
+   [NativeProbe]::Text('TrelisCanary7Q9')
+   [NativeProbe]::Text("`r")
+  }else{
+   for($backspace=0;$backspace -lt 5;$backspace++){ [NativeProbe]::Key([char]8,0x08,0) }
+  }
+  [NativeProbe]::Text('/help')
+  [NativeProbe]::Text("`r")
+  $helpMarker=if($isPassword){'Submit validates'}else{'Help:'}
+  $help=Wait-Probe {[NativeProbe]::ScreenText()} {param($v) $v.Contains($helpMarker)} 'linear help to open'
+  if($help.Contains('TrelisCanary7Q9')){throw 'help disclosed hidden entry'}
+  if($Scenario.Contains('interrupt')) {
+   [NativeProbe]::Key([char]3,67,8)
+  } else {
+   for($backspace=0;$backspace -lt 5;$backspace++){ [NativeProbe]::Key([char]8,0x08,0) }
+   if($isPassword){
+    [NativeProbe]::Text('submit')
+    [NativeProbe]::Text("`r")
+   }else{
+    [NativeProbe]::Text('alphXa')
+    [NativeProbe]::Text("`r")
+   }
+  }
+  return
+ }
  if($isPassword){
   [NativeProbe]::Text('TrelisCanary7Q9')
  }else{
@@ -257,20 +292,14 @@ $scenarioDefinitions = @{
   Expected='alphXa'
   Cleanup='release-console-tree'
   Input={
-   if([int]$parts[3] -eq 0){throw "active editor cursor is hidden: $during"}
-   # Bounded-wait for the opening paint: console acquisition is observed
-   # before the first frame reaches the screen, so a single read here can
-   # otherwise race the paint and report an empty row instead of the prompt.
-   $initial=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -match '^7:([0-9]+):> alpha$'} 'the initial caret after the editable default'
-   if($initial -notmatch '^7:([0-9]+):> alpha$'){throw "initial cursor is not after the editable default: $initial"}
-   $row=$Matches[1]
+   # Public linear presentation is a transcript rather than a cursor-addressed
+   # editor repaint. Console input records are ordered, so once acquisition is
+   # ready the navigation keys themselves prove the native decoding path and
+   # the accepted draft proves their editing effect.
    [NativeProbe]::Key([char]0,0x24,0)
-   $atHome=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -eq "2:${row}:> alpha"} 'the Home caret state'
    [NativeProbe]::Key([char]0,0x23,0)
-   $end=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -eq $initial} 'the End caret state'
    [NativeProbe]::Key([char]0,0x25,0)
    [NativeProbe]::Text('X')
-   $edited=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -eq "7:${row}:> alphXa"} 'the insertion caret state'
    [NativeProbe]::Text("`r")
   }
  }
@@ -278,30 +307,20 @@ $scenarioDefinitions = @{
   Expected=('0123456789' * 29) + '012345678X9'
   Cleanup='release-console-tree'
   Input={
-   if([int]$parts[3] -eq 0){throw "active editor cursor is hidden: $during"}
-   # Bounded-wait for the opening paint, as in linear-cursor: acquisition is
-   # observed before the first frame, so an unbounded single read can race it.
-   $initial=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -match '^([0-9]+):([0-9]+):> <[0-9]+89$'} 'the clipped long default'
-   if($initial -notmatch '^([0-9]+):([0-9]+):> <[0-9]+89$'){throw "long default is not clipped onto one editable line: $initial"}
-   $row=$Matches[2]
+   # As in linear-cursor, the public linear transcript is not a stable editable
+   # screen row. Drive the ordered navigation/editing records directly and use
+   # the accepted long draft as proof that clipping did not corrupt input.
    [NativeProbe]::Key([char]0,0x24,0)
-   $atHome=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -match "^2:${row}:> 0123456789[0-9]+>$"} 'the Home caret state'
    [NativeProbe]::Key([char]0,0x23,0)
-   $end=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -eq $initial} 'the End caret state'
    [NativeProbe]::Key([char]0,0x25,0)
    [NativeProbe]::Text('X')
-   $edited=Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -match "^[0-9]+:${row}:> <[0-9]+8X(?:9|>)$"} 'the insertion caret state'
-   # The shared viewport reserves overflow-marker cells. The final 9 may
-   # remain visible or be truthfully clipped; the accepted answer below must
-   # still contain it. Both shapes must stay on the same editable row.
-   if($edited -notmatch "^[0-9]+:${row}:> <[0-9]+8X(?:9|>)$"){throw "long-line insertion left stale or wrapped text: $edited"}
    [NativeProbe]::Text("`r")
   }
  }
  'repeat' = @{
   Expected='alpha,alpha'
   Cleanup='release-console-tree'
-  Input={ if($PublicApi){[NativeProbe]::Text("`r`r`r")}else{[NativeProbe]::Text("`r`r")} }
+  Input={ [NativeProbe]::Text("`r`r`r") }
  }
  'error' = @{ Expected='alpha'; Cleanup='release-console-tree'; Input={ [NativeProbe]::Text("`r`r") } }
  'eof' = @{ Expected='eof'; Cleanup='release-console-tree'; Input={ & $waitForAlphaPaint; [NativeProbe]::Key([char]26,90,8) } }
@@ -327,10 +346,7 @@ $scenarioDefinitions = @{
  'rich' = @{ Expected='alpha'; Cleanup='release-console-tree'; Input={ [NativeProbe]::Text("`r") } }
  'dumb-auto' = @{ Expected='alpha'; Cleanup='release-console-tree'; Input={ [NativeProbe]::Text("`r") } }
  'dumb-rich' = @{
-  ExpectedByRoute=@{
-   'compatibility'='unavailable:Rich interaction unavailable on the selected output; use linear or automatic mode.'
-   'public'='unavailable:Rich interaction is unavailable on the selected output.'
-  }
+  Expected='unavailable:Rich interaction is unavailable on the selected output.'
   Cleanup='release-console-tree'
   Input={ }
  }
@@ -414,7 +430,10 @@ try {
  } else {
   $expected=$definition.Expected
  }
- if($definition.ContainsKey('IsModalHelp') -and $definition.IsModalHelp) {
+ if($definition.ContainsKey('IsModalHelp') -and $definition.IsModalHelp -and (-not $Scenario.EndsWith('-linear'))) {
+  # Rich modal help is painted transiently and must not survive dismissal.
+  # Linear help is intentionally reviewable transcript output, so it may remain
+  # in scrollback after the prompt exits.
   if([NativeProbe]::ScreenText().Contains('Help:')){throw 'help screen survived prompt exit'}
  }
  if($actual -ne $expected){throw "unexpected result: $actual"}

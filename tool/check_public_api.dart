@@ -123,6 +123,12 @@ const _internalNames = <String>[
   'ProjectionMultiSpinner',
   'projectionSpinnerFrameTick',
   'SystemFeedbackClock',
+  'NativeConsoleInputLease',
+  'NativeConsoleInputAcquisition',
+  'NativeConsoleInputUnavailableException',
+  'NativeConsoleInputRelay',
+  'NativeConsoleCaptureControl',
+  'acquireNativeConsoleInput',
 ];
 
 /// The projection execution architecture is internal machinery: the prompt

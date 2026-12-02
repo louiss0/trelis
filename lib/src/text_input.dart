@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:characters/characters.dart';
@@ -16,7 +15,6 @@ import 'output_profile.dart';
 import 'posix_errno.dart';
 import 'presentation_preferences.dart';
 import 'color_theme.dart';
-import 'native_resize.dart';
 import 'presentation.dart';
 import 'projection_keybind.dart';
 import 'projection_boolean.dart';
@@ -578,6 +576,7 @@ final class TerminalSession {
     this._outputProfile,
     this._onWriterFailure,
     this._screenReader,
+    this._automaticInteraction,
   ) {
     _writer = SharedOutputCoordinator(
       _output,
@@ -594,6 +593,11 @@ final class TerminalSession {
   final OutputProfile? _outputProfile;
   final void Function(Object error, StackTrace stackTrace)? _onWriterFailure;
   final bool _screenReader;
+
+  /// Whether the resolved rich direction came from automatic selection rather
+  /// than an explicit rich request. Native acquisition uses this to downgrade
+  /// to linear when console cursor mode cannot be enabled.
+  final bool _automaticInteraction;
   final SharedReaderCoordinator _readers = SharedReaderCoordinator();
   final List<TerminalSessionFeedbackRegion> _feedback = [];
   final Map<int, int> _liveGenerations = {};
@@ -1286,6 +1290,7 @@ final class TerminalSession {
     OutputProfile? outputProfile,
     void Function(Object error, StackTrace stackTrace)? onWriterFailure,
     bool screenReader = false,
+    bool automaticInteraction = false,
   }) async {
     if (source != null && terminal != null) {
       throw ArgumentError('Specify either source or terminal, not both.');
@@ -1310,6 +1315,7 @@ final class TerminalSession {
       outputProfile,
       onWriterFailure,
       screenReader,
+      automaticInteraction,
     );
     // Replace the temporary claim with the handle exposed to the callback.
     _screenOwners[selectedSink as Object] = session;
@@ -1395,7 +1401,7 @@ final class TerminalSession {
     Stdout? output,
     TerminalIo? terminal,
     OutputProfile? outputProfile,
-    _CaptureControl? capture,
+    NativeConsoleCaptureControl? capture,
   }) async {
     if (_closed) throw StateError('Terminal session is closed.');
     if (source != null ||
@@ -1447,24 +1453,91 @@ final class TerminalSession {
           session: this,
         );
       }
-      if (_terminalIo != null) {
+      final terminalIo = _terminalIo;
+      if (terminalIo != null) {
+        if (terminalIo is TerminalEnvironment &&
+            environmentOwnsNativeConsoleInput(terminalIo)) {
+          // Native console ownership belongs to the theme-selected
+          // environment. The environment creates the input transport,
+          // observes the selected output and owns restoration; the session
+          // only interprets those facts for this invocation. Unlike the
+          // legacy fallback below, no component constructs or reacquires an
+          // independent native transport.
+          var native = environmentActiveNativeInput(terminalIo);
+          TerminalLease? compatibilityLease;
+          if (native == null) {
+            // Direct internal sessions can still use a native environment
+            // without a theme-owned outer period. Acquire through the same
+            // environment boundary for that compatibility scope; public theme
+            // use normally enters with the active-period lease already held.
+            prepareEnvironmentNativeInput(
+              terminalIo,
+              explicitRich:
+                  selected == PromptMode.rich && !_automaticInteraction,
+              automatic: _automaticInteraction,
+              enableLinearPasteControl: _screenReader,
+            );
+            try {
+              compatibilityLease = terminalIo.acquire();
+            } on NativeConsoleInputUnavailableException catch (error) {
+              return Unavailable<T>(error.reason);
+            }
+            native = environmentActiveNativeInput(terminalIo);
+            if (native == null) {
+              throw StateError('Native input acquisition produced no scope.');
+            }
+          }
+          final activeNative = native;
+          Future<PromptResult<T>> runScoped() async {
+            attachEnvironmentNativeCapture(terminalIo, capture);
+            try {
+              final input = terminalIo.input;
+              return await runner(
+                ScriptedInput(
+                  input,
+                  _SessionOutputSink(this),
+                  supportsRich: activeNative.supportsRich,
+                  outputProfile: activeNative.outputProfile,
+                  resizeObserver: activeNative.resizeObserver,
+                  observedGeometry: activeNative.outputProfile.geometry,
+                  hardColorDisabled: activeNative.hardColorDisabled,
+                ),
+                activeNative.richInteraction
+                    ? PromptMode.rich
+                    : PromptMode.linear,
+                outputProfile: _outputProfile,
+                keys: await _readerFor(input),
+                session: this,
+              );
+            } finally {
+              attachEnvironmentNativeCapture(terminalIo, null);
+            }
+          }
+
+          final scopedLease = compatibilityLease;
+          if (scopedLease == null) return await runScoped();
+          return await SharedTerminalLease.restoreAfter(
+            runScoped,
+            scopedLease.restore,
+          );
+        }
         // A session-owned reader lets retirement end an idle prompt and keeps
         // buffered input across sequential prompts, exactly as it does for a
         // scripted source. An adapter that selects a fresh stream per prompt
         // gets a reader for that stream instead of a stale one. The stream is
         // selected only after acquisition, which is when the lease becomes
         // authoritative for this invocation.
-        return await SharedTerminalLease.run(_terminalIo, () async {
-          final input = _terminalIo.input;
+        return await SharedTerminalLease.run(terminalIo, () async {
+          final input = terminalIo.input;
           return await runner(
             ScriptedInput(
               input,
               _SessionOutputSink(this),
-              supportsRich: _terminalIo.supportsRich,
-              outputProfile: _terminalOutputProfile(_terminalIo),
+              supportsRich: terminalIo.supportsRich,
+              outputProfile: _terminalOutputProfile(terminalIo),
               hardColorDisabled:
-                  _terminalIo.environment['NO_COLOR']?.isNotEmpty == true,
-              resizeObserver: _terminalResizeObserver(_terminalIo),
+                  terminalIo.environment['NO_COLOR']?.isNotEmpty == true,
+              resizeObserver: _terminalResizeObserver(terminalIo),
             ),
             selected,
             outputProfile: _outputProfile,
@@ -2868,11 +2941,6 @@ String _colorText(
 
 bool _terminalActive = false;
 
-Future<T> _restoreAfter<T>(
-  Future<T> Function() operation,
-  void Function() restore,
-) => SharedTerminalLease.restoreAfter(operation, restore);
-
 /// Repaints one transcript-style rich prompt when the selected output resizes.
 ///
 /// The caller keeps its own effective profile: [onGeometry] receives the
@@ -3977,487 +4045,60 @@ Future<({String action, String value})> _edit(
   }
 }
 
-class _Console {
-  final _dll = DynamicLibrary.open('kernel32.dll');
-  late final int Function(int) getHandle = _dll
-      .lookupFunction<IntPtr Function(Int32), int Function(int)>(
-        'GetStdHandle',
-      );
-  late final int Function(int, Pointer<Uint32>) getMode = _dll
-      .lookupFunction<
-        Int32 Function(IntPtr, Pointer<Uint32>),
-        int Function(int, Pointer<Uint32>)
-      >('GetConsoleMode');
-  late final int Function(int, Pointer<Uint32>) numberOfEvents = _dll
-      .lookupFunction<
-        Int32 Function(IntPtr, Pointer<Uint32>),
-        int Function(int, Pointer<Uint32>)
-      >('GetNumberOfConsoleInputEvents');
-  late final int Function(int, Pointer<Uint8>, int, Pointer<Uint32>) readInput =
-      _dll.lookupFunction<
-        Int32 Function(IntPtr, Pointer<Uint8>, Uint32, Pointer<Uint32>),
-        int Function(int, Pointer<Uint8>, int, Pointer<Uint32>)
-      >('ReadConsoleInputW');
-  late final int Function(int, int) setMode = _dll
-      .lookupFunction<Int32 Function(IntPtr, Uint32), int Function(int, int)>(
-        'SetConsoleMode',
-      );
-}
-
-// Read from the already-authorized console handle without subscribing to stdin:
-// cancelling Dart's stdin subscription closes the process handle on Windows.
-final class _CaptureControl {
-  bool armed = false;
-}
-
-Stream<String> _consoleInput(
-  _Console console,
-  int handle, [
-  _CaptureControl? capture,
-]) {
-  late StreamController<String> controller;
-  Timer? timer;
-  StreamSubscription<ProcessSignal>? signals;
-  int? highSurrogate;
-  final held = <int>{};
-  final count = calloc<Uint32>();
-  final read = calloc<Uint32>();
-  final records = calloc<Uint8>(20 * 64);
-  void poll(Timer _) {
-    if (console.numberOfEvents(handle, count) == 0) {
-      controller.addError(StateError('Cannot inspect console input.'));
-      return;
-    }
-    final available = count.value.clamp(0, 1);
-    if (available == 0) return;
-    if (console.readInput(handle, records, available, read) == 0) {
-      controller.addError(StateError('Cannot read console input.'));
-      return;
-    }
-    final bytes = ByteData.sublistView(records.asTypedList(20 * read.value));
-    for (var i = 0; i < read.value; i++) {
-      final base = i * 20;
-      if (bytes.getUint16(base, Endian.little) != 1) continue;
-      final vk = bytes.getUint16(base + 10, Endian.little);
-      if (bytes.getInt32(base + 4, Endian.little) == 0) {
-        held.remove(vk);
-        continue;
-      }
-      final firstDown = held.add(vk);
-      final code = bytes.getUint16(base + 14, Endian.little);
-      final state =
-          bytes.getUint32(base + 16, Endian.little) |
-          (held.contains(0x5b) || held.contains(0x5c) ? 0x1000000 : 0);
-      if (capture != null && !firstDown) continue;
-      if (capture != null &&
-          ((vk == 0x43 && (state & 0x0c) != 0) || code == 3)) {
-        controller.add('\x03');
-        continue;
-      }
-      if (capture?.armed == true) {
-        if (vk == 0x10 ||
-            vk == 0x11 ||
-            vk == 0x12 ||
-            vk == 0x5b ||
-            vk == 0x5c) {
-          continue;
-        }
-        capture!.armed = false;
-        if (vk == 0x1b) {
-          controller.add('\x1b');
-        } else {
-          controller.add('\x1b[901;$vk;$code;$state~');
-        }
-        continue;
-      }
-      if (code >= 0xd800 && code <= 0xdbff) {
-        highSurrogate = code;
-        continue;
-      }
-      if (highSurrogate != null && code >= 0xdc00 && code <= 0xdfff) {
-        controller.add(String.fromCharCodes([highSurrogate!, code]));
-        highSurrogate = null;
-        continue;
-      }
-      if (highSurrogate != null) {
-        controller.add('\ufffd');
-        highSurrogate = null;
-      }
-      final key = code != 0
-          ? String.fromCharCode(code)
-          : switch (vk) {
-              0x25 => '\x1b[D',
-              0x26 => '\x1b[A',
-              0x27 => '\x1b[C',
-              0x28 => '\x1b[B',
-              0x24 => '\x1b[H',
-              0x23 => '\x1b[F',
-              0x2e => '\x1b[3~',
-              0x70 => '\x1bOP',
-              _ => '',
-            };
-      if (key.isNotEmpty) controller.add(key);
-    }
-  }
-
-  controller = StreamController<String>(
-    onListen: () {
-      signals = ProcessSignal.sigint.watch().listen(
-        (_) => controller.add('\x03'),
-      );
-      timer = Timer.periodic(const Duration(milliseconds: 5), poll);
-    },
-    onCancel: () async {
-      timer?.cancel();
-      await signals?.cancel();
-      calloc.free(count);
-      calloc.free(read);
-      calloc.free(records);
-    },
-  );
-  return controller.stream;
-}
-
-/// The libc bindings one POSIX invocation needs, resolved before acquisition.
-///
-/// Every symbol is looked up eagerly at construction: `cfmakeraw` is a BSD/GNU
-/// extension rather than standard POSIX, and resolving `poll`/`read` after
-/// termios raw mode is already set would fail a prompt mid-acquisition. A
-/// platform missing any symbol resolves to null through [tryResolve], which
-/// the caller maps to an acquisition refusal rather than an exception.
-final class _PosixC {
-  _PosixC._(DynamicLibrary libc)
-    : tcgetattr = libc
-          .lookupFunction<
-            Int32 Function(Int32, Pointer<Void>),
-            int Function(int, Pointer<Void>)
-          >('tcgetattr'),
-      tcsetattr = libc
-          .lookupFunction<
-            Int32 Function(Int32, Int32, Pointer<Void>),
-            int Function(int, int, Pointer<Void>)
-          >('tcsetattr'),
-      cfmakeraw = libc
-          .lookupFunction<
-            Void Function(Pointer<Void>),
-            void Function(Pointer<Void>)
-          >('cfmakeraw'),
-      poll = libc
-          .lookupFunction<
-            Int32 Function(Pointer<Void>, UintPtr, Int32),
-            int Function(Pointer<Void>, int, int)
-          >('poll'),
-      read = libc
-          .lookupFunction<
-            IntPtr Function(Int32, Pointer<Uint8>, UintPtr),
-            int Function(int, Pointer<Uint8>, int)
-          >('read');
-
-  /// The process's libc bindings, or null when a needed symbol is absent.
-  static _PosixC? tryResolve() {
-    try {
-      return _PosixC._(DynamicLibrary.process());
-    } catch (_) {
-      return null;
-    }
-  }
-
-  final int Function(int, Pointer<Void>) tcgetattr;
-  final int Function(int, int, Pointer<Void>) tcsetattr;
-  final void Function(Pointer<Void>) cfmakeraw;
-  final int Function(Pointer<Void>, int, int) poll;
-  final int Function(int, Pointer<Uint8>, int) read;
-}
-
-// Use the authorized terminal descriptor directly so cancelling one session
-// does not close Dart's process-wide stdin stream before the next session.
-Stream<String> _posixInput(_PosixC posix) {
-  final poll = posix.poll;
-  final read = posix.read;
-  final descriptor = calloc<Uint8>(8);
-  final data = ByteData.sublistView(descriptor.asTypedList(8));
-  data.setInt32(0, 0, Endian.host);
-  data.setInt16(4, 1, Endian.host); // POLLIN
-  final buffer = calloc<Uint8>(4096);
-  Timer? timer;
-  StreamSubscription<ProcessSignal>? signals;
-  late StreamController<List<int>> controller;
-  controller = StreamController<List<int>>(
-    onListen: () {
-      try {
-        signals = ProcessSignal.sigint.watch().listen((_) {
-          if (!controller.isClosed) controller.add([3]);
-        });
-      } catch (_) {
-        // A platform that cannot watch SIGINT still receives byte 3 typed at
-        // the terminal; only an externally sent signal goes undelivered.
-      }
-      timer = Timer.periodic(const Duration(milliseconds: 5), (_) {
-        final ready = poll(descriptor.cast(), 1, 0);
-        if (ready < 0) {
-          controller.addError(StateError('Cannot poll terminal input.'));
-          timer?.cancel();
-        } else if (ready > 0) {
-          final count = read(0, buffer, 4096);
-          if (count < 0) {
-            controller.addError(StateError('Cannot read terminal input.'));
-            timer?.cancel();
-          } else if (count == 0) {
-            timer?.cancel();
-            controller.close();
-          } else {
-            // Ctrl+D in raw mode is the conventional terminal EOF gesture.
-            controller.add([
-              for (final byte in buffer.asTypedList(count))
-                byte == 4 ? 26 : byte,
-            ]);
-          }
-        }
-      });
-    },
-    onCancel: () async {
-      timer?.cancel();
-      await signals?.cancel();
-      calloc.free(descriptor);
-      calloc.free(buffer);
-    },
-  );
-  return controller.stream.transform(utf8.decoder);
-}
-
-OutputProfile _nativeOutputProfile(Stdout output, bool supportsRich) {
-  final term = Platform.environment['TERM'] ?? '';
-  int? columns;
-  int? rows;
-  if (output.hasTerminal) {
-    try {
-      columns = output.terminalColumns;
-      rows = output.terminalLines;
-    } on FileSystemException {
-      // Capability probing is fallible; geometry remains unknown.
-    } on UnsupportedError {
-      // Capability probing is fallible; geometry remains unknown.
-    }
-  }
-  return TerminalEnvironment.nativeProfile(
-    hasTerminal: output.hasTerminal,
-    supportsRich: supportsRich,
-    term: term,
-    colorTerm: Platform.environment['COLORTERM'] ?? '',
-    windowsTerminal: Platform.environment['WT_SESSION']?.isNotEmpty == true,
-    supportsAnsiEscapes: output.supportsAnsiEscapes,
-    columns: columns,
-    rows: rows,
-    colorDisabled:
-        !output.hasTerminal ||
-        Platform.environment['NO_COLOR']?.isNotEmpty == true,
-  );
-}
-
-Future<PromptResult<T>> _posixTerminal<T>(
-  PromptMode mode,
-  Stdout outputStream,
-  Future<PromptResult<T>> Function(ScriptedInput, PromptMode, void Function())
-  run, {
-  bool enableLinearPasteControl = false,
-}) async {
-  final capable =
-      outputStream.hasTerminal && Platform.environment['TERM'] != 'dumb';
-  final rich =
-      mode == PromptMode.rich || (mode == PromptMode.automatic && capable);
-  if (rich && !capable) {
-    return Unavailable(
-      'Rich interaction unavailable on the selected output; use linear or automatic mode.',
-    );
-  }
-  final posix = _PosixC.tryResolve();
-  if (posix == null) {
-    return Unavailable('Terminal capability unavailable.');
-  }
-  // termios is platform-specific; reserve more than its size on both supported
-  // POSIX platforms and let libc interpret the opaque storage.
-  final original = calloc<Uint64>(64);
-  final raw = calloc<Uint64>(64);
-  var acquired = false;
-  var pasteEnabled = false;
-  void restore() {
-    try {
-      if (pasteEnabled) {
-        pasteEnabled = false;
-        outputStream.write('\x1b[?2004l\n');
-      }
-    } finally {
-      if (acquired) {
-        acquired = false;
-        if (posix.tcsetattr(0, 0, original.cast()) != 0) {
-          throw StateError('Cannot restore terminal input.');
-        }
-      }
-    }
-  }
-
-  try {
-    if (posix.tcgetattr(0, original.cast()) != 0 ||
-        posix.tcgetattr(0, raw.cast()) != 0) {
-      return Unavailable('Terminal capability unavailable.');
-    }
-    posix.cfmakeraw(raw.cast());
-    if (posix.tcsetattr(0, 0, raw.cast()) != 0) {
-      return Unavailable('Cannot acquire terminal input.');
-    }
-    acquired = true;
-    // Bracketed paste is an input-safety protocol, not an in-place redraw.
-    // Request it for screen-reader linear input when the terminal can support it.
-    if (rich || (enableLinearPasteControl && capable)) {
-      outputStream.write('\x1b[?2004h');
-      pasteEnabled = true;
-    }
-    final profile = _nativeOutputProfile(outputStream, capable);
-    return await _restoreAfter(
-      () => run(
-        ScriptedInput(
-          _posixInput(posix),
-          outputStream,
-          supportsRich: capable,
-          outputProfile: profile,
-          observedGeometry: profile.geometry,
-          resizeObserver: nativeConsoleResizeObserver(outputStream),
-          hardColorDisabled:
-              !outputStream.hasTerminal ||
-              Platform.environment['NO_COLOR']?.isNotEmpty == true,
-        ),
-        rich ? PromptMode.rich : PromptMode.linear,
-        restore,
-      ),
-      restore,
-    );
-  } finally {
-    try {
-      restore();
-    } finally {
-      calloc.free(original);
-      calloc.free(raw);
-    }
-  }
-}
-
 Future<PromptResult<T>> _terminal<T>(
   PromptMode mode,
   Stdout outputStream,
   Future<PromptResult<T>> Function(ScriptedInput, PromptMode, void Function())
   run, {
-  _CaptureControl? capture,
+  NativeConsoleCaptureControl? capture,
   bool enableLinearPasteControl = false,
 }) async {
-  if (!stdin.hasTerminal) {
-    return Unavailable(
-      'Interactive console input is unavailable; supply an explicit input source.',
-    );
+  // Even the legacy direct-component compatibility route enters native input
+  // through an environment. The environment owns acquisition, capture mode,
+  // input relaying and restoration; this function only adapts those facts to
+  // the pre-theme runner shape.
+  final environment = TerminalEnvironment.nativeThemeDefault(
+    output: outputStream,
+  );
+  prepareEnvironmentNativeInput(
+    environment,
+    explicitRich: mode == PromptMode.rich,
+    automatic: mode == PromptMode.automatic,
+    enableLinearPasteControl: enableLinearPasteControl,
+  );
+  final TerminalLease lease;
+  try {
+    lease = environment.acquire();
+  } on NativeConsoleInputUnavailableException catch (error) {
+    return Unavailable(error.reason);
   }
-  // Every non-Windows host attempts the termios transport; Dart cannot name
-  // the BSDs or Solaris, so capability probing replaces an OS allowlist. Each
-  // step fails closed: no terminal, no libc binding, or a failed tcgetattr or
-  // tcsetattr returns Unavailable rather than an exception.
-  if (!Platform.isWindows) {
-    return _posixTerminal(
-      mode,
-      outputStream,
-      run,
-      enableLinearPasteControl: enableLinearPasteControl,
-    );
+  final native = environmentActiveNativeInput(environment);
+  if (native == null) {
+    lease.restore();
+    throw StateError('Native input acquisition produced no scope.');
   }
-  var capable =
-      outputStream.hasTerminal && Platform.environment['TERM'] != 'dumb';
-  var rich =
-      mode == PromptMode.rich || (mode == PromptMode.automatic && capable);
-  if (rich && !capable) {
-    return Unavailable(
-      'Rich interaction unavailable on the selected output; use linear or automatic mode.',
-    );
-  }
-  final console = _Console();
-  final input = console.getHandle(-10);
-  final output = console.getHandle(identical(outputStream, stdout) ? -11 : -12);
-  final inputMode = calloc<Uint32>();
-  final outputMode = calloc<Uint32>();
-  var inputAcquired = false;
-  var outputAcquired = false;
-  void restore() {
+  Future<PromptResult<T>> runScoped() async {
+    attachEnvironmentNativeCapture(environment, capture);
     try {
-      if (outputAcquired) {
-        outputAcquired = false;
-        try {
-          outputStream.write('\x1b[?2004l\n');
-        } finally {
-          if (console.setMode(output, outputMode.value) == 0) {
-            throw StateError('Cannot restore console output.');
-          }
-        }
-      }
+      return await run(
+        ScriptedInput(
+          environment.input,
+          outputStream,
+          supportsRich: native.supportsRich,
+          outputProfile: native.outputProfile,
+          observedGeometry: native.outputProfile.geometry,
+          resizeObserver: native.resizeObserver,
+          hardColorDisabled: native.hardColorDisabled,
+        ),
+        native.richInteraction ? PromptMode.rich : PromptMode.linear,
+        lease.restore,
+      );
     } finally {
-      if (inputAcquired) {
-        inputAcquired = false;
-        if (console.setMode(input, inputMode.value) == 0) {
-          throw StateError('Cannot restore console input.');
-        }
-      }
+      attachEnvironmentNativeCapture(environment, null);
     }
   }
 
-  try {
-    if (console.getMode(input, inputMode) == 0) {
-      return Unavailable('Console capability unavailable.');
-    }
-    if (console.setMode(input, inputMode.value & ~0x207) == 0) {
-      return Unavailable('Cannot acquire console input.');
-    }
-    inputAcquired = true;
-    if (capable) {
-      if (console.getMode(output, outputMode) == 0 ||
-          console.setMode(output, outputMode.value | 4) == 0) {
-        if (mode == PromptMode.rich) {
-          return Unavailable('Cannot enable terminal cursor addressing.');
-        }
-        capable = false;
-        rich = false;
-      } else {
-        outputAcquired = true;
-        // ConPTY strips bracketed-paste markers unless VT input is enabled.
-        // Gesture capture still needs native virtual-key and modifier records.
-        if (capture == null) {
-          // If unsupported, retain native input and the unframed-paste grammar.
-          console.setMode(input, (inputMode.value & ~0x207) | 0x200);
-        }
-        outputStream.write('\x1b[?2004h');
-      }
-    }
-    final profile = _nativeOutputProfile(outputStream, capable);
-    return await _restoreAfter(
-      () => run(
-        ScriptedInput(
-          _consoleInput(console, input, capture),
-          outputStream,
-          supportsRich: capable,
-          outputProfile: profile,
-          observedGeometry: profile.geometry,
-          resizeObserver: nativeConsoleResizeObserver(outputStream),
-          hardColorDisabled:
-              !outputStream.hasTerminal ||
-              Platform.environment['NO_COLOR']?.isNotEmpty == true,
-        ),
-        rich ? PromptMode.rich : PromptMode.linear,
-        restore,
-      ),
-      restore,
-    );
-  } finally {
-    try {
-      restore();
-    } finally {
-      calloc.free(inputMode);
-      calloc.free(outputMode);
-    }
-  }
+  return await SharedTerminalLease.restoreAfter(runScoped, lease.restore);
 }
 
 /// A secret prompt. Masking discloses the secret's length; prefill retains a

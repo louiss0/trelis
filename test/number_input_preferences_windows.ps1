@@ -12,7 +12,7 @@ try {
   Set-ItemProperty $key sGrouping '3;0'
   Set-ItemProperty $key sNegativeSign '-'
   Set-ItemProperty $key iNeg '1'
-  $overridden = (& dart run test/number_input_native_app.dart resolve '1.234,5').Trim()
+  $overridden = (& dart run test/number_input_preferences_app.dart '1.234,5').Trim()
   if ($LASTEXITCODE -ne 0 -or $overridden -ne '12345:1') {
     throw "effective user override was not applied: $overridden"
   }
@@ -36,7 +36,7 @@ try {
   } finally {
     Remove-Item $report -Force -ErrorAction SilentlyContinue
   }
-  $changed = (& dart run test/number_input_native_app.dart resolve '1:234;5').Trim()
+  $changed = (& dart run test/number_input_preferences_app.dart '1:234;5').Trim()
   if ($LASTEXITCODE -ne 0 -or $changed -ne '12345:1') {
     throw "next prompt did not use changed preferences: $changed"
   }

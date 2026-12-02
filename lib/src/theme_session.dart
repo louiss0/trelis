@@ -679,7 +679,40 @@ final class ThemeSession {
       (session) async {
         period.attach(session);
         try {
-          final lease = environment.acquire();
+          if (environmentOwnsNativeConsoleInput(environment)) {
+            prepareEnvironmentNativeInput(
+              environment,
+              explicitRich: interaction.mode == PromptMode.rich,
+              // Automatic acquisition may choose rich only after the
+              // resolver's output facts already selected rich. This keeps an
+              // unknown or unsuitable geometry linear while still letting the
+              // acquisition itself downgrade if console cursor mode cannot be
+              // enabled at use time.
+              automatic:
+                  interaction.mode == PromptMode.automatic &&
+                  !resolved.screenReader &&
+                  resolved.mode == PromptMode.rich,
+              enableLinearPasteControl: resolved.screenReader,
+            );
+          }
+          final nativeConsole = environmentOwnsNativeConsoleInput(environment);
+          // Native console input is an input-scoped resource. Feedback-first
+          // output does not acquire it unless initialization itself needs to
+          // read a background query reply; a prompt that joins the period later
+          // enters the same environment-owned acquisition path. Custom and
+          // scripted adapters keep their period-wide contract unchanged.
+          final acquireNativeInput =
+              !nativeConsole ||
+              kind == ThemeOperationKind.prompt ||
+              _mayQueryBackground(initialColors);
+          final TerminalLease lease;
+          try {
+            lease = acquireNativeInput
+                ? environment.acquire()
+                : TerminalLease(null);
+          } on NativeConsoleInputUnavailableException catch (error) {
+            throw _InitializationUnavailable(error.reason);
+          }
           await SharedTerminalLease.restoreAfter(() async {
             var facts = colorFacts;
             if (_mayQueryBackground(initialColors)) {
@@ -716,12 +749,14 @@ final class ThemeSession {
           rethrow;
         }
       },
-      terminal: environment.usesNativeConsole ? null : environment,
-      output: environment.usesNativeConsole ? environment.output : null,
-      outputProfile: environment.usesNativeConsole ? environment.profile : null,
+      terminal: environment,
       mode: resolved.mode,
       onWriterFailure: period.writerFailed,
       screenReader: resolved.screenReader,
+      automaticInteraction:
+          interaction.mode == PromptMode.automatic &&
+          !resolved.screenReader &&
+          resolved.mode == PromptMode.rich,
     );
     period.done = done;
     done.then(
