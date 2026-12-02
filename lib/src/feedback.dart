@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 
 import 'color_theme.dart';
+import 'feedback_clock.dart';
 import 'feedback_surface.dart';
 import 'output_profile.dart';
 import 'prompt_structure.dart';
@@ -9,6 +10,7 @@ import 'terminal_io.dart';
 import 'text_input.dart'
     show PromptMode, TerminalSession, TerminalSessionFeedbackRegion;
 
+export 'feedback_clock.dart' show FeedbackClock, FeedbackTimer;
 export 'feedback_surface.dart'
     show
         FeedbackOutcome,
@@ -290,45 +292,6 @@ String structureFeedbackLine(
   return frameStructureLines(structure, ascii: ascii, lines: [line]).single;
 }
 
-/// A cancellable feedback cadence callback.
-abstract interface class FeedbackTimer {
-  /// Prevents the scheduled callback from running.
-  void cancel();
-}
-
-/// Time and delayed-callback ownership for feedback cadence.
-///
-/// Applications normally use the default system clock. Supplying a clock makes
-/// Progress and MultiSpinner cadence deterministic without making rendering
-/// responsible for advancing time.
-abstract interface class FeedbackClock {
-  /// The elapsed time used to decide whether a pending update may be shown.
-  Duration get elapsed;
-
-  /// Schedules [callback] after [delay].
-  FeedbackTimer schedule(Duration delay, void Function() callback);
-}
-
-final class _SystemFeedbackClock implements FeedbackClock {
-  final Stopwatch _stopwatch = Stopwatch()..start();
-
-  @override
-  Duration get elapsed => _stopwatch.elapsed;
-
-  @override
-  FeedbackTimer schedule(Duration delay, void Function() callback) =>
-      _SystemFeedbackTimer(Timer(delay, callback));
-}
-
-final class _SystemFeedbackTimer implements FeedbackTimer {
-  _SystemFeedbackTimer(this._timer);
-
-  final Timer _timer;
-
-  @override
-  void cancel() => _timer.cancel();
-}
-
 /// Caller-owned progress presentation. Construction does not produce output.
 final class Progress {
   Progress(
@@ -342,7 +305,7 @@ final class Progress {
     this.onClosed,
   }) : themeRenderer = null,
        _total = total,
-       _clock = clock ?? _SystemFeedbackClock() {
+       _clock = clock ?? SystemFeedbackClock() {
     if (interval.isNegative || milestone <= 0 || milestone > 100) {
       throw ArgumentError('Invalid progress cadence');
     }
@@ -361,7 +324,7 @@ final class Progress {
     this.onClosed,
     required this.themeRenderer,
   }) : _total = total,
-       _clock = clock ?? _SystemFeedbackClock() {
+       _clock = clock ?? SystemFeedbackClock() {
     if (interval.isNegative || milestone <= 0 || milestone > 100) {
       throw ArgumentError('Invalid progress cadence');
     }
@@ -662,7 +625,7 @@ final class Spinner {
     this.onClosed,
     FeedbackClock? clock,
   }) : themeRenderer = null,
-       _clock = clock ?? _SystemFeedbackClock();
+       _clock = clock ?? SystemFeedbackClock();
 
   /// Internal construction seam for theme-owned feedback.
   Spinner.themed(
@@ -672,7 +635,7 @@ final class Spinner {
     this.onClosed,
     FeedbackClock? clock,
     required this.themeRenderer,
-  }) : _clock = clock ?? _SystemFeedbackClock();
+  }) : _clock = clock ?? SystemFeedbackClock();
 
   final FeedbackRenderer? themeRenderer;
   final String label;
@@ -972,7 +935,7 @@ final class MultiSpinner {
     this.structure = PromptStructure.plain,
     this.onClosed,
   }) : themeRenderer = null,
-       _clock = clock ?? _SystemFeedbackClock() {
+       _clock = clock ?? SystemFeedbackClock() {
     if (interval.isNegative) throw ArgumentError.value(interval, 'interval');
     final displayNames = <String>{};
     for (final task in tasks) {
@@ -997,7 +960,7 @@ final class MultiSpinner {
     this.structure = PromptStructure.plain,
     this.onClosed,
     required this.themeRenderer,
-  }) : _clock = clock ?? _SystemFeedbackClock() {
+  }) : _clock = clock ?? SystemFeedbackClock() {
     if (interval.isNegative) throw ArgumentError.value(interval, 'interval');
     final displayNames = <String>{};
     for (final task in tasks) {

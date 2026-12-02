@@ -14,18 +14,14 @@ import 'color_resolution.dart' show ComponentColors;
 import 'color_theme.dart' show terminalStyledText;
 import 'feedback.dart'
     show
-        FeedbackClock,
         FeedbackLine,
         FeedbackOutcome,
         FeedbackRenderer,
         FeedbackState,
-        MultiSpinner,
-        Progress,
-        Spinner,
-        Text,
         TextKind,
         feedbackFrameWaiting,
         structureFeedbackLine;
+import 'feedback_clock.dart' show FeedbackClock;
 import 'feedback_surface.dart'
     show
         FeedbackMessageProjection,
@@ -43,6 +39,12 @@ import 'feedback_surface.dart'
         feedbackTextState;
 import 'output_profile.dart' show GlyphSet, OutputProfile;
 import 'presentation.dart' show DisplayText;
+import 'projection_feedback.dart'
+    show
+        ProjectionFeedbackText,
+        ProjectionMultiSpinner,
+        ProjectionProgress,
+        ProjectionSpinner;
 import 'prompt_structure.dart'
     show PromptStructure, structureSpinFrame, structureWaitGlyph;
 import 'state_help_presentation.dart' show StateGlyphs, Status, renderStatus;
@@ -322,6 +324,13 @@ final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
   String? _spinnerSnapshot;
   bool _completed = false;
 
+  /// Whether a snapshot can repaint a visible live region.
+  ///
+  /// Screen-reader interaction stays transcript output even when the terminal
+  /// is technically capable of cursor erasure; repainting would repeat speech
+  /// and expose control sequences rather than understandable occurrences.
+  bool get _canRepaintLive => _region.live && !_renderer.screenReader;
+
   @override
   void present(FeedbackProjection projection) {
     if (_completed) {
@@ -337,7 +346,7 @@ final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
       // committed; modal help still receives that changed snapshot because
       // writeLiveSnapshot itself owns deferral.
       final snapshot = '${label.value}\x00${activity!.value}';
-      if (!_region.live && snapshot == _spinnerSnapshot) return;
+      if (!_canRepaintLive && snapshot == _spinnerSnapshot) return;
       _spinnerSnapshot = snapshot;
       final rendered = _renderer.renderProjection(projection);
       _region.writeLiveSnapshot(rendered, transcriptFallback: rendered);
@@ -349,11 +358,18 @@ final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
           task.name.value: _taskSnapshot(task),
       };
       final rendered = _renderer.renderProjection(projection);
-      if (_region.live) {
+      if (_canRepaintLive) {
         _taskSnapshots
           ..clear()
           ..addAll(current);
         _region.writeLiveSnapshot(rendered, transcriptFallback: rendered);
+        return;
+      }
+      if (projection.repaintOnly) {
+        // Animation and post-outcome repaints are visible only where the live
+        // block can actually repaint. They are not batch occurrences and must
+        // not become early linear transcript output merely because their
+        // semantic content differs from the last committed snapshot.
         return;
       }
       final changed = [
@@ -433,15 +449,15 @@ final class ThemeFeedbackTracer {
   Future<void> text(String content, {TextKind kind = TextKind.ordinary}) =>
       _owner.feedback((handle) {
         final renderer = _renderer()..attach(handle);
-        Text.themed(
-          content,
-          kind: kind,
-          themeRenderer: renderer,
-        ).present(session: handle.session);
+        final surface = ThemeFeedbackProjectionSurface(
+          renderer: renderer,
+          region: handle.session.startFeedbackRegion(),
+        );
+        ProjectionFeedbackText(content, kind: kind).present(surface);
       });
 
   /// Starts caller-owned progress with explicit running and final states.
-  Future<ThemeFeedbackControl<Progress>> progress(
+  Future<ThemeFeedbackControl<ProjectionProgress>> progress(
     String label, {
     int? total,
     Duration interval = const Duration(seconds: 5),
@@ -449,21 +465,26 @@ final class ThemeFeedbackTracer {
     FeedbackClock? clock,
   }) async {
     final renderer = _renderer();
-    Progress? component;
+    ProjectionProgress? component;
     ThemeFeedbackHandle? handle;
     handle = await _owner.startFeedback((period) {
       renderer.attach(period);
-      final started = Progress.themed(
+      final region = period.session.startFeedbackRegion();
+      final surface = ThemeFeedbackProjectionSurface(
+        renderer: renderer,
+        region: region,
+      );
+      final started = ProjectionProgress(
         label,
         total: total,
         interval: interval,
         milestone: milestone,
+        immediateReports: region.rich,
         clock: clock,
-        themeRenderer: renderer,
         onClosed: () => unawaited(handle!.finish()),
       );
       component = started;
-      started.start(session: period.session);
+      started.start(surface);
     }, stop: () => component?.dispose());
     final progress = component!;
     return ThemeFeedbackControl._(handle, progress, (outcome, detail) {
@@ -476,23 +497,28 @@ final class ThemeFeedbackTracer {
   }
 
   /// Starts activity whose total work is unknown.
-  Future<ThemeFeedbackControl<Spinner>> spinner(
+  Future<ThemeFeedbackControl<ProjectionSpinner>> spinner(
     String label, {
     FeedbackClock? clock,
   }) async {
     final renderer = _renderer();
-    Spinner? component;
+    ProjectionSpinner? component;
     ThemeFeedbackHandle? handle;
     handle = await _owner.startFeedback((period) {
       renderer.attach(period);
-      final started = Spinner.themed(
+      final region = period.session.startFeedbackRegion();
+      final surface = ThemeFeedbackProjectionSurface(
+        renderer: renderer,
+        region: region,
+      );
+      final started = ProjectionSpinner(
         label,
+        animateFrames: region.rich && !period.interaction.screenReader,
         clock: clock,
-        themeRenderer: renderer,
         onClosed: () => unawaited(handle!.finish()),
       );
       component = started;
-      started.start(session: period.session);
+      started.start(surface);
     }, stop: () => component?.dispose());
     final spinner = component!;
     return ThemeFeedbackControl._(handle, spinner, (outcome, detail) {
@@ -505,26 +531,31 @@ final class ThemeFeedbackTracer {
   }
 
   /// Starts a stable group of uniquely named tasks.
-  Future<ThemeFeedbackControl<MultiSpinner>> multiSpinner(
+  Future<ThemeFeedbackControl<ProjectionMultiSpinner>> multiSpinner(
     Iterable<String> tasks, {
     Duration interval = const Duration(seconds: 5),
     FeedbackClock? clock,
   }) async {
     final renderer = _renderer();
     final names = tasks.toList();
-    MultiSpinner? component;
+    ProjectionMultiSpinner? component;
     ThemeFeedbackHandle? handle;
     handle = await _owner.startFeedback((period) {
       renderer.attach(period);
-      final started = MultiSpinner.themed(
+      final region = period.session.startFeedbackRegion();
+      final surface = ThemeFeedbackProjectionSurface(
+        renderer: renderer,
+        region: region,
+      );
+      final started = ProjectionMultiSpinner(
         tasks,
         interval: interval,
+        animateFrames: region.rich && !period.interaction.screenReader,
         clock: clock,
-        themeRenderer: renderer,
         onClosed: () => unawaited(handle!.finish()),
       );
       component = started;
-      started.start(session: period.session);
+      started.start(surface);
     }, stop: () => component?.dispose());
     final multiSpinner = component!;
     return ThemeFeedbackControl._(handle, multiSpinner, (outcome, detail) {

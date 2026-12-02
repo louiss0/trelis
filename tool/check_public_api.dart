@@ -117,6 +117,12 @@ const _internalNames = <String>[
   'FeedbackTaskOutcomeProjection',
   'FeedbackSummaryProjection',
   'ThemeFeedbackProjectionSurface',
+  'ProjectionFeedbackText',
+  'ProjectionProgress',
+  'ProjectionSpinner',
+  'ProjectionMultiSpinner',
+  'projectionSpinnerFrameTick',
+  'SystemFeedbackClock',
 ];
 
 /// The projection execution architecture is internal machinery: the prompt
