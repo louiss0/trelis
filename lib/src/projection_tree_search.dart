@@ -1440,6 +1440,23 @@ final class ProjectionSearchSelect<T> {
       ].join(' ');
     }
 
+    String richHelp() => stage == QueryProjectionStage.query
+        ? _joinQueryHelp([
+            'Help: $component query. Type to query; Enter opens results without accepting.',
+            'Tab or Up/Down also enters results. Escape dismisses help, then cancels; Ctrl+C interrupts.',
+            if (loading) 'A previous search is still pending; no result can be accepted yet.',
+            _domainHelp,
+            additionalHelp,
+          ])
+        : _joinQueryHelp([
+            'Help: $component results.',
+            'Tab traverses query, results and Cancel; arrows navigate results; Enter accepts a focused enabled result or Cancel; typing edits query; Escape dismisses help, then cancels; Ctrl+C interrupts.',
+            stageHelp(),
+            focusHelp(),
+            _domainHelp,
+            additionalHelp,
+          ]);
+
     void emit({
       bool redrawFrame = false,
       bool includeEntry = false,
@@ -1491,16 +1508,7 @@ final class ProjectionSearchSelect<T> {
           help: helpVisible
               ? [
                   for (final lineText
-                      in (linear
-                              ? _editingGestureHelp(const [])
-                              : _joinQueryHelp([
-                                  'Help: $component results.',
-                                  'Tab traverses query, results and Cancel; arrows navigate results; Enter accepts a focused enabled result or Cancel; typing edits query; Escape dismisses help, then cancels; Ctrl+C interrupts.',
-                                  stageHelp(),
-                                  focusHelp(),
-                                  _domainHelp,
-                                  additionalHelp,
-                                ]))
+                      in (linear ? _editingGestureHelp(const []) : richHelp())
                           .split('\n'))
                     DisplayText.from(lineText),
                 ]
@@ -1782,8 +1790,12 @@ final class ProjectionSearchSelect<T> {
                 final commands = editing
                     ? '/help and /cancel'
                     : '/search, /next, /previous, /list, /help and /cancel';
-                out.transcriptHelp =
-                    '${linearHelp(editing)} Exact commands: $commands. Quote a command with a backslash; double a leading backslash.';
+                // The reference editor appends its exact-command grammar only
+                // for rounds that carry extra commands. A query round has
+                // none, so preserve its component-help-only transcript.
+                out.transcriptHelp = editing
+                    ? linearHelp(editing)
+                    : '${linearHelp(editing)} Exact commands: $commands. Quote a command with a backslash; double a leading backslash.';
                 entry.reset();
                 emit(includeEntry: true);
                 continue;

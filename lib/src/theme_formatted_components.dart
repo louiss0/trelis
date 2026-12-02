@@ -73,6 +73,7 @@ import 'text_input.dart'
         TimeInput,
         TimezoneSelect,
         URLInput,
+        promptProjectionTimezoneSelectWithSession,
         promptProjectionDateInputWithSession,
         promptProjectionDurationInputWithSession,
         promptProjectionTimeInputWithSession;
@@ -108,6 +109,13 @@ bool projectionSliderSliceEnabled = true;
 /// flag exists so parity evidence can compare both paths and so the slice
 /// can be disabled without a revert while migration evidence matures.
 bool projectionCronInputSliceEnabled = true;
+
+/// Migration switch for the timezone search slice.
+///
+/// Scripted public-theme parity was captured before this default enabled the
+/// projection implementation; the legacy path remains temporarily available
+/// for comparison while the compatibility seam exists.
+bool projectionTimezoneSelectSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -998,15 +1006,26 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.timezone,
     label: label,
     essential: '$label IANA zone identity search; no offset preview.',
-    create: (palette, session, help) => TimezoneSelect(
-      label,
-      defaultValue: defaultValue,
-      unavailable: unavailable,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionTimezoneSelectSliceEnabled
+        ? promptProjectionTimezoneSelectWithSession(
+            session,
+            label: label,
+            defaultValue: defaultValue,
+            unavailable: unavailable,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : TimezoneSelect(
+            label,
+            defaultValue: defaultValue,
+            unavailable: unavailable,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
