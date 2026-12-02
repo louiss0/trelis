@@ -52,7 +52,6 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
   _StructureSpine? _spine;
   SliderEditorEndpoint? _linearEndpoint;
   bool _linearEditorStarted = false;
-  bool _outerHelpWasActive = false;
 
   String get _unitsCue => units == null ? '' : ', units $units';
   String get _precisionCue => precision == null
@@ -285,22 +284,23 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
       runtime.registerPromptRepaint(_repaintSliderRich);
     }
     final editor = projection.editor;
-    final modalHelp = editor == null
-        ? ProjectionModalHelpPresentation.notModal
-        : runtime.presentModalHelp(
-            helpActive: editor.helpActive,
-            writeHelp: () => runtime.write(
-              () => _spineWriter(rich: true).write(
-                runtime.output,
-                editor.help?.map((line) => line.value).join('\n') ?? '',
-                foreground: colors.foreground,
-                closes: true,
-                prose: true,
-              ),
-            ),
-            repaintPrompt: _repaintSliderRich,
-          );
-    if (modalHelp == ProjectionModalHelpPresentation.helpOwnsPainting) return;
+    final modalHelp = runtime.presentModalHelp(
+      helpActive: editor?.helpActive == true || projection.helpActive,
+      writeHelp: () => runtime.write(
+        () => _spineWriter(rich: true).write(
+          runtime.output,
+          (editor?.help ?? projection.help)
+                  ?.map((line) => line.value)
+                  .join('\n') ??
+              '',
+          foreground: colors.foreground,
+          closes: true,
+          prose: true,
+        ),
+      ),
+      repaintPrompt: _repaintSliderRich,
+    );
+    if (modalHelp != ProjectionModalHelpPresentation.notModal) return;
     runtime.repaintPrompt();
   }
 
@@ -344,24 +344,6 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
       projection.message,
       projection.messageIsWarning,
     );
-    if (projection.help != null) {
-      spine.write(
-        runtime.output,
-        projection.help!.map((line) => line.value).join('\n'),
-        foreground: colors.foreground,
-        closes: true,
-        prose: true,
-      );
-    }
-    if (_outerHelpWasActive && !projection.helpActive) {
-      spine.write(
-        runtime.output,
-        'Help dismissed.',
-        foreground: colors.foreground,
-        closes: true,
-      );
-    }
-    _outerHelpWasActive = projection.helpActive;
   }
 
   void _presentRangeRich(RangeSliderProjection projection) {
@@ -369,22 +351,23 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
       runtime.registerPromptRepaint(_repaintRangeRich);
     }
     final editor = projection.editor;
-    final modalHelp = editor == null
-        ? ProjectionModalHelpPresentation.notModal
-        : runtime.presentModalHelp(
-            helpActive: editor.helpActive,
-            writeHelp: () => runtime.write(
-              () => _spineWriter(rich: true).write(
-                runtime.output,
-                editor.help?.map((line) => line.value).join('\n') ?? '',
-                foreground: colors.foreground,
-                closes: true,
-                prose: true,
-              ),
-            ),
-            repaintPrompt: _repaintRangeRich,
-          );
-    if (modalHelp == ProjectionModalHelpPresentation.helpOwnsPainting) return;
+    final modalHelp = runtime.presentModalHelp(
+      helpActive: editor?.helpActive == true || projection.helpActive,
+      writeHelp: () => runtime.write(
+        () => _spineWriter(rich: true).write(
+          runtime.output,
+          (editor?.help ?? projection.help)
+                  ?.map((line) => line.value)
+                  .join('\n') ??
+              '',
+          foreground: colors.foreground,
+          closes: true,
+          prose: true,
+        ),
+      ),
+      repaintPrompt: _repaintRangeRich,
+    );
+    if (modalHelp != ProjectionModalHelpPresentation.notModal) return;
     runtime.repaintPrompt();
   }
 
@@ -433,24 +416,6 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
       projection.message,
       projection.messageIsWarning,
     );
-    if (projection.help != null) {
-      spine.write(
-        runtime.output,
-        projection.help!.map((line) => line.value).join('\n'),
-        foreground: colors.foreground,
-        closes: true,
-        prose: true,
-      );
-    }
-    if (_outerHelpWasActive && !projection.helpActive) {
-      spine.write(
-        runtime.output,
-        'Help dismissed.',
-        foreground: colors.foreground,
-        closes: true,
-      );
-    }
-    _outerHelpWasActive = projection.helpActive;
   }
 
   void finish() {

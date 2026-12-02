@@ -62,6 +62,35 @@ void main() {
       },
     );
 
+    test('adjustment refuses boundary crossings without clipping', () async {
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.arrowRight),
+        PromptKeyEvent(PromptSurfaceKey.arrowRight),
+        PromptKeyEvent(PromptSurfaceKey.arrowLeft),
+        PromptKeyEvent(PromptSurfaceKey.tab),
+        PromptKeyEvent(PromptSurfaceKey.tab),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+      ]);
+
+      final result = await ProjectionSlider(
+        'Volume',
+        minimum: '0',
+        maximum: '1',
+        step: '0.2',
+        initialValue: '0.8',
+      ).prompt(surface);
+
+      expect((result as Accepted<String>).value, '0.8');
+      expect(
+        surface.projections.cast<SliderProjection>().map((p) => p.value),
+        contains('1.0'),
+      );
+      expect(
+        surface.projections.cast<SliderProjection>().map((p) => p.value),
+        isNot(contains('1.2')),
+      );
+    });
+
     test(
       'rich text editing uses caret keys and escape only leaves the editor',
       () async {

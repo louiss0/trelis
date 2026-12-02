@@ -1,16 +1,9 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/color_theme.dart';
-import 'package:trelis/src/prompt_result.dart';
-import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/testing/compat_api.dart';
 import 'package:trelis/trelis.dart' as public_api;
 import 'package:trelis/src/interaction_resolution.dart';
-import 'package:trelis/src/text_input.dart'
-    show
-        promptProjectionRangeSliderWithSession,
-        promptProjectionSliderWithSession;
 
 import 'support/bounded_wait.dart';
 
@@ -301,6 +294,33 @@ void main() {
         expect((result as public_api.Accepted<String>).value, '32');
       },
     );
+
+    test('public rich slider modal help is session coordinated', () async {
+      final input = StreamController<String>();
+      final output = StringBuffer();
+      final theme = public_api.PlainTheme(
+        io: public_api.TerminalEnvironment.scripted(
+          input: input.stream,
+          output: output,
+          profile: _richProfile,
+          supportsRich: true,
+        ),
+        interaction: const InteractionPreferences(mode: PromptMode.rich),
+      );
+
+      final pending = theme
+          .slider('S', minimum: '0', maximum: '2', step: '1')
+          .prompt();
+      input.add('\x1bOP');
+      await awaitOutputContains(output, 'Help: Adjusting the value');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
+      input.add('\x03');
+      await input.close();
+
+      expect(await pending, isA<public_api.Interrupted<String>>());
+    });
 
     test('public linear slider command help reaches the transcript', () async {
       final output = StringBuffer();
