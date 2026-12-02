@@ -34,7 +34,7 @@ String _text(TextInputProjection projection) =>
     projection.editable.afterCaret.value;
 
 void main() {
-  group('ProjectionTextInput behavior', () {
+  group('supplemental internal prompt-surface evidence: ProjectionTextInput behavior', () {
     test('edits printable input at the caret', () async {
       final surface = _FakeSurface(const [
         PromptTextEvent('a'),
