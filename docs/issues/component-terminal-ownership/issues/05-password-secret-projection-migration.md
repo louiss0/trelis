@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 04
 
 **What to build:** Migrate the Password/secret-entry family to immutable environment-agnostic behavior using decoded prompt events and typed projections, preserving masking, protected draft metadata, validation, help, paste and outcome semantics.
