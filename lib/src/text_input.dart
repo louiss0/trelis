@@ -20,6 +20,7 @@ import 'projection_keybind.dart';
 import 'projection_boolean.dart';
 import 'projection_choice.dart';
 import 'projection_cron_input.dart';
+import 'projection_filesystem.dart';
 import 'projection_multiline.dart';
 import 'projection_secret_input.dart';
 import 'projection_slider.dart';
@@ -77,6 +78,7 @@ part 'projection_secret_input_surface.dart';
 part 'projection_slider_surface.dart';
 part 'projection_key_capture_surface.dart';
 part 'projection_cron_input_surface.dart';
+part 'projection_filesystem_surface.dart';
 
 part 'key_capture.dart';
 
