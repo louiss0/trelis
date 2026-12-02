@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 01, 04
 
 **What to build:** Migrate Keypress, Keybind and joined-keybind behavior to the projection architecture using the decoded gesture event vocabulary designed in ticket 01.
