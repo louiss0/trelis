@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 01, 04, 20
 
 **What to build:** Close the remaining TextInput vertical-slice evidence gaps using the completed event/runtime and centralized rendering machinery. This ticket is evidence completion, not a redesign of the already default projection implementation.
