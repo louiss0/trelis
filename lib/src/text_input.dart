@@ -2,17 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:characters/characters.dart';
 import 'package:path/path.dart' as path;
-import 'package:timezone/data/latest_all.dart' as timezone_data;
-import 'package:timezone/timezone.dart' as timezone;
 
 import 'background_query.dart';
 import 'formatted_values.dart';
+import 'key_capture_behavior.dart';
 import 'masked_value_decoding.dart';
 import 'output_profile.dart';
 import 'posix_errno.dart';
@@ -20,17 +18,27 @@ import 'presentation_preferences.dart';
 import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
+import 'projection_keybind.dart';
 import 'projection_boolean.dart';
+import 'projection_choice.dart';
+import 'projection_cron_input.dart';
+import 'projection_date_input.dart';
+import 'projection_duration_input.dart';
 import 'projection_formatted_inputs.dart';
 import 'projection_masked_input.dart';
+import 'projection_multiline.dart';
 import 'projection_secret_input.dart';
+import 'projection_slider.dart';
 import 'projection_tag_input.dart';
+import 'projection_time_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
 import 'prompt_structure.dart';
 
+export 'key_capture_behavior.dart'
+    show KeyGesture, KeyGestureProvenance, KeyModifier;
 export 'prompt_result.dart';
 export 'formatted_values.dart'
     show
@@ -46,6 +54,16 @@ export 'formatted_values.dart'
         MaskTemplate,
         MaskedValue,
         TagStyle;
+export 'cron_domain.dart'
+    show
+        CronExpression,
+        CronPreview,
+        CronPreviewConfig,
+        CronPreviewStatus,
+        CronProfile;
+export 'date_value.dart'
+    show CivilDate, DateCalendar, DateDigits, DateFieldOrder;
+export 'duration_value.dart';
 import 'state_help_presentation.dart'
     show
         ChoicePresentation,
@@ -53,7 +71,10 @@ import 'state_help_presentation.dart'
         ChoiceRestriction,
         DisclosureState,
         renderChoiceRow;
+import 'cron_domain.dart';
 import 'cron_field_cells.dart';
+import 'date_value.dart';
+import 'duration_value.dart';
 import 'shared_terminal.dart';
 import 'terminal_io.dart';
 import 'text_measurement.dart';
@@ -75,11 +96,19 @@ part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
+part 'projection_choice_surface.dart';
+part 'projection_date_input_surface.dart';
 part 'projection_formatted_input_surface.dart';
 part 'projection_masked_input_surface.dart';
+part 'projection_multiline_surface.dart';
 part 'projection_tag_input_surface.dart';
 part 'projection_text_input_surface.dart';
+part 'projection_duration_input_surface.dart';
 part 'projection_secret_input_surface.dart';
+part 'projection_slider_surface.dart';
+part 'projection_key_capture_surface.dart';
+part 'projection_cron_input_surface.dart';
+part 'projection_time_input_surface.dart';
 
 part 'key_capture.dart';
 
@@ -935,6 +964,16 @@ final class TerminalSession {
     _liveFeedbackText = painted;
   }
 
+  /// Applies the rich transcript status tag to every row of feedback text.
+  ///
+  /// Projection feedback can commit one semantic occurrence containing several
+  /// task rows. The tag is transcript vocabulary rather than part of the
+  /// semantic projection, so every physical row receives it just as the legacy
+  /// row-by-row writer did.
+  String _tagFeedbackTranscript(String text) => !_feedbackRich
+      ? text
+      : text.split('\n').map((row) => '[status] $row').join('\n');
+
   /// Writes one committed transcript line above any painted live block.
   ///
   /// When [region] owns the live block the write ends it: the block is erased
@@ -952,7 +991,7 @@ final class TerminalSession {
         final repaintRegion = _liveFeedbackRegion;
         _eraseLiveFeedbackRows();
         _dropLiveFeedback();
-        _transcriptWriteln('${_feedbackRich ? '[status] ' : ''}$line');
+        _transcriptWriteln(_tagFeedbackTranscript(line));
         if (repaint.isNotEmpty) {
           _paintLiveFeedback(repaintRegion!, repaint);
         }
@@ -960,7 +999,7 @@ final class TerminalSession {
         if (_promptRepaint != null && _feedbackRich) {
           _output.write('\r\x1b[2K');
         }
-        _transcriptWriteln('${_feedbackRich ? '[status] ' : ''}$line');
+        _transcriptWriteln(_tagFeedbackTranscript(line));
       }
     });
   }
@@ -994,7 +1033,7 @@ final class TerminalSession {
           if (_promptRepaint != null && _feedbackRich) {
             _output.write('\r\x1b[2K');
           }
-          _transcriptWriteln('${_feedbackRich ? '[status] ' : ''}$line');
+          _transcriptWriteln(_tagFeedbackTranscript(line));
         });
       }
       _paintCompactFeedback();
@@ -1094,9 +1133,7 @@ final class TerminalSession {
             _output.write('\r\x1b[2K');
           }
           for (final notice in notices) {
-            _transcriptWriteln(
-              '${_feedbackRich ? '[status] ' : ''}${notice.line}',
-            );
+            _transcriptWriteln(_tagFeedbackTranscript(notice.line));
           }
         });
       }
@@ -1106,9 +1143,7 @@ final class TerminalSession {
     if (restore.isEmpty) return;
     _writeShared(() {
       for (final deferred in restore) {
-        _transcriptWriteln(
-          '${_feedbackRich ? '[status] ' : ''}${deferred.line}',
-        );
+        _transcriptWriteln(_tagFeedbackTranscript(deferred.line));
       }
     });
   }

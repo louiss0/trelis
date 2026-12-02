@@ -1,34 +1,5 @@
 part of 'text_input.dart';
 
-enum KeyModifier { control, alt, shift, meta }
-
-enum KeyGestureProvenance { observed, declared, ambiguous }
-
-/// A logical key and modifiers, not a physical keyboard position.
-final class KeyGesture {
-  KeyGesture._(this.key, Set<KeyModifier> modifiers, this.provenance)
-    : modifiers = Set.unmodifiable(modifiers);
-
-  /// The key spelling supplied by the source, without case normalization.
-  ///
-  /// Declarations retain their spelling, legacy letter input retains the
-  /// received character, and Windows observations use uppercase virtual-key
-  /// letters regardless of Shift.
-  final String key;
-  final Set<KeyModifier> modifiers;
-  final KeyGestureProvenance provenance;
-
-  /// Limitations and reserved-key warnings that apply to this gesture.
-  List<String> get warnings => [
-    if (provenance == KeyGestureProvenance.declared) 'Declaration is unverified and does not establish delivery or conflict freedom.',
-    if (provenance == KeyGestureProvenance.ambiguous)
-      'Legacy input does not identify all modifiers.',
-    if (key == 'Escape' ||
-        (key.toUpperCase() == 'C' && modifiers.contains(KeyModifier.control)))
-      'This gesture is reserved for cancellation or interruption.',
-  ];
-}
-
 final class Keypress {
   Keypress(
     this.label, {
@@ -1487,29 +1458,8 @@ final class Keybind<T> {
   }
 }
 
-/// Parses a `Ctrl+Shift+A`-style declaration into a declared-provenance
-/// gesture, or returns null when the spelling is not a valid declaration.
-KeyGesture? _parseDeclaredGesture(String declaration) {
-  final parts = declaration.split('+');
-  final modifiers = <KeyModifier>{};
-  for (final part in parts.take(parts.length - 1)) {
-    final modifier = switch (part) {
-      'Ctrl' => KeyModifier.control,
-      'Alt' => KeyModifier.alt,
-      'Shift' => KeyModifier.shift,
-      'Meta' => KeyModifier.meta,
-      _ => null,
-    };
-    if (modifier == null || !modifiers.add(modifier)) return null;
-  }
-  final key = parts.last;
-  if (!RegExp(
-    r'^(?:[A-Za-z0-9]|F(?:[1-9]|1[0-2])|Enter|Tab|Escape|Space|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$',
-  ).hasMatch(key)) {
-    return null;
-  }
-  return KeyGesture._(key, modifiers, KeyGestureProvenance.declared);
-}
+KeyGesture? _parseDeclaredGesture(String declaration) =>
+    parseDeclaredKeyGesture(declaration);
 
 Future<PromptResult<KeyGesture>> _declaredGesture(
   String declaration, {
@@ -1970,7 +1920,7 @@ KeyGesture? _nativeGesture(String input) {
     _ => '',
   };
   if (key.isEmpty || (code >= 0xd800 && code <= 0xdfff)) return null;
-  return KeyGesture._(key, {
+  return assembleKeyGesture(key, {
     if ((state & 0x0c) != 0) KeyModifier.control,
     if ((state & 0x03) != 0) KeyModifier.alt,
     if ((state & 0x10) != 0) KeyModifier.shift,
@@ -1995,7 +1945,7 @@ KeyGesture? _legacyGesture(String input) {
   };
   return key.isEmpty
       ? null
-      : KeyGesture._(key, {}, KeyGestureProvenance.ambiguous);
+      : assembleKeyGesture(key, {}, KeyGestureProvenance.ambiguous);
 }
 
 void _validateKeyLabel(String label) {

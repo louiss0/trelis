@@ -13,14 +13,9 @@ import 'dart:async';
 import 'color_resolution.dart'
     show ColorPreferences, ComponentColors, ThemePaletteDefaults;
 import 'feedback.dart'
-    show
-        FeedbackClock,
-        FeedbackOutcome,
-        MultiSpinner,
-        Progress,
-        Spinner,
-        TaskActivity,
-        TextKind;
+    show FeedbackClock, FeedbackOutcome, TaskActivity, TextKind;
+import 'projection_feedback.dart'
+    show ProjectionMultiSpinner, ProjectionProgress, ProjectionSpinner;
 import 'hint_observations.dart' show NativeHintObservations;
 import 'interaction_resolution.dart' show InteractionPreferences;
 import 'prompt_structure.dart' show PromptStructure;
@@ -130,11 +125,11 @@ sealed class ThemeLiveFeedbackControl {
 /// Updates a running progress indicator without exposing its lifecycle.
 final class ThemeProgressControl extends ThemeLiveFeedbackControl {
   // ignore: use_super_parameters
-  ThemeProgressControl._(ThemeFeedbackControl<Progress> control)
+  ThemeProgressControl._(ThemeFeedbackControl<ProjectionProgress> control)
     : _progress = control.component,
       super._(control);
 
-  final Progress _progress;
+  final ProjectionProgress _progress;
 
   /// Reports the completed work count.
   void update(int completed) => _progress.update(completed);
@@ -185,11 +180,11 @@ final class ThemeProgressControl extends ThemeLiveFeedbackControl {
 /// Updates a running spinner without exposing its lifecycle.
 final class ThemeSpinnerControl extends ThemeLiveFeedbackControl {
   // ignore: use_super_parameters
-  ThemeSpinnerControl._(ThemeFeedbackControl<Spinner> control)
+  ThemeSpinnerControl._(ThemeFeedbackControl<ProjectionSpinner> control)
     : _spinner = control.component,
       super._(control);
 
-  final Spinner _spinner;
+  final ProjectionSpinner _spinner;
 
   /// Reports a meaningful change in activity.
   void update(String state) => _spinner.update(state);
@@ -235,11 +230,12 @@ final class ThemeSpinnerControl extends ThemeLiveFeedbackControl {
 /// Updates a running group of named tasks.
 final class ThemeMultiSpinnerControl extends ThemeLiveFeedbackControl {
   // ignore: use_super_parameters
-  ThemeMultiSpinnerControl._(ThemeFeedbackControl<MultiSpinner> control)
-    : _group = control.component,
+  ThemeMultiSpinnerControl._(
+    ThemeFeedbackControl<ProjectionMultiSpinner> control,
+  ) : _group = control.component,
       super._(control);
 
-  final MultiSpinner _group;
+  final ProjectionMultiSpinner _group;
 
   /// Reports a change for one task.
   void update(String task, TaskActivity activity, {String? phase}) =>

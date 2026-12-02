@@ -76,6 +76,11 @@ enum PromptGestureProvenance {
   /// Legacy byte-stream input cannot identify all modifiers: control bytes
   /// conflate shift states and terminals differ in what they encode.
   ambiguous,
+
+  /// The gesture was spelled out as a declaration rather than captured from
+  /// input. Transport decoding never produces this provenance; only capture
+  /// behavior assembling a declaration carries it in a projection.
+  declared,
 }
 
 /// One decoded logical gesture: a key plus the modifiers held with it.
@@ -123,6 +128,26 @@ final class PromptInputFailureEvent extends PromptInputEvent {
 
   final Object error;
   final StackTrace stackTrace;
+}
+
+/// A decoded event carrying renderer-owned transport-arbitration evidence.
+///
+/// Input may already have been emitted by the transport before a component
+/// enters a temporary input-owning layer such as a cron preview. Because
+/// asynchronous queues can deliver that older input only after ownership
+/// begins, delivery time alone cannot decide ownership. The surface therefore
+/// stamps the decoded event with whether the underlying transport emission
+/// occurred while the ownership layer was active. Behavior unwraps the event
+/// for ordinary editing; ownership-aware loops may inspect the stamp before
+/// unwrapping.
+final class PromptInputOwnershipEvent extends PromptInputEvent {
+  const PromptInputOwnershipEvent(
+    this.event, {
+    required this.emittedDuringInputOwnership,
+  });
+
+  final PromptInputEvent event;
+  final bool emittedDuringInputOwnership;
 }
 
 /// A display-safe presentation projection submitted by component behavior.
@@ -202,6 +227,621 @@ final class TextInputProjection extends PresentationProjection {
   final bool entryEnd;
 }
 
+/// The logical focus of a rich slider workflow.
+enum SliderControlFocus { slider, edit, submit }
+
+/// The logical focus of a rich range-slider workflow.
+enum RangeSliderControlFocus { lower, upper, editLower, editUpper, submit }
+
+/// Which endpoint or confirmation stage a slider-family editor is entering.
+enum SliderEditorEndpoint { value, lower, upper, review }
+
+/// The current editable state owned by slider-family behavior.
+///
+/// This is task state only: it contains no glyph, width, colour, geometry or
+/// terminal-measurement facts.
+final class SliderEditorProjection {
+  const SliderEditorProjection({
+    required this.endpoint,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.help,
+    this.helpActive = false,
+  });
+
+  final SliderEditorEndpoint endpoint;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+  final List<DisplayText>? help;
+  final bool helpActive;
+}
+
+/// The current logical state of one exact decimal slider.
+final class SliderProjection extends PresentationProjection {
+  const SliderProjection({
+    required this.label,
+    required this.minimum,
+    required this.maximum,
+    required this.step,
+    required this.value,
+    required this.focus,
+    this.precision,
+    this.units,
+    this.editor,
+    this.validation,
+    this.message,
+    this.messageIsWarning = false,
+    this.help,
+    this.helpActive = false,
+  });
+
+  final DisplayText label;
+  final String minimum;
+  final String maximum;
+  final String step;
+  final String value;
+  final SliderControlFocus focus;
+  final int? precision;
+  final String? units;
+  final SliderEditorProjection? editor;
+  final DisplayText? validation;
+  final DisplayText? message;
+  final bool messageIsWarning;
+  final List<DisplayText>? help;
+  final bool helpActive;
+}
+
+/// The current logical state of one exact decimal range slider.
+final class RangeSliderProjection extends PresentationProjection {
+  const RangeSliderProjection({
+    required this.label,
+    required this.minimum,
+    required this.maximum,
+    required this.step,
+    required this.minimumGap,
+    required this.lower,
+    required this.upper,
+    required this.focus,
+    this.precision,
+    this.units,
+    this.editor,
+    this.validation,
+    this.message,
+    this.messageIsWarning = false,
+    this.help,
+    this.helpActive = false,
+  });
+
+  final DisplayText label;
+  final String minimum;
+  final String maximum;
+  final String step;
+  final String minimumGap;
+  final String lower;
+  final String upper;
+  final RangeSliderControlFocus focus;
+  final int? precision;
+  final String? units;
+  final SliderEditorProjection? editor;
+  final DisplayText? validation;
+  final DisplayText? message;
+  final bool messageIsWarning;
+  final List<DisplayText>? help;
+  final bool helpActive;
+}
+
+/// The linear workflow stage a multiline editing session is presenting.
+///
+/// Rich interaction edits one multi-line draft directly and stays in
+/// [MultilineEditStage.line]. Linear interaction enters lines one at a time
+/// and may prompt for a line number, a removal confirmation or replacement
+/// line content as part of its command workflow.
+enum MultilineEditStage { line, lineNumber, removeConfirmation, lineEdit }
+
+/// One ordered presentation occurrence a multiline projection carries.
+///
+/// These are semantic workflow facts — a command prompt, a refusal, a
+/// validation notice or a listed line — never rendering instructions. How
+/// they are written (or whether they are written at all) belongs to the
+/// interpreting session adapter and differs between rich and linear
+/// interaction.
+sealed class MultilinePresentationEvent {
+  const MultilinePresentationEvent();
+}
+
+/// One line of the accumulated answer reported by the `/list` command.
+final class MultilineListEntryEvent extends MultilinePresentationEvent {
+  const MultilineListEntryEvent(this.index, this.text, {this.closes = false});
+
+  /// The one-based line number within the accumulated answer.
+  final int index;
+  final String text;
+
+  /// Whether this is the final listed line.
+  final bool closes;
+}
+
+/// The command workflow asks which line to edit, insert before or remove.
+final class MultilineLineNumberPromptEvent extends MultilinePresentationEvent {
+  const MultilineLineNumberPromptEvent();
+}
+
+/// The entered line number was not a valid target for the command.
+final class MultilineInvalidLineNumberEvent extends MultilinePresentationEvent {
+  const MultilineInvalidLineNumberEvent();
+}
+
+/// The command workflow asks for removal confirmation of [line].
+final class MultilineRemoveConfirmationEvent
+    extends MultilinePresentationEvent {
+  const MultilineRemoveConfirmationEvent(this.line);
+
+  /// The one-based line number whose removal is being confirmed.
+  final int line;
+}
+
+/// The command workflow asks for replacement line content.
+final class MultilineEditLinePromptEvent extends MultilinePresentationEvent {
+  const MultilineEditLinePromptEvent();
+}
+
+/// A command was entered where line content was expected.
+final class MultilineQuoteCommandsEvent extends MultilinePresentationEvent {
+  const MultilineQuoteCommandsEvent();
+}
+
+/// Validation refused the finished answer; the draft survives.
+final class MultilineValidationEvent extends MultilinePresentationEvent {
+  const MultilineValidationEvent(this.message);
+
+  final String message;
+}
+
+/// A submitted line exceeded the length budget; the draft survives.
+final class MultilineValueRejectionEvent extends MultilinePresentationEvent {
+  const MultilineValueRejectionEvent(this.message);
+
+  final String message;
+}
+
+/// Insertion would have exceeded the length budget.
+final class MultilineInsertionRejectionEvent
+    extends MultilinePresentationEvent {
+  const MultilineInsertionRejectionEvent(this.message);
+
+  final String message;
+}
+
+/// Pasted data was rejected before editing.
+final class MultilinePasteRejectionEvent extends MultilinePresentationEvent {
+  const MultilinePasteRejectionEvent(this.message);
+
+  final String message;
+}
+
+/// Linear `/help` output presented as one committed stage event rather than
+/// modal help.
+final class MultilineLinearHelpEvent extends MultilinePresentationEvent {
+  const MultilineLinearHelpEvent(this.text);
+
+  final String text;
+}
+
+/// Submission-attempt evidence carried with the current multiline projection.
+final class MultilineSubmission {
+  const MultilineSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a multiline input.
+///
+/// In rich interaction [draft] is the whole multi-line answer. In linear
+/// interaction it is the current line or command-stage entry, while the
+/// accumulated lines remain component workflow state. The projection carries
+/// no geometry, ownership or terminal facts.
+final class MultilineProjection extends PresentationProjection {
+  const MultilineProjection({
+    required this.label,
+    required this.draft,
+    required this.caret,
+    required this.length,
+    this.stage = MultilineEditStage.line,
+    this.events = const [],
+    this.validation,
+    this.help,
+    this.helpActive = false,
+    this.action = 0,
+    this.announceAction = false,
+    this.presentsView = true,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The current draft text. Newlines are draft data in rich interaction,
+  /// so this is the raw draft rather than a display-safe single line: the
+  /// interpreting renderer performs line splitting and display escaping.
+  final String draft;
+
+  /// Caret position within the draft, in grapheme clusters.
+  final int caret;
+
+  /// Draft length in grapheme clusters.
+  final int length;
+
+  /// The linear workflow stage this view belongs to.
+  final MultilineEditStage stage;
+
+  /// Ordered presentation occurrences to commit before this view.
+  final List<MultilinePresentationEvent> events;
+
+  /// Caller validation or constraint text currently presented, if any.
+  final DisplayText? validation;
+
+  /// Help content currently presented, if any.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The rich tab-selected action: 0 edit, 1 finish, 2 insert tab.
+  final int action;
+
+  /// Whether this emission announces the current action selection.
+  final bool announceAction;
+
+  /// Whether this emission re-presents the editable view. Validation-only
+  /// emissions commit their events without repainting the draft.
+  final bool presentsView;
+  final bool containsPaste;
+  final MultilineSubmission? submission;
+}
+
+/// One logical gesture in a key-capture review state, with the provenance
+/// the capture or declaration established.
+final class KeyCaptureGestureFact {
+  const KeyCaptureGestureFact(
+    this.key, {
+    this.modifiers = const {},
+    required this.provenance,
+  });
+
+  final String key;
+  final Set<PromptKeyModifier> modifiers;
+  final PromptGestureProvenance provenance;
+}
+
+/// What one key-capture interaction step just did, carried on the projection
+/// submitted immediately after it happened.
+///
+/// Capture workflows are eventful: arming a capture, cancelling it, capturing
+/// or rejecting a gesture, editing the review and refusing a submission each
+/// produce distinct presentation output. The occurrence records the semantic
+/// step so session rendering can present it without guessing from state
+/// diffs; the workflow state itself is carried alongside it.
+sealed class KeyCaptureOccurrence {
+  const KeyCaptureOccurrence();
+}
+
+/// Capture was armed for exactly one candidate gesture.
+final class KeyCaptureArmedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureArmedOccurrence();
+}
+
+/// An armed capture was cancelled and the review kept its state.
+final class KeyCaptureCancelledOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureCancelledOccurrence();
+}
+
+/// A candidate gesture was captured into the review. [ambiguous] records
+/// whether the capture stream could not identify all modifiers.
+final class KeyCaptureCapturedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureCapturedOccurrence({this.ambiguous = false});
+
+  final bool ambiguous;
+}
+
+/// A candidate input could not be represented as a logical gesture.
+final class KeyCaptureUnavailableOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureUnavailableOccurrence();
+}
+
+/// The reviewed gestures were edited without a new capture (remove/clear).
+final class KeyCaptureReviewEditedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureReviewEditedOccurrence();
+}
+
+/// Declaration entry opened; the declaration editing round follows.
+final class KeyCaptureDeclarationPromptOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationPromptOccurrence();
+}
+
+/// Declaration entry finished. [error] is the rejection reason when the
+/// declaration could not be accepted; null means the declaration entered
+/// the review.
+final class KeyCaptureDeclarationResolvedOccurrence
+    extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationResolvedOccurrence(this.error);
+
+  final String? error;
+}
+
+/// Declaration entry backed out without changing the review.
+final class KeyCaptureDeclarationCancelledOccurrence
+    extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationCancelledOccurrence();
+}
+
+/// Submission was refused because the review is empty.
+final class KeyCaptureSubmitEmptyOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureSubmitEmptyOccurrence();
+}
+
+/// Submission was refused because observation is required and at least one
+/// reviewed gesture is not observed.
+final class KeyCaptureSubmitObservationOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureSubmitObservationOccurrence();
+}
+
+/// Linear input submitted text that is not an action command.
+final class KeyCaptureNotACommandOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureNotACommandOccurrence();
+}
+
+/// The current editable state of one linear command or declaration entry
+/// inside a capture workflow. Null when no editing round is active.
+final class KeyCaptureEditorState {
+  const KeyCaptureEditorState({
+    required this.beforeCaret,
+    required this.afterCaret,
+    required this.caret,
+    required this.length,
+    this.containsPaste = false,
+  });
+
+  final DisplayText beforeCaret;
+  final DisplayText afterCaret;
+  final int caret;
+  final int length;
+  final bool containsPaste;
+}
+
+/// The current state of a keypress capture workflow.
+final class KeyCaptureProjection extends PresentationProjection {
+  const KeyCaptureProjection({
+    required this.label,
+    required this.gestures,
+    this.armed = false,
+    this.editor,
+    this.help,
+    this.helpActive = false,
+    this.occurrence,
+  });
+
+  final DisplayText label;
+
+  /// The reviewed gestures in order. Keypress keeps at most one.
+  final List<KeyCaptureGestureFact> gestures;
+
+  /// Whether exactly one raw capture is armed.
+  final bool armed;
+
+  /// The active linear editing round's state, when one is open.
+  final KeyCaptureEditorState? editor;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// What the step that produced this projection did, when presentation
+  /// output depends on the step rather than only the state.
+  final KeyCaptureOccurrence? occurrence;
+}
+
+/// One edge-triggered keybind notice: a refusal or rejection written below
+/// the editable region before the region repaints.
+final class KeybindNotice {
+  const KeybindNotice(this.message);
+
+  final String message;
+}
+
+/// The current state of a keybind symbol-cell workflow.
+final class KeybindProjection extends PresentationProjection {
+  const KeybindProjection({
+    required this.label,
+    required this.cells,
+    required this.focus,
+    required this.modifierCells,
+    this.help,
+    this.helpActive = false,
+    this.notice,
+  });
+
+  final DisplayText label;
+
+  /// The ordered cell selections; null marks an unset cell.
+  final List<String?> cells;
+
+  /// The focused cell index.
+  final int focus;
+
+  /// The size of the leading modifier-cell region.
+  final int modifierCells;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The notice this step produced, when presentation output depends on the
+  /// step rather than only the state.
+  final KeybindNotice? notice;
+}
+
+/// Editor-round `/help` output: exact command-aware component help printed
+/// inline while the round keeps editing.
+final class KeyCaptureEditorHelpOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureEditorHelpOccurrence(this.text);
+
+  final String text;
+}
+
+/// One editing-round notice such as a paste rejection.
+final class KeyCaptureEditorNoticeOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureEditorNoticeOccurrence(this.message);
+
+  final String message;
+}
+
+/// Modal help in the rich action stage was dismissed.
+final class KeyCaptureHelpDismissedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureHelpDismissedOccurrence();
+}
+
+/// The workflow stage one cron projection belongs to.
+enum CronProjectionStage { entry, review }
+
+/// The semantic kind of one cron notice occurrence.
+enum CronNoticeKind {
+  /// Guidance or stage information: review openings, preview reports and
+  /// action announcements.
+  hint,
+
+  /// A validation failure or an input rejection.
+  warning,
+}
+
+/// The presentation facts of one cron field cell the renderer needs.
+///
+/// Behavior owns the schema semantics; this immutable shape carries only
+/// what presentation must announce. Measurement, glyphs, width and caret
+/// placement never appear here: they belong to theme-owned rendering.
+final class CronCellPresentation {
+  const CronCellPresentation({
+    required this.name,
+    required this.position,
+    required this.total,
+    required this.rangeCue,
+    required this.optional,
+  });
+
+  final String name;
+  final int position;
+  final int total;
+  final String rangeCue;
+  final bool optional;
+}
+
+/// Submission-attempt evidence carried with the current cron projection.
+final class CronSubmission {
+  const CronSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a cron input.
+///
+/// Exactly one shape covers the whole workflow because the stages share the
+/// session frame: the rich field-cell entry carries [cells], [carets],
+/// [focus] and [cellSchema]; line editing (linear entry, review entry in
+/// either interaction, and the non-preview shared text contract) carries
+/// [lineText], [lineCaret] and [lineLength]. One-shot occurrences — opening
+/// guidance, notices, transcript help and preview reports — ride the
+/// projection they precede so presentation order is preserved exactly.
+final class CronProjection extends PresentationProjection {
+  const CronProjection({
+    required this.label,
+    required this.stage,
+    this.reviewDraft,
+    this.cells,
+    this.carets,
+    this.focus = 0,
+    this.cellSchema,
+    this.lineText,
+    this.lineCaret = 0,
+    this.lineLength = 0,
+    this.lineContainsPaste = false,
+    this.notice,
+    this.noticeKind,
+    this.helpTranscript,
+    this.help,
+    this.helpActive = false,
+    this.validation,
+    this.submission,
+    this.openingNotices,
+    this.reportInstants,
+    this.textContract = false,
+    this.previewRunning,
+  });
+
+  final DisplayText label;
+  final CronProjectionStage stage;
+
+  /// The retained expression while the review stage is open.
+  final String? reviewDraft;
+
+  /// Rich field-cell entry state: cell drafts, per-cell caret grapheme
+  /// offsets and the focused cell index.
+  final List<String>? cells;
+  final List<int>? carets;
+  final int focus;
+  final List<CronCellPresentation>? cellSchema;
+
+  /// Line-editing state. A null [lineText] means this projection carries no
+  /// editable echo, so stage hints and reports never echo a stale draft.
+  final String? lineText;
+  final int lineCaret;
+  final int lineLength;
+  final bool lineContainsPaste;
+
+  /// A one-shot notice occurrence preceding this projection's editable
+  /// rendering, with its semantic kind.
+  final String? notice;
+  final CronNoticeKind? noticeKind;
+
+  /// A one-shot transcript help occurrence (the linear `/help` command).
+  final String? helpTranscript;
+
+  /// Modal help content and whether modal help currently owns painting.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The current validation message of the shared-text-contract entry.
+  final DisplayText? validation;
+
+  /// Submission-attempt evidence for transcript recording.
+  final CronSubmission? submission;
+
+  /// Opening guidance notices emitted when a workflow opens.
+  final List<String>? openingNotices;
+
+  /// Matching-preview instant rows reported as data.
+  final List<String>? reportInstants;
+
+  /// Whether this projection belongs to the non-preview shared single-line
+  /// text contract rather than the cron workflow.
+  final bool textContract;
+
+  /// Whether a matching preview is currently consuming input. Null carries
+  /// no change; behavior sets it only when preview input ownership starts
+  /// or ends. Input during a preview follows the preview contract rather
+  /// than editing semantics, so presentation must not end editable lines
+  /// for it.
+  final bool? previewRunning;
+}
+
 /// Which boolean family component a projection describes.
 enum BooleanProjectionKind { confirm, checkbox, toggle }
 
@@ -279,6 +919,458 @@ final class BooleanProjection extends PresentationProjection {
   final List<DisplayText>? transcriptHelp;
 
   final BooleanSubmission? submission;
+}
+
+/// Which choice family component a projection describes.
+enum ChoiceProjectionKind { select, radio, multiSelect }
+
+/// Which editing stage choice behavior currently occupies.
+enum ChoiceProjectionStage { choices, filter }
+
+/// One immutable choice declaration visible to choice behavior.
+///
+/// The reference of a choice is its one-based position in the source list;
+/// identity stability is behavioral semantics, while glyphs, measurement and
+/// placement remain renderer concerns.
+final class ChoiceProjectionOption<T> {
+  const ChoiceProjectionOption({
+    required this.value,
+    required this.label,
+    this.disabledReason,
+  });
+
+  final T value;
+  final DisplayText label;
+  final DisplayText? disabledReason;
+}
+
+/// Submission-attempt evidence carried with a choice projection.
+final class ChoiceSubmission<T> {
+  const ChoiceSubmission({
+    required this.entry,
+    required this.references,
+    required this.values,
+    required this.isLiteral,
+    required this.containsPaste,
+    required this.accepted,
+  });
+
+  /// The submitted entry text for command-style interaction, or empty for a
+  /// direct rich acceptance/submission gesture.
+  final String entry;
+
+  /// One-based source-stable references in source order.
+  final List<int> references;
+  final List<T> values;
+  final bool isLiteral;
+  final bool containsPaste;
+  final bool accepted;
+}
+
+/// A selection-state change owned by multi-choice behavior.
+final class ChoiceProjectionStateChange {
+  const ChoiceProjectionStateChange({
+    required this.reference,
+    required this.label,
+    required this.checked,
+  });
+
+  final int reference;
+  final DisplayText label;
+  final bool checked;
+}
+
+/// The current behavior state of a Select, Radio or MultiSelect prompt.
+///
+/// This projection deliberately carries semantic choice facts — source-stable
+/// references, focus, filtering, paging, selection, editing state, validation,
+/// help and submission evidence — and no geometry, glyph, colour or terminal
+/// placement facts. Rendering machinery derives every interaction form from
+/// those facts.
+final class ChoiceProjection<T> extends PresentationProjection {
+  const ChoiceProjection({
+    required this.label,
+    required this.kind,
+    required this.options,
+    required this.visibleReferences,
+    required this.focusReference,
+    required this.defaultReferences,
+    required this.selectedReferences,
+    required this.page,
+    required this.pageSize,
+    required this.filter,
+    required this.stage,
+    this.entry,
+    this.entryVisible = true,
+    this.caret = 0,
+    this.entryLength = 0,
+    this.containsPaste = false,
+    this.redrawFrame = false,
+    this.validation,
+    this.validationIsNotice = false,
+    this.validationIsPlain = false,
+    this.stateChange,
+    this.reviewRequested = false,
+    this.filterPrompt = false,
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final ChoiceProjectionKind kind;
+  final List<ChoiceProjectionOption<T>> options;
+
+  /// Source-stable one-based references passing the current filter.
+  final List<int> visibleReferences;
+
+  /// The focused source-stable reference, or zero when no choice has focus.
+  final int focusReference;
+  final Set<int> defaultReferences;
+  final Set<int> selectedReferences;
+  final int page;
+  final int pageSize;
+  final String filter;
+  final ChoiceProjectionStage stage;
+
+  /// The editable command/filter entry in interaction forms that have one.
+  final TextInputEditableRegion? entry;
+
+  /// Whether this emission should paint the entry view. Terminal submissions
+  /// still carry their final editable state as evidence without repainting it.
+  final bool entryVisible;
+  final int caret;
+  final int entryLength;
+  final bool containsPaste;
+
+  /// Whether the visible choice frame changed and should be painted again.
+  final bool redrawFrame;
+
+  /// A validation, refusal or transient editing notice for this emission.
+  final DisplayText? validation;
+  final bool validationIsNotice;
+
+  /// Whether linear rendering uses the legacy plain invalid-reference line.
+  final bool validationIsPlain;
+
+  final ChoiceProjectionStateChange? stateChange;
+  final bool reviewRequested;
+  final bool filterPrompt;
+
+  /// Modal help lines while [helpActive]; rendering owns their presentation.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// One-shot transcript help lines for the exact `/help` linear command.
+  final List<DisplayText>? transcriptHelp;
+
+  final ChoiceSubmission<T>? submission;
+}
+
+/// Submission-attempt evidence carried with a duration-input projection.
+final class DurationInputSubmission {
+  const DurationInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a duration input.
+///
+/// The interpretation of the current draft is a behavioral fact: the same
+/// interpretation is available to rich, linear and screen-reader
+/// presentations. How it is presented — live rows withdrawn and redrawn in
+/// rich interaction, committed transcript lines in linear interaction — is
+/// rendering machinery's concern.
+final class DurationInputProjection extends PresentationProjection {
+  const DurationInputProjection({
+    required this.label,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    required this.interpretation,
+    required this.interpretationUnavailable,
+    required this.interpretationInTranscript,
+    this.validation,
+    this.notice,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// The textual interpretation of the current draft.
+  final String interpretation;
+
+  /// Whether the draft currently has no valid interpretation.
+  final bool interpretationUnavailable;
+
+  /// Whether this cycle commits the interpretation to a linear transcript.
+  ///
+  /// Editing cycles commit the interpretation before the editable report;
+  /// paste-rejection, help and dismissal-continuation cycles do not. Rich
+  /// interaction ignores this fact: the interpretation is live state of the
+  /// rewritten region instead.
+  final bool interpretationInTranscript;
+
+  /// A submission validation failure, rendered as validation evidence.
+  final DisplayText? validation;
+
+  /// An editing-time refusal such as a paste or insertion rejection,
+  /// rendered as a compact warning event rather than validation.
+  final DisplayText? notice;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final DurationInputSubmission? submission;
+}
+
+/// What one time-input projection cycle stages.
+///
+/// The cycle is a behavioral fact about what happened since the previous
+/// projection: how the editable line, stage presentation and notices are
+/// ordered into output is rendering machinery's concern, but which cycle
+/// occurred is component semantics.
+enum TimeInputCycle {
+  /// A keystroke edited or repainted the active field without staging.
+  fieldEdit,
+
+  /// The editable line ended, then the stage re-presented: focus movement,
+  /// adjustment, submission failure or a completed entry advance.
+  stageTransition,
+
+  /// An editing-time notice wrote inside the active edit without ending the
+  /// editable line, such as a paste-scope rejection.
+  inEditNotice,
+
+  /// The editor refused input with its own notice: the editable line ends,
+  /// the refusal writes as a compact warning, and editing continues.
+  editRefusal,
+
+  /// The stage re-presented without ending the editable line first: the
+  /// formatted-time edit was abandoned with Escape.
+  stageContinuation,
+}
+
+/// Submission-attempt evidence carried with a time-input projection.
+final class TimeInputSubmission {
+  const TimeInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a time input.
+final class TimeInputProjection extends PresentationProjection {
+  const TimeInputProjection({
+    required this.label,
+    required this.formatDescription,
+    required this.cycle,
+    required this.draftText,
+    required this.focusLabel,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.preStageNotice,
+    this.postStageNotice,
+    this.validation,
+    this.review,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The accepted-format description used in stage presentations.
+  final String formatDescription;
+  final TimeInputCycle cycle;
+
+  /// The whole current time draft as the workflow composes it.
+  final String draftText;
+
+  /// The focused control label for stage presentations.
+  final String focusLabel;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// A stage message written before the stage re-presentation, such as an
+  /// adjustment or submission rejection.
+  final DisplayText? preStageNotice;
+
+  /// A stage message written after the stage re-presentation, such as the
+  /// formatted-time editing cue.
+  final DisplayText? postStageNotice;
+
+  /// A linear submission validation failure with the retained draft.
+  final DisplayText? validation;
+
+  /// A linear accepted-review message written before acceptance completes.
+  final DisplayText? review;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final TimeInputSubmission? submission;
+}
+
+/// What one date-input projection cycle stages.
+///
+/// The cycle is a behavioral fact about what happened since the previous
+/// projection. Rendering owns how the editable line, stage presentation and
+/// notices are ordered into bytes or transcript rows.
+enum DateInputCycle {
+  /// A keystroke edited or repainted the active field without staging.
+  fieldEdit,
+
+  /// The editable line ended, then the stage re-presented: focus movement,
+  /// adjustment, submission failure or a completed entry advance.
+  stageTransition,
+
+  /// The stage re-presented without an additional editable-line ending, as
+  /// after Enter already ended the line or after a formatted draft reload.
+  stageContinuation,
+
+  /// An editing-time message wrote inside the active edit without ending the
+  /// editable line, such as a paste-scope or slash refusal.
+  inEditNotice,
+
+  /// The editor refused input with its own warning and editing continued.
+  editRefusal,
+
+  /// A syntactically valid date entered the explicit review workflow.
+  review,
+}
+
+/// The workflow stage a date-input projection presents.
+enum DateInputStage { entry, review }
+
+/// The explicit calendar system interpreted by date behavior.
+enum DateInputCalendarSystem { gregorian, buddhist }
+
+/// The explicit digit repertoire interpreted by date behavior.
+enum DateInputDigitRepertoire { ascii, thai, arabicIndic }
+
+/// The explicit field order interpreted by date behavior.
+enum DateInputFieldOrderProjection { dayMonthYear, monthDayYear, yearMonthDay }
+
+/// The review action currently focused in rich review interaction.
+enum DateInputReviewAction { edit, submit }
+
+/// Typed calendar state carried by a date-input projection.
+///
+/// The valid-date fields are present once a draft has parsed successfully;
+/// before that the projection still carries the active calendar, order and
+/// digit repertoire but no false date value.
+final class DateInputCalendarState {
+  const DateInputCalendarState({
+    required this.calendar,
+    required this.digits,
+    required this.order,
+    this.inputYear,
+    this.month,
+    this.day,
+    this.prolepticYear,
+    this.isoDate,
+  });
+
+  final DateInputCalendarSystem calendar;
+  final DateInputDigitRepertoire digits;
+  final DateInputFieldOrderProjection order;
+  final int? inputYear;
+  final int? month;
+  final int? day;
+  final int? prolepticYear;
+  final String? isoDate;
+}
+
+/// Submission-attempt evidence carried with a date-input projection.
+final class DateInputSubmission {
+  const DateInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a date input.
+final class DateInputProjection extends PresentationProjection {
+  const DateInputProjection({
+    required this.label,
+    required this.formatDescription,
+    required this.cycle,
+    required this.stage,
+    required this.calendarState,
+    required this.draftText,
+    required this.focusLabel,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.reviewAction,
+    this.preStageNotice,
+    this.postStageNotice,
+    this.validation,
+    this.review,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final String formatDescription;
+  final DateInputCycle cycle;
+  final DateInputStage stage;
+  final DateInputCalendarState calendarState;
+
+  /// The whole current date draft as the workflow composes it.
+  final String draftText;
+
+  /// The focused field or control label for stage presentations.
+  final String focusLabel;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// The focused review action when [stage] is review in rich interaction.
+  final DateInputReviewAction? reviewAction;
+
+  /// A stage message written before the stage re-presentation.
+  final DisplayText? preStageNotice;
+
+  /// A stage message written after the stage re-presentation.
+  final DisplayText? postStageNotice;
+
+  /// A submission validation failure or editing refusal.
+  final DisplayText? validation;
+
+  /// A valid-date review message written before review acceptance completes.
+  final DisplayText? review;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final DateInputSubmission? submission;
 }
 
 /// The workflow phase of secret entry.

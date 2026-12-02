@@ -1,14 +1,5 @@
 part of 'text_input.dart';
 
-/// Field order for an explicit proleptic Gregorian, full-year override.
-enum DateFieldOrder { dayMonthYear, monthDayYear, yearMonthDay }
-
-/// Explicit calendar interpretation for supplied answers.
-enum DateCalendar { gregorian, buddhist }
-
-/// Explicit decimal digit repertoire; ASCII is always accepted.
-enum DateDigits { ascii, thai, arabicIndic }
-
 // Windows GetLocaleInfoEx with user overrides enabled. Reject unknown patterns,
 // calendars and numeral systems instead of guessing from a locale name.
 ({
@@ -246,56 +237,6 @@ _systemDateProfile() {
   return first != null && first == second ? first : null;
 }
 
-/// A proleptic Gregorian date without a time or time zone.
-final class CivilDate {
-  CivilDate._(this.year, this.month, this.day, this.inputYear, this.calendar);
-  final int year;
-  final int month;
-  final int day;
-  final int inputYear;
-  final DateCalendar calendar;
-
-  /// Identity of the in-package date-only conversion rules.
-  String get provider => 'prompty-civil-arithmetic-v1';
-  String get era => calendar == DateCalendar.buddhist ? 'BE' : 'CE';
-  String get monthIdentity => 'M${month.toString().padLeft(2, '0')}';
-  bool get isLeapMonth => false;
-}
-
-// Date-only conversion boundary. The supported Buddhist profile is the modern
-// January-based interval, with no leap-month or era ambiguity in this range.
-final class _ArithmeticDateProvider {
-  _ArithmeticDateProvider(this.calendar);
-  final DateCalendar calendar;
-
-  CivilDate? convert(int inputYear, int month, int day) {
-    final year = calendar == DateCalendar.buddhist
-        ? inputYear - 543
-        : inputYear;
-    if (calendar == DateCalendar.buddhist && year < 1941) return null;
-    if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1) {
-      return null;
-    }
-    final leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    final days = <int>[
-      31,
-      leap ? 29 : 28,
-      31,
-      30,
-      31,
-      30,
-      31,
-      31,
-      30,
-      31,
-      30,
-      31,
-    ];
-    if (day > days[month - 1]) return null;
-    return CivilDate._(year, month, day, inputYear, calendar);
-  }
-}
-
 /// Date entry with explicit or narrowly supported system preferences.
 /// Unresolved profiles fail closed rather than guessing.
 final class DateInput {
@@ -339,52 +280,8 @@ final class DateInput {
   final List<String> supplementaryHelp;
   bool _active = false;
 
-  CivilDate? _parse(String text, DateFieldOrder order) {
-    final parts = text.split('/');
-    if (parts.length != 3) return null;
-    final yearIndex = order == DateFieldOrder.yearMonthDay ? 0 : 2;
-    final fields = <int>[];
-    final nativeZero = switch (digits) {
-      DateDigits.ascii => 0x30,
-      DateDigits.thai => 0x0e50,
-      DateDigits.arabicIndic => 0x0660,
-    };
-    for (var i = 0; i < 3; i++) {
-      final runes = parts[i].runes.toList();
-      if (runes.isEmpty ||
-          runes.length > (i == yearIndex ? 4 : 2) ||
-          (i == yearIndex && runes.length != 4)) {
-        return null;
-      }
-      int? repertoire;
-      var number = 0;
-      for (final rune in runes) {
-        final base = rune >= 0x30 && rune <= 0x39
-            ? 0x30
-            : rune >= nativeZero && rune <= nativeZero + 9
-            ? nativeZero
-            : -1;
-        if (base < 0 || (repertoire != null && repertoire != base)) return null;
-        repertoire = base;
-        number = number * 10 + rune - base;
-      }
-      fields.add(number);
-    }
-    final inputYear = fields[yearIndex];
-    final month =
-        fields[switch (order) {
-          DateFieldOrder.dayMonthYear => 1,
-          DateFieldOrder.monthDayYear => 0,
-          DateFieldOrder.yearMonthDay => 1,
-        }];
-    final day =
-        fields[switch (order) {
-          DateFieldOrder.dayMonthYear => 0,
-          DateFieldOrder.monthDayYear => 1,
-          DateFieldOrder.yearMonthDay => 2,
-        }];
-    return _ArithmeticDateProvider(calendar).convert(inputYear, month, day);
-  }
+  CivilDate? _parse(String text, DateFieldOrder order) =>
+      parseArithmeticCivilDateText(text, order, calendar, digits);
 
   Future<PromptResult<CivilDate>> prompt({
     PromptSource? source,
@@ -461,34 +358,11 @@ final class DateInput {
     }
   }
 
-  int get _nativeZero => switch (digits) {
-    DateDigits.ascii => 0x30,
-    DateDigits.thai => 0x0e50,
-    DateDigits.arabicIndic => 0x0660,
-  };
+  int get _nativeZero => dateNativeZero(digits);
 
-  int? _segmentNumber(String value) {
-    if (value.isEmpty) return null;
-    int? base;
-    var result = 0;
-    for (final rune in value.runes) {
-      final current = rune >= 0x30 && rune <= 0x39
-          ? 0x30
-          : rune >= _nativeZero && rune <= _nativeZero + 9
-          ? _nativeZero
-          : -1;
-      if (current < 0 || (base != null && base != current)) return null;
-      base = current;
-      result = result * 10 + rune - current;
-    }
-    return result;
-  }
+  int? _segmentNumber(String value) => dateSegmentNumber(value, digits);
 
-  String _format(DateFieldOrder order) => switch (order) {
-    DateFieldOrder.dayMonthYear => 'day/month/year',
-    DateFieldOrder.monthDayYear => 'month/day/year',
-    DateFieldOrder.yearMonthDay => 'year/month/day',
-  };
+  String _format(DateFieldOrder order) => formatDateFieldOrder(order);
 
   /// Component help for one interaction stage.
   ///

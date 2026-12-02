@@ -34,6 +34,7 @@ import 'text_input.dart'
         CronInput,
         CronPreviewConfig,
         CronProfile,
+        promptProjectionCronInputWithSession,
         DateCalendar,
         DateDigits,
         DateFieldOrder,
@@ -54,6 +55,8 @@ import 'text_input.dart'
         NumberInput,
         PortInput,
         PromptResult,
+        promptProjectionRangeSliderWithSession,
+        promptProjectionSliderWithSession,
         RangeSlider,
         Slider,
         TagInput,
@@ -69,7 +72,10 @@ import 'text_input.dart'
         promptProjectionURLInputWithSession,
         TimeInput,
         TimezoneSelect,
-        URLInput;
+        URLInput,
+        promptProjectionDateInputWithSession,
+        promptProjectionDurationInputWithSession,
+        promptProjectionTimeInputWithSession;
 import 'theme_session.dart'
     show
         ThemeFeedbackHandle,
@@ -77,6 +83,31 @@ import 'theme_session.dart'
         ThemeResolvedCallback,
         ThemeSession,
         ThemeSessionHandle;
+
+/// Temporary migrate-phase switch for the internal projection duration slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionDurationInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection time slice.
+bool projectionTimeInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection date slice.
+bool projectionDateInputSliceEnabled = true;
+
+/// Migration switch for the exact-decimal slider family.
+///
+/// Scripted parity was captured before this default enabled the projection
+/// implementation; the legacy path remains temporarily available for comparison.
+bool projectionSliderSliceEnabled = true;
+
+/// Gate for the projection-architecture cron slice. When enabled, the
+/// formatted cron facade routes through the owned projection runtime; the
+/// flag exists so parity evidence can compare both paths and so the slice
+/// can be disabled without a revert while migration evidence matures.
+bool projectionCronInputSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -166,19 +197,34 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label exact decimal: minimum $minimum, maximum $maximum, '
         'step $step${units == null ? '' : ', units $units'}.',
-    create: (palette, session, help) => Slider(
-      label,
-      minimum: minimum,
-      maximum: maximum,
-      step: step,
-      initialValue: initialValue,
-      precision: precision,
-      units: units,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionSliderSliceEnabled
+        ? promptProjectionSliderWithSession(
+            session,
+            label: label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            initialValue: initialValue,
+            precision: precision,
+            units: units,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : Slider(
+            label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            initialValue: initialValue,
+            precision: precision,
+            units: units,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -218,21 +264,38 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label lower and upper exact decimals: minimum $minimum, '
         'maximum $maximum, step $step, minimum gap $minimumGap.',
-    create: (palette, session, help) => RangeSlider(
-      label,
-      minimum: minimum,
-      maximum: maximum,
-      step: step,
-      minimumGap: minimumGap,
-      initialLower: initialLower,
-      initialUpper: initialUpper,
-      precision: precision,
-      units: units,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionSliderSliceEnabled
+        ? promptProjectionRangeSliderWithSession(
+            session,
+            label: label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            minimumGap: minimumGap,
+            initialLower: initialLower,
+            initialUpper: initialUpper,
+            precision: precision,
+            units: units,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : RangeSlider(
+            label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            minimumGap: minimumGap,
+            initialLower: initialLower,
+            initialUpper: initialUpper,
+            precision: precision,
+            units: units,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -594,18 +657,32 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${durationMode == DurationInputMode.elapsed ? 'elapsed' : 'calendar-relative'} '
         'duration entry with a textual interpretation.',
-    create: (palette, session, help) => DurationInput(
-      label,
-      durationMode: durationMode,
-      signed: signed,
-      allowZero: allowZero,
-      minimumMicroseconds: minimumMicroseconds,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionDurationInputSliceEnabled
+        ? promptProjectionDurationInputWithSession(
+            session,
+            label: label,
+            durationMode: durationMode,
+            signed: signed,
+            allowZero: allowZero,
+            minimumMicroseconds: minimumMicroseconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : DurationInput(
+            label,
+            durationMode: durationMode,
+            signed: signed,
+            allowZero: allowZero,
+            minimumMicroseconds: minimumMicroseconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -639,17 +716,30 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.cron,
     label: label,
     essential: '$label ${profile.name} cron expression entry.',
-    create: (palette, session, help) => CronInput(
-      label,
-      profile: profile,
-      initialValue: initialValue,
-      preview: preview,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      cellFrame: cellFrame,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionCronInputSliceEnabled
+        ? promptProjectionCronInputWithSession(
+            session,
+            label: label,
+            profile: profile,
+            initialValue: initialValue,
+            preview: preview,
+            instructions: instructions,
+            cellFrame: cellFrame,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : CronInput(
+            label,
+            profile: profile,
+            initialValue: initialValue,
+            preview: preview,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            cellFrame: cellFrame,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -796,17 +886,30 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.date,
     label: label,
     essential: '$label civil date entry in ${order?.name ?? 'system'} order.',
-    create: (palette, session, help) => DateInput(
-      label,
-      order: order,
-      calendar: calendar,
-      digits: digits,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionDateInputSliceEnabled
+        ? promptProjectionDateInputWithSession(
+            session,
+            label: label,
+            order: order,
+            calendar: calendar,
+            digits: digits,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : DateInput(
+            label,
+            order: order,
+            calendar: calendar,
+            digits: digits,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -842,16 +945,28 @@ final class ThemeFormattedPrompt<T> {
         '$label time of day, not a date or timezone'
         '${seconds ? ', with seconds' : ''}'
         '${twelveHour ? ', 12-hour clock' : ''}.',
-    create: (palette, session, help) => TimeInput(
-      label,
-      twelveHour: twelveHour,
-      seconds: seconds,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionTimeInputSliceEnabled
+        ? promptProjectionTimeInputWithSession(
+            session,
+            label: label,
+            twelveHour: twelveHour,
+            seconds: seconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : TimeInput(
+            label,
+            twelveHour: twelveHour,
+            seconds: seconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
