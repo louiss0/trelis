@@ -4057,7 +4057,7 @@ Future<PromptResult<T>> _terminal<T>(
   // through an environment. The environment owns acquisition, capture mode,
   // input relaying and restoration; this function only adapts those facts to
   // the pre-theme runner shape.
-  final environment = TerminalEnvironment.nativeThemeDefault(
+  final environment = nativeThemeDefault(
     output: outputStream,
   );
   prepareEnvironmentNativeInput(

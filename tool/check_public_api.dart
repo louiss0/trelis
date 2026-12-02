@@ -173,6 +173,18 @@ const _transcriptMachinery = <String>[
 /// Resolver functions stay internal; hints arrive through theme parameters.
 const _resolverFunctions = <String>['resolveInteraction', 'resolveColors'];
 
+/// Environment instantiation is internal to theme ownership: the recipe
+/// interpreter, the native default-environment constructor and the native
+/// acquisition preparation/ownership helpers must never be reachable through
+/// the public barrel. The migration-compatibility `TerminalEnvironment` type
+/// remains nameable until the contraction ticket, but these construction
+/// and ownership helpers are not part of even that temporary surface.
+const _environmentInstantiation = <String>[
+  'nativeThemeDefault',
+  'prepareEnvironmentNativeInput',
+  'environmentOwnsNativeConsoleInput',
+];
+
 /// Scripted/native input-source types are implementation seams for the
 /// internal compatibility route. The public barrel documents their variants
 /// as intentionally absent, so they need explicit hidden-symbol negatives
@@ -252,11 +264,38 @@ void main() => print(SuppliedTags(['tag']));
     {'UNDEFINED_NAMED_PARAMETER'},
   ),
   'theme_close': _snippet("  theme.close();", {'UNDEFINED_METHOD'}),
+  for (final parameter in ['io', 'userPreference', 'applicationPreference'])
+    'prompt_invocation_$parameter': _snippet(
+      "  print(theme.textInput('Name').prompt($parameter: null));",
+      {'UNDEFINED_NAMED_PARAMETER'},
+    ),
+  'factory_invocation_io': _snippet(
+    "  print(theme.textInput('Name', io: null));",
+    {'UNDEFINED_NAMED_PARAMETER'},
+  ),
+  for (final parameter in [
+    'output',
+    'outputProfile',
+    'mode',
+    'userPreference',
+    'applicationPreference',
+  ]) ...{
+    'feedback_present_$parameter': _snippet(
+      "  print(theme.text('done').present($parameter: null));",
+      {'UNDEFINED_NAMED_PARAMETER'},
+    ),
+    'feedback_start_$parameter': _snippet(
+      "  print(theme.spinner('job').start($parameter: null));",
+      {'UNDEFINED_NAMED_PARAMETER'},
+    ),
+  },
   for (final name in _legacyComponents) 'hidden_$name': _hidden(name),
   for (final name in _internalNames) 'hidden_$name': _hidden(name),
   for (final name in _projectionMachinery) 'hidden_$name': _hidden(name),
   for (final name in _transcriptMachinery) 'hidden_$name': _hidden(name),
   for (final name in _resolverFunctions) 'hidden_resolver_$name': _hidden(name),
+  for (final name in _environmentInstantiation)
+    'hidden_environment_$name': _hidden(name),
   for (final name in _legacyInputSources) 'hidden_$name': _hidden(name),
 };
 

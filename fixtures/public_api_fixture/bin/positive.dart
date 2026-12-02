@@ -178,6 +178,154 @@ final class EmbeddedResizeObserver implements TerminalResizeObserver {
   Duration get fallbackInterval => const Duration(seconds: 1);
 }
 
+
+/// Compile references proving every intended public result, feedback,
+/// preference, observation, composition and control type is nameable from
+/// outside the package. Constructing a handful of result values proves the
+/// constructors remain callable; the type literals prove every other
+/// intentional type is exported through the barrel.
+void referencePublicTypes(List<Object> sink) {
+  // Result types produced by prompt invocation, including construction of
+  // the concrete outcomes an application switches over.
+  final PromptResult<String> accepted = Accepted('answer');
+  final PromptResult<String> cancelled = Cancelled<String>();
+  final PromptResult<String> interrupted = Interrupted<String>();
+  final PromptResult<String> ended = InputEnded<String>();
+  final PromptResult<String> unavailable = Unavailable<String>('reason');
+  sink.addAll([accepted, cancelled, interrupted, ended, unavailable]);
+  sink.addAll(<Type>[
+    // Prompt handles, feedback handles and live-feedback controls.
+    ThemePrompt<String>,
+    ThemeFeedback,
+    ThemeLiveFeedback<ThemeProgressControl>,
+    ThemeLiveFeedbackControl,
+    ThemeProgressControl,
+    ThemeSpinnerControl,
+    ThemeMultiSpinnerControl,
+    StructuralTheme,
+    // Colour and output description types.
+    TerminalColor,
+    ColorTheme,
+    CapabilitySupport,
+    ColorDepth,
+    GlyphSet,
+    AmbiguousWidth,
+    OutputGeometry,
+    OutputProfile,
+    // Structure glyph declaration types.
+    PromptStructure,
+    StructureGlyphs,
+    EnclosureGlyphs,
+    StageEvent,
+    HeadingGlyphs,
+    // Recipe, adapter, lease and compatibility composition types.
+    IoAdapter,
+    IoAdapterOutputProfile,
+    IoAdapterOwnershipIdentity,
+    IoAdapterResizeObserver,
+    IoRecipe,
+    TerminalEnvironment,
+    TerminalIo,
+    TerminalIoOutputProfile,
+    TerminalIoResizeObserver,
+    TerminalLease,
+    TerminalOwnershipIdentity,
+    TerminalResizeObserver,
+    TerminalRestorationException,
+    TerminalSessionCleanupException,
+    // Colour resolution inputs and results.
+    BackgroundObservation,
+    BackgroundPreference,
+    BackgroundVariant,
+    ColorPreferences,
+    ColorRoleOverrides,
+    ComponentColors,
+    ResolvedColors,
+    // Interaction resolution inputs and results.
+    InteractionPreferences,
+    ResolvedInteraction,
+    ScreenReaderObservation,
+    ScreenReaderPreference,
+    TerminalLocality,
+    // Help, session-state and hint observation types.
+    SingleSelectionStyle,
+    ThemeInteractionState,
+    ThemeResolvedCallback,
+    ContainerObservation,
+    HintPlatform,
+    NativeHintObservations,
+    RemoteSessionObservation,
+    // Component answer and value types.
+    Accepted<String>,
+    Cancelled<String>,
+    Choice<int>,
+    CivilDate,
+    ColorValue,
+    CronCellFrame,
+    CronExpression,
+    CronPreview,
+    CronPreviewConfig,
+    CronPreviewStatus,
+    CronProfile,
+    DateCalendar,
+    DateDigits,
+    DateFieldOrder,
+    DurationInputMode,
+    DurationValue,
+    IPAddressValue,
+    InputEnded<String>,
+    InstructionDisplay,
+    Interrupted<String>,
+    KeyGesture,
+    KeyGestureProvenance,
+    KeyModifier,
+    MaskElement,
+    MaskInterpretation,
+    MaskLiteral,
+    MaskSlot,
+    MaskTemplate,
+    MaskedValue,
+    NumericAnswer,
+    NumericConvention,
+    NumericNegativePattern,
+    PathTarget,
+    PromptMode,
+    PromptResult<String>,
+    TagStyle,
+    TreeNode<int>,
+    Unavailable<String>,
+    // Feedback authoring and outcome types.
+    FeedbackClock,
+    FeedbackLine,
+    FeedbackOutcome,
+    FeedbackRenderer,
+    FeedbackState,
+    FeedbackTimer,
+    TaskActivity,
+    TextKind,
+  ]);
+}
+
+
+/// The invocation seam is parameterless and typed: prompt invocation returns
+/// the typed result future, feedback presentation returns completion, and
+/// live feedback start returns the typed control handle.
+void invocationSeam(StructuralTheme theme, List<Object> sink) {
+  final Future<PromptResult<String>> text = theme.textInput('Name').prompt();
+  final Future<PromptResult<bool>> confirm = theme.confirm('Proceed?').prompt();
+  final Future<PromptResult<KeyGesture>> key = theme.keypress('Key').prompt();
+  final Future<PromptResult<List<String>>> tags = theme
+      .tagInput('Tags')
+      .prompt();
+  final Future<void> presented = theme.text('done').present();
+  final Future<ThemeProgressControl> progress = theme.progress('job').start();
+  final Future<ThemeSpinnerControl> spinner = theme.spinner('job').start();
+  final Future<ThemeMultiSpinnerControl> multi = theme.multiSpinner([
+    'a',
+  ]).start();
+  sink.addAll([text, confirm, key, tags, presented, progress, spinner, multi]);
+}
+
 void main() {
   final io = IoRecipe.scripted(
     input: const Stream<String>.empty(),
@@ -223,5 +371,7 @@ void main() {
   for (final theme in themes) {
     exercise(theme, sink);
   }
+  referencePublicTypes(sink);
+  invocationSeam(themes.first, sink);
   stdout.writeln('${themes.length} themes, ${sink.length} public members');
 }

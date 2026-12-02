@@ -139,7 +139,7 @@ final class _CustomIoRecipe implements IoRecipe {
 /// its own recipe; new composition should use declarative [IoRecipe] values.
 TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
   TerminalEnvironment environment => environment,
-  _NativeIoRecipe recipe => TerminalEnvironment.nativeThemeDefault(
+  _NativeIoRecipe recipe => nativeThemeDefault(
     output: recipe.output,
   ),
   _ScriptedIoRecipe recipe => TerminalEnvironment.scripted(
@@ -164,6 +164,29 @@ TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
 /// compatibility seam. New implementation should depend on this narrower
 /// domain term rather than treating the migration name as the end state.
 typedef IoEnvironment = TerminalEnvironment;
+
+/// The default environment for public theme instances.
+///
+/// This keeps native acquisition, geometry and colour derivation in the
+/// terminal seam so the public theme surface exposes no invocation-level I/O
+/// configuration. It is internal implementation machinery: the public barrel
+/// exports [TerminalEnvironment] only as a migration-compatibility recipe
+/// type, never as an instantiation seam.
+TerminalEnvironment nativeThemeDefault({Stdout? output}) {
+  final selected = output ?? stdout;
+  final inputRelay = NativeConsoleInputRelay();
+  return TerminalEnvironment._(
+    input: inputRelay.stream,
+    output: selected,
+    ownershipIdentity: selected,
+    environment: Map.unmodifiable(Platform.environment),
+    resizeObserver: nativeConsoleResizeObserver(selected),
+    acquire: () => TerminalLease(null),
+    isNativeConsole: true,
+    nativeInputRelay: inputRelay,
+  );
+}
+
 
 /// Optional declared output facts for an [IoAdapter] implementation.
 ///
@@ -385,26 +408,6 @@ final class TerminalEnvironment
     acquire: adapter.acquire,
     closeInput: closeInput,
   );
-
-  /// The default environment for public theme instances.
-  ///
-  /// This keeps native acquisition, geometry and colour derivation in the
-  /// terminal seam so the public theme surface exposes no invocation-level I/O
-  /// configuration.
-  static TerminalEnvironment nativeThemeDefault({Stdout? output}) {
-    final selected = output ?? stdout;
-    final inputRelay = NativeConsoleInputRelay();
-    return TerminalEnvironment._(
-      input: inputRelay.stream,
-      output: selected,
-      ownershipIdentity: selected,
-      environment: Map.unmodifiable(Platform.environment),
-      resizeObserver: nativeConsoleResizeObserver(selected),
-      acquire: () => TerminalLease(null),
-      isNativeConsole: true,
-      nativeInputRelay: inputRelay,
-    );
-  }
 
   /// Binds scripted or explicitly declared I/O without native acquisition.
   factory TerminalEnvironment.scripted({
