@@ -239,7 +239,7 @@ final class ProjectionMaskedInputSessionAdapter implements PromptSurface {
                 .map((piece) => piece.slotValue ?? piece.text)
                 .join(),
             caret: draft.focus,
-            containsPaste: false,
+            containsPaste: draft.containsPaste,
           ),
         );
         if (interaction == PromptSurfaceInteraction.rich) {

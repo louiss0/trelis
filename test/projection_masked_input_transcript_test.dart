@@ -92,6 +92,23 @@ void main() {
       );
     });
 
+    test(
+      'rich slot paste provenance reaches the current editable view',
+      () async {
+        final profile = OutputProfile(
+          cursor: CapabilitySupport.supported,
+          geometry: OutputGeometry.fixed(columns: 80, rows: 24),
+        );
+        final (result, transcript) = await run(
+          '\x1b[200~1-2\x1b[201~\r',
+          mode: PromptMode.rich,
+          profile: profile,
+        );
+        expect(result, isA<Accepted<MaskedValue>>());
+        expect(transcript.currentView?.containsPaste, isTrue);
+      },
+    );
+
     test('records cancellation, interruption and input end', () async {
       for (final (input, kind) in [
         ('/cancel\r', TextInputPresentationEventKind.cancelled),

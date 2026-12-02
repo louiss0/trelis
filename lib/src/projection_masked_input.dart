@@ -190,6 +190,7 @@ final class ProjectionMaskedInput {
     required List<MaskSlot> rules,
     required List<String> slots,
     required int focus,
+    bool containsPaste = false,
   }) {
     final caretAtEnd = focus >= slots.length;
     final cue = caretAtEnd
@@ -221,6 +222,7 @@ final class ProjectionMaskedInput {
       slotCount: slots.length,
       focus: focus,
       focusCue: cue,
+      containsPaste: containsPaste,
     );
   }
 
@@ -230,12 +232,14 @@ final class ProjectionMaskedInput {
     required List<MaskSlot> rules,
     required List<String> slots,
     required int focus,
+    bool containsPaste = false,
   }) {
     final draft = _draftView(
       template: template,
       rules: rules,
       slots: slots,
       focus: focus,
+      containsPaste: containsPaste,
     );
     _opening(
       surface,
@@ -279,6 +283,7 @@ final class ProjectionMaskedInput {
 
   Future<PromptResult<MaskedValue>> _richAdaptive(PromptSurface surface) async {
     var draft = initialValue?.formatted ?? '';
+    var draftContainsPaste = false;
     _emit(surface, MaskedInputProjectionKind.heading, '$label.');
     _hint(
       surface,
@@ -297,6 +302,7 @@ final class ProjectionMaskedInput {
         return _endFrom(edit.action);
       }
       draft = edit.value;
+      draftContainsPaste = edit.containsPaste;
       late final List<MaskedValue> matches;
       try {
         matches = decode(draft);
@@ -318,6 +324,7 @@ final class ProjectionMaskedInput {
           surface,
           selectedTemplate: templateNamed(result.template),
           initial: result,
+          initialContainsPaste: draftContainsPaste,
         );
       }
       if (matches.length < 2) {
@@ -365,6 +372,7 @@ final class ProjectionMaskedInput {
         surface,
         selectedTemplate: templateNamed(selected.template),
         initial: selected,
+        initialContainsPaste: draftContainsPaste,
       );
     }
   }
@@ -760,6 +768,7 @@ final class ProjectionMaskedInput {
     PromptSurface surface, {
     MaskTemplate? selectedTemplate,
     MaskedValue? initial,
+    bool initialContainsPaste = false,
   }) async {
     final template = selectedTemplate ?? templates.single;
     initial ??= initialValue;
@@ -773,12 +782,18 @@ final class ProjectionMaskedInput {
     var edited = false;
     var ambiguityAnnounced = false;
     var helpVisible = false;
+    final slotPasteProvenance = List<bool>.filled(
+      slots.length,
+      initialContainsPaste,
+    );
+    bool slotsContainPaste() => slotPasteProvenance.contains(true);
     void show() => _showRichDraft(
       surface,
       template: template,
       rules: rules,
       slots: slots,
       focus: focus,
+      containsPaste: slotsContainPaste(),
     );
 
     void typeGrapheme(String key) {
@@ -788,12 +803,14 @@ final class ProjectionMaskedInput {
         final combined = slots[prior] + key;
         if (rules[prior].accepts(combined)) {
           edited = true;
+          slotPasteProvenance[prior] = false;
           slots[prior] = combined;
         } else {
           _warning(surface, 'Slot does not accept that grapheme.');
         }
       } else if (focus < slots.length && rules[focus].accepts(key)) {
         edited = true;
+        slotPasteProvenance[focus] = false;
         slots[focus] = key;
         lastTyped = focus++;
       } else {
@@ -916,6 +933,7 @@ final class ProjectionMaskedInput {
               surface,
               selectedTemplate: templateNamed(selected.template),
               initial: selected,
+              initialContainsPaste: true,
             );
           }
           show();
@@ -923,6 +941,7 @@ final class ProjectionMaskedInput {
         }
         if (matches.length == 1 && matches.single.template == template.name) {
           slots.setAll(0, matches.single.slots);
+          slotPasteProvenance.setAll(0, List<bool>.filled(slots.length, true));
           provenance = matches.single.interpretation;
           focus = slots.length;
           lastTyped = null;
@@ -957,6 +976,7 @@ final class ProjectionMaskedInput {
                 event.key == PromptSurfaceKey.backspaceDelete) &&
             focus > 0) {
           slots[--focus] = '';
+          slotPasteProvenance[focus] = false;
           edited = true;
           provenance = MaskInterpretation.automatic;
         }
@@ -969,6 +989,7 @@ final class ProjectionMaskedInput {
         }
         if (event.key == PromptSurfaceKey.delete && focus < slots.length) {
           slots[focus] = '';
+          slotPasteProvenance[focus] = false;
           edited = true;
           provenance = MaskInterpretation.automatic;
         }
@@ -1026,6 +1047,7 @@ final class ProjectionMaskedInput {
                   surface,
                   selectedTemplate: templateNamed(selected.template),
                   initial: selected,
+                  initialContainsPaste: slotsContainPaste(),
                 );
               }
             }

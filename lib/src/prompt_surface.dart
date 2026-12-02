@@ -1678,6 +1678,7 @@ final class MaskedInputDraftView {
     required this.slotCount,
     required this.focus,
     required this.focusCue,
+    this.containsPaste = false,
   }) : pieces = List.unmodifiable(pieces);
 
   final String templateName;
@@ -1685,6 +1686,9 @@ final class MaskedInputDraftView {
   final int slotCount;
   final int focus;
   final String focusCue;
+
+  /// Whether the current slot content originated from identified pasted text.
+  final bool containsPaste;
 
   bool get caretAtEnd => focus >= slotCount;
 }
