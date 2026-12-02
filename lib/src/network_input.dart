@@ -75,15 +75,6 @@ final class PortInput {
   }
 }
 
-/// An address, its original spelling, and separately labeled prefix and zone.
-final class IPAddressValue {
-  IPAddressValue._(this.spelling, this.address, this.prefixLength, this.zone);
-  final String spelling;
-  final InternetAddress address;
-  final int? prefixLength;
-  final String? zone;
-}
-
 /// Numeric address entry; parsing never resolves names or checks the network.
 final class IPAddressInput {
   IPAddressInput(
@@ -161,7 +152,7 @@ final class IPAddressInput {
             prefix > (address.type == InternetAddressType.IPv4 ? 32 : 128))) {
       return null;
     }
-    return IPAddressValue._(
+    return composeIPAddressValue(
       value,
       address,
       prefix,

@@ -12,6 +12,7 @@ import 'package:timezone/data/latest_all.dart' as timezone_data;
 import 'package:timezone/timezone.dart' as timezone;
 
 import 'background_query.dart';
+import 'formatted_values.dart';
 import 'output_profile.dart';
 import 'posix_errno.dart';
 import 'presentation_preferences.dart';
@@ -19,6 +20,7 @@ import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
 import 'projection_boolean.dart';
+import 'projection_formatted_inputs.dart';
 import 'projection_secret_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
@@ -27,6 +29,12 @@ import 'prompt_surface.dart';
 import 'prompt_structure.dart';
 
 export 'prompt_result.dart';
+export 'formatted_values.dart'
+    show
+        IPAddressValue,
+        NumericAnswer,
+        NumericConvention,
+        NumericNegativePattern;
 import 'state_help_presentation.dart'
     show
         ChoicePresentation,
@@ -57,6 +65,7 @@ part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
+part 'projection_formatted_input_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_secret_input_surface.dart';
 

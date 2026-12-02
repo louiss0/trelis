@@ -1,0 +1,482 @@
+import 'package:test/test.dart';
+import 'package:trelis/src/theme_formatted_components.dart'
+    show
+        projectionEmailInputSliceEnabled,
+        projectionIPAddressInputSliceEnabled,
+        projectionNumberInputSliceEnabled,
+        projectionPortInputSliceEnabled;
+import 'package:trelis/trelis.dart';
+
+void main() {
+  group('projection formatted text-like input migration slice', () {
+    setUp(() {
+      projectionNumberInputSliceEnabled = true;
+      projectionPortInputSliceEnabled = true;
+      projectionIPAddressInputSliceEnabled = true;
+      projectionEmailInputSliceEnabled = true;
+    });
+    tearDown(() {
+      projectionNumberInputSliceEnabled = true;
+      projectionPortInputSliceEnabled = true;
+      projectionIPAddressInputSliceEnabled = true;
+      projectionEmailInputSliceEnabled = true;
+    });
+
+    final richProfile = OutputProfile(
+      cursor: CapabilitySupport.supported,
+      geometry: OutputGeometry.fixed(columns: 80, rows: 24),
+    );
+    const linear = InteractionPreferences(mode: PromptMode.linear);
+    const rich = InteractionPreferences(mode: PromptMode.rich);
+    const automatic = InteractionPreferences(mode: PromptMode.automatic);
+    const screenReader = InteractionPreferences(
+      screenReader: ScreenReaderPreference.on,
+    );
+
+    Future<({PromptResult<Object?> result, String output})> run({
+      required bool projection,
+      required InteractionPreferences interaction,
+      required Future<PromptResult<Object?>> Function(StructuralTheme) invoke,
+      OutputProfile profile = const OutputProfile(),
+      String input = '',
+    }) async {
+      projectionNumberInputSliceEnabled = projection;
+      projectionPortInputSliceEnabled = projection;
+      projectionIPAddressInputSliceEnabled = projection;
+      projectionEmailInputSliceEnabled = projection;
+      final output = StringBuffer();
+      final io = IoRecipe.scripted(
+        input: Stream.value(input),
+        output: output,
+        profile: profile,
+      );
+      final structural = PlainTheme(io: io, interaction: interaction);
+      final result = await invoke(structural);
+      return (result: result, output: output.toString());
+    }
+
+    /// Byte-for-byte parity evidence: the projection path must produce
+    /// exactly the output and outcome the legacy implementation produces
+    /// for the same scripted input.
+    Future<void> expectParity({
+      required InteractionPreferences interaction,
+      required Future<PromptResult<Object?>> Function(StructuralTheme) invoke,
+      OutputProfile profile = const OutputProfile(),
+      String input = '',
+      String? reason,
+    }) async {
+      final migrated = await run(
+        projection: true,
+        interaction: interaction,
+        invoke: invoke,
+        profile: profile,
+        input: input,
+      );
+      final legacy = await run(
+        projection: false,
+        interaction: interaction,
+        invoke: invoke,
+        profile: profile,
+        input: input,
+      );
+      expect(
+        migrated.result.runtimeType,
+        legacy.result.runtimeType,
+        reason: '${reason ?? input} outcome',
+      );
+      if (legacy.result is Unavailable<Object?>) {
+        expect(
+          (migrated.result as Unavailable<Object?>).reason,
+          (legacy.result as Unavailable<Object?>).reason,
+          reason: '${reason ?? input} unavailable reason',
+        );
+      }
+      expect(
+        migrated.output,
+        legacy.output,
+        reason: '${reason ?? input} output bytes',
+      );
+    }
+
+    group('port input', () {
+      Future<PromptResult<Object?>> invoke(
+        StructuralTheme theme, {
+        bool allowZero = false,
+        String initialValue = '',
+      }) => theme
+          .portInput('Port', allowZero: allowZero, initialValue: initialValue)
+          .prompt();
+
+      test('acceptance matches in every interaction form', () async {
+        for (final interaction in [linear, rich, automatic, screenReader]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich || interaction == automatic
+                ? richProfile
+                : const OutputProfile(),
+            input: '8080\r',
+            invoke: (t) => invoke(t),
+            reason: 'port accept',
+          );
+        }
+      });
+
+      test('validation failure then recovery matches', () async {
+        for (final interaction in [linear, rich]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich || interaction == automatic
+                ? richProfile
+                : const OutputProfile(),
+            input: '99999\r\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~443\r',
+            invoke: (t) => invoke(t),
+            reason: 'port validation recovery',
+          );
+        }
+      });
+
+      test('empty and non-numeric drafts are rejected identically', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'abc\r\x01\x1b[3~\x1b[3~\x1b[3~0\r',
+          invoke: (t) => invoke(t, allowZero: true),
+          reason: 'port zero allowed',
+        );
+      });
+
+      test('cancellation, interruption and input end match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '/cancel\r',
+          invoke: (t) => invoke(t),
+          reason: 'port linear cancel command',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1b',
+          invoke: (t) => invoke(t),
+          reason: 'port rich escape cancel',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x03',
+          invoke: (t) => invoke(t),
+          reason: 'port interrupt',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '',
+          invoke: (t) => invoke(t),
+          reason: 'port input end',
+        );
+      });
+
+      test('paste provenance and help match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\x1b[200~8080\x1b[201~\r',
+          invoke: (t) => invoke(t),
+          reason: 'port paste',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '/help\r\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~8080\r',
+          invoke: (t) => invoke(t),
+          reason: 'port linear help',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1bOP\x1b8080\r',
+          invoke: (t) => invoke(t),
+          reason: 'port rich help',
+        );
+      });
+
+      test('initial value editing matches', () async {
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x7f22\r',
+          invoke: (t) => invoke(t, initialValue: '8080'),
+          reason: 'port initial value edit',
+        );
+      });
+    });
+
+    group('IP address input', () {
+      Future<PromptResult<Object?>> invoke(
+        StructuralTheme theme, {
+        bool cidr = false,
+        bool scoped = false,
+      }) =>
+          theme.ipAddressInput('Address', cidr: cidr, scoped: scoped).prompt();
+
+      test('acceptance matches in every interaction form', () async {
+        for (final interaction in [linear, rich, automatic, screenReader]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich || interaction == automatic
+                ? richProfile
+                : const OutputProfile(),
+            input: '192.168.0.1\r',
+            invoke: (t) => invoke(t),
+            reason: 'ip accept',
+          );
+        }
+      });
+
+      test('cidr and scoped validation match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '10.0.0.0/8\r',
+          invoke: (t) => invoke(t, cidr: true),
+          reason: 'ip cidr',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'fe80::1%eth0\r',
+          invoke: (t) => invoke(t, scoped: true),
+          reason: 'ip scoped',
+        );
+      });
+
+      test('validation failure then recovery matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'not-an-address\r\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~::1\r',
+          invoke: (t) => invoke(t),
+          reason: 'ip validation recovery',
+        );
+      });
+
+      test('cancellation and input end match', () async {
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1b',
+          invoke: (t) => invoke(t),
+          reason: 'ip cancel',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '',
+          invoke: (t) => invoke(t),
+          reason: 'ip input end',
+        );
+      });
+    });
+
+    group('email input', () {
+      Future<PromptResult<Object?>> invoke(
+        StructuralTheme theme, {
+        bool smtpUtf8 = false,
+      }) => theme.emailInput('Email', smtpUtf8: smtpUtf8).prompt();
+
+      test(
+        'acceptance with domain interpretation matches in every form',
+        () async {
+          for (final interaction in [linear, rich, automatic, screenReader]) {
+            await expectParity(
+              interaction: interaction,
+              profile: interaction == rich || interaction == automatic
+                  ? richProfile
+                  : const OutputProfile(),
+              input: 'user@example.com\r',
+              invoke: (t) => invoke(t),
+              reason: 'email accept',
+            );
+          }
+        },
+      );
+
+      test('address literal interpretation matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'user@[192.168.0.1]\r',
+          invoke: (t) => invoke(t),
+          reason: 'email literal',
+        );
+      });
+
+      test('validation failure then recovery matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'not-an-email\r\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~a@b.co\r',
+          invoke: (t) => invoke(t),
+          reason: 'email validation recovery',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: 'x@\r\x01\x1b[3~\x1b[3~user@example.com\r',
+          invoke: (t) => invoke(t),
+          reason: 'email rich validation recovery',
+        );
+      });
+
+      test('smtpUtf8 unicode local part matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'café@example.com\r',
+          invoke: (t) => invoke(t, smtpUtf8: true),
+          reason: 'email smtpUtf8',
+        );
+      });
+
+      test('cancellation matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '/cancel\r',
+          invoke: (t) => invoke(t),
+          reason: 'email cancel',
+        );
+      });
+    });
+
+    group('number input', () {
+      Future<PromptResult<Object?>> invoke(
+        StructuralTheme theme, {
+        bool decimal = false,
+        String? minimum,
+        String? maximum,
+        int? precision,
+        bool required = true,
+      }) => theme
+          .numberInput(
+            'Amount',
+            convention: NumericConvention.ascii(),
+            decimal: decimal,
+            minimum: minimum,
+            maximum: maximum,
+            precision: precision,
+            required: required,
+          )
+          .prompt();
+
+      test('acceptance matches in every interaction form', () async {
+        for (final interaction in [linear, rich, automatic, screenReader]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich || interaction == automatic
+                ? richProfile
+                : const OutputProfile(),
+            input: '1234567\r',
+            invoke: (t) => invoke(t),
+            reason: 'number accept',
+          );
+        }
+      });
+
+      test('decimal and precision validation match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '1.5\r',
+          invoke: (t) => invoke(t, decimal: true, precision: 2),
+          reason: 'number decimal',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '1.555\r\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~1.5\r',
+          invoke: (t) => invoke(t, decimal: true, precision: 2),
+          reason: 'number precision recovery',
+        );
+      });
+
+      test('bounds validation matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '50\r',
+          invoke: (t) => invoke(t, minimum: '1', maximum: '100'),
+          reason: 'number in bounds',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '500\r\x01\x1b[3~\x1b[3~\x1b[3~50\r',
+          invoke: (t) => invoke(t, minimum: '1', maximum: '100'),
+          reason: 'number bounds recovery',
+        );
+      });
+
+      test('grouping and negative examples match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '-1,234.5\r',
+          invoke: (t) => invoke(t, decimal: true),
+          reason: 'number grouped negative',
+        );
+      });
+
+      test('optional empty submission matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\r',
+          invoke: (t) => invoke(t, required: false),
+          reason: 'number optional empty',
+        );
+      });
+
+      test('help with numeric format details matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '/help\r\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~42\r',
+          invoke: (t) => invoke(t),
+          reason: 'number linear help',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1bOP\x1b42\r',
+          invoke: (t) => invoke(t),
+          reason: 'number rich help',
+        );
+      });
+
+      test('cancellation, interruption and input end match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '/cancel\r',
+          invoke: (t) => invoke(t),
+          reason: 'number cancel',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x03',
+          invoke: (t) => invoke(t),
+          reason: 'number interrupt',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '',
+          invoke: (t) => invoke(t),
+          reason: 'number input end',
+        );
+      });
+    });
+  });
+}
