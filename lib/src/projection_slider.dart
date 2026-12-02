@@ -200,6 +200,7 @@ final class _SliderEditorState {
       case PromptSurfaceKey.end:
         caret = chars.length;
       case PromptSurfaceKey.backspace:
+      case PromptSurfaceKey.backspaceDelete:
         if (caret > 0) {
           caret--;
           chars.removeAt(caret);

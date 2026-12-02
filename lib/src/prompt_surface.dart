@@ -42,6 +42,10 @@ enum PromptSurfaceKey {
   pageUp,
   pageDown,
   backspace,
+
+  /// The DEL byte specifically, when a legacy family must distinguish it from
+  /// Ctrl+H while still treating both as Backspace editing gestures.
+  backspaceDelete,
   delete,
   insert,
   tab,
@@ -164,6 +168,20 @@ final class TextInputSubmission {
   final bool containsPaste;
 }
 
+/// A live textual preview of the current draft, as the rows it is read as.
+///
+/// Previews are component-owned interpretations of the draft: the parsed
+/// value or the reason no preview is available. Rendering owns their
+/// measurement, colour and placement.
+final class TextInputPreview {
+  const TextInputPreview({required this.rows, required this.unavailable});
+
+  final List<DisplayText> rows;
+
+  /// Whether the preview withdraws interpretation rather than offering one.
+  final bool unavailable;
+}
+
 /// The current editable state of a text input.
 final class TextInputProjection extends PresentationProjection {
   const TextInputProjection({
@@ -176,6 +194,9 @@ final class TextInputProjection extends PresentationProjection {
     this.helpActive = false,
     this.containsPaste = false,
     this.submission,
+    this.preview,
+    this.previewFresh = false,
+    this.entryEnd = false,
   });
 
   final DisplayText label;
@@ -187,6 +208,23 @@ final class TextInputProjection extends PresentationProjection {
   final bool helpActive;
   final bool containsPaste;
   final TextInputSubmission? submission;
+
+  /// The live preview of the current draft, when the component contract
+  /// includes one. Rich interaction rewrites preview rows inside the live
+  /// region on every repaint; linear interaction appends them only when
+  /// [previewFresh] reports a draft change.
+  final TextInputPreview? preview;
+
+  /// Whether the draft changed in the event this projection answers. Linear
+  /// preview output is a transcript event tied to change, never to caret
+  /// movement or key echo.
+  final bool previewFresh;
+
+  /// Whether the key this projection answers ended the editable row before
+  /// the behavior resolved the entry. Rendering owns the line ending because
+  /// command and interception semantics decide whether Enter is editor input
+  /// at all; transport decoding never writes it as a side effect.
+  final bool entryEnd;
 }
 
 /// The logical focus of a rich slider workflow.
@@ -2050,6 +2088,259 @@ final class FilesystemProjection extends PresentationProjection {
   final bool helpActive;
   final List<DisplayText>? transcriptHelp;
   final FilesystemSubmission? submission;
+}
+
+/// The semantic kind of one protected-URL-entry presentation notice.
+///
+/// Behavior reports what happened in task language; rendering owns how the
+/// kind is styled, coloured and sequenced. Neither kind ever carries draft
+/// content.
+enum URLInputNoticeKind {
+  /// A protected-channel rejection before editing, such as an unpasteable
+  /// frame.
+  editorWarning,
+
+  /// Submission validation failed; editing may recover with the draft
+  /// retained.
+  validationFailure,
+}
+
+/// Submission-attempt evidence for protected URL entry.
+///
+/// Intentionally carries no value, no length, no caret and no paste
+/// provenance: the draft is protected to avoid disclosing embedded
+/// credentials, so submission evidence records only that an attempt happened.
+final class URLInputSubmission {
+  const URLInputSubmission();
+}
+
+/// One protected-URL presentation notice submitted with a projection.
+final class URLInputNotice {
+  const URLInputNotice(this.kind, this.text);
+
+  final URLInputNoticeKind kind;
+  final DisplayText text;
+}
+
+/// The current presentation state of protected URL entry.
+///
+/// URL projections are disclosure-safe by construction: they never carry the
+/// draft, its length, its caret or its paste provenance, because the draft
+/// may embed credentials.
+final class URLInputProjection extends PresentationProjection {
+  const URLInputProjection({
+    required this.label,
+    this.echoEntry = false,
+    this.notice,
+    this.help,
+    this.helpActive = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// Whether this presentation is an entry echo point. Hidden entry echoes
+  /// no content; the fact matters only to transcript evidence of the current
+  /// view.
+  final bool echoEntry;
+
+  /// A one-shot presentation notice produced by the event this projection
+  /// answers, such as a paste rejection or a validation failure.
+  final URLInputNotice? notice;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final URLInputSubmission? submission;
+}
+
+/// The kind of one immutable tag-input presentation fact.
+enum TagInputProjectionKind {
+  /// The stage opening: task title plus interaction guidance.
+  opening,
+
+  /// A semantic collection or workflow notice.
+  notice,
+
+  /// One numbered accepted-tag listing row.
+  listEntry,
+}
+
+/// The semantic kind of a tag-input notice. Rendering owns placement,
+/// structure, colour and width; behavior reports only what happened.
+enum TagInputNoticeKind {
+  finishFocused,
+  finishBlocked,
+  focused,
+  editing,
+  removed,
+  draftDiscarded,
+  invalidSelection,
+  emptyTag,
+  unsupportedPunctuation,
+  invalidCombiningMark,
+  tooLong,
+  validationFailure,
+  duplicate,
+  added,
+  selectionPrompt,
+}
+
+/// One tag-input notice submitted with a projection.
+final class TagInputNotice {
+  const TagInputNotice(this.kind, this.text);
+
+  final TagInputNoticeKind kind;
+  final DisplayText text;
+}
+
+/// The current collection state and one presentation fact of tag input.
+///
+/// The mutable draft itself is presented by the composed line editor's
+/// [TextInputProjection]; this projection carries the accepted-tag collection
+/// and the semantic row produced by the current behavior step. It is immutable
+/// and contains no geometry, colour, glyph or terminal ownership facts.
+final class TagInputProjection extends PresentationProjection {
+  TagInputProjection({
+    required this.label,
+    required this.kind,
+    required List<String> tags,
+    this.title,
+    this.guidance,
+    this.notice,
+    this.tagIndex,
+  }) : tags = List.unmodifiable(tags);
+
+  final DisplayText label;
+  final TagInputProjectionKind kind;
+  final List<String> tags;
+
+  /// Opening title and guidance when [kind] is
+  /// [TagInputProjectionKind.opening].
+  final DisplayText? title;
+  final DisplayText? guidance;
+
+  /// The semantic notice when [kind] is [TagInputProjectionKind.notice].
+  final TagInputNotice? notice;
+
+  /// The zero-based accepted tag index when [kind] is
+  /// [TagInputProjectionKind.listEntry].
+  final int? tagIndex;
+}
+
+/// The kind of one immutable masked-input presentation fact.
+enum MaskedInputProjectionKind {
+  /// A stage opening with a title and body.
+  opening,
+
+  /// A stage heading.
+  heading,
+
+  /// Compact interaction guidance.
+  hint,
+
+  /// A warning or validation notice.
+  warning,
+
+  /// An ordinary transcript row.
+  line,
+
+  /// The current template-constrained draft view.
+  draft,
+
+  /// The fixed-template opening, compact hint and first draft view as one
+  /// presentation fact so rendering can apply the structure-dependent order.
+  fixedOpening,
+}
+
+/// The semantic category of a masked-input row.
+enum MaskedInputNoticeKind {
+  workflowGuidance,
+  state,
+  selection,
+  invalidMask,
+  ambiguousValue,
+  invalidChoice,
+  invalidSlot,
+  requiredIncomplete,
+  pasteRejected,
+  pasteResolution,
+  ambiguityReopened,
+  workLimit,
+}
+
+/// One width-independent piece of the masked draft.
+final class MaskedInputDraftPiece {
+  const MaskedInputDraftPiece.literal(this.text)
+    : slotIndex = null,
+      slotValue = null,
+      slotDescription = null,
+      focused = false;
+
+  const MaskedInputDraftPiece.slot({
+    required this.text,
+    required this.slotIndex,
+    required this.slotValue,
+    required this.slotDescription,
+    required this.focused,
+  });
+
+  /// The inline text of this piece; a focused slot includes its brackets.
+  final String text;
+
+  /// Null for literal formatting; otherwise the zero-based slot index.
+  final int? slotIndex;
+  final String? slotValue;
+  final String? slotDescription;
+  final bool focused;
+
+  bool get isLiteral => slotIndex == null;
+}
+
+/// The immutable draft facts needed to render a masked value at any width.
+final class MaskedInputDraftView {
+  MaskedInputDraftView({
+    required this.templateName,
+    required List<MaskedInputDraftPiece> pieces,
+    required this.slotCount,
+    required this.focus,
+    required this.focusCue,
+    this.containsPaste = false,
+  }) : pieces = List.unmodifiable(pieces);
+
+  final String templateName;
+  final List<MaskedInputDraftPiece> pieces;
+  final int slotCount;
+  final int focus;
+  final String focusCue;
+
+  /// Whether the current slot content originated from identified pasted text.
+  final bool containsPaste;
+
+  bool get caretAtEnd => focus >= slotCount;
+}
+
+/// One masked-input presentation fact.
+///
+/// Behavior supplies semantic rows and immutable draft facts. Rendering owns
+/// structure, colour, width-dependent wrapping and terminal output ownership.
+final class MaskedInputProjection extends PresentationProjection {
+  const MaskedInputProjection({
+    required this.label,
+    required this.kind,
+    this.noticeKind = MaskedInputNoticeKind.state,
+    this.text,
+    this.title,
+    this.body,
+    this.draft,
+  });
+
+  final DisplayText label;
+  final MaskedInputProjectionKind kind;
+  final MaskedInputNoticeKind noticeKind;
+  final DisplayText? text;
+  final DisplayText? title;
+  final DisplayText? body;
+  final MaskedInputDraftView? draft;
 }
 
 /// The narrow surface available to component behavior for one active period.
