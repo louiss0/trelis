@@ -245,6 +245,49 @@ void main() {
   );
 
   test(
+    'repaint-only task snapshots never become linear transcript occurrences',
+    () async {
+      final output = StringBuffer();
+      final owner = ThemeSession(
+        environment: TerminalEnvironment.scripted(
+          input: const Stream<String>.empty(),
+          output: output,
+          profile: const OutputProfile(glyphs: GlyphSet.ascii),
+        ),
+        interaction: const InteractionPreferences(mode: PromptMode.linear),
+      );
+
+      await owner.feedback((handle) {
+        final surface = ThemeFeedbackProjectionSurface(
+          renderer: ThemeFeedbackRenderer(
+            PromptStructure.plain,
+            const ComponentColors(),
+          )..attach(handle),
+          region: handle.session.startFeedbackRegion(),
+        );
+        surface.present(
+          FeedbackTaskGroupProjection([
+            FeedbackTaskState.running(
+              name: 'build',
+              phase: 'compile',
+              frame: 0,
+            ),
+          ]),
+        );
+        surface.present(
+          FeedbackTaskGroupProjection([
+            FeedbackTaskState.running(name: 'build', phase: 'link', frame: 1),
+          ], repaintOnly: true),
+        );
+        surface.complete();
+      });
+
+      expect(output.toString(), contains('build: running, compile'));
+      expect(output.toString(), isNot(contains('build: running, link')));
+    },
+  );
+
+  test(
     'projection rendering uses profile geometry glyphs and palette',
     () async {
       final output = StringBuffer();

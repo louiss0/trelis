@@ -15,12 +15,13 @@ This index implements [the component/terminal ownership specification](spec.md).
 | [09: Migrate tree, ordering, search and autocomplete prompts to projections](issues/09-tree-search-order-projection-migration.md) | 08 |
 | [10: Migrate formatted text-like inputs to projections](issues/10-formatted-text-projection-migration.md) | 05 |
 | [11: Migrate Slider and RangeSlider to projections](issues/11-slider-range-projection-migration.md) | 04 |
-| [12: Migrate DateInput, TimeInput, DurationInput and TimezoneSelect to projections](issues/12-date-time-duration-projection-migration.md) | 04 |
+| [12: Migrate DateInput, TimeInput and DurationInput to projections](issues/12-date-time-duration-projection-migration.md) | 04 |
 | [13: Migrate CronInput to projections](issues/13-cron-projection-migration.md) | 04 |
 | [14: Migrate path entry and filesystem browsing to projections](issues/14-filesystem-projection-migration.md) | 08 |
 | [15: Migrate Keypress and Keybind capture to projections](issues/15-key-capture-projection-migration.md) | 01, 04 |
+| [22: Migrate TimezoneSelect to projections](issues/22-timezone-projection-migration.md) | 09 |
 | [16: Migrate feedback components to output-only projections](issues/16-feedback-projection-migration.md) | 02, 04 |
-| [17: Consolidate native ownership in the I/O environment](issues/17-native-ownership-consolidation.md) | 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 21 |
+| [17: Consolidate native ownership in the I/O environment](issues/17-native-ownership-consolidation.md) | 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 21, 22 |
 | [20: Establish declarative recipe, custom adapter and transcript evidence baseline](issues/20-declarative-recipe-evidence-baseline.md) | None |
 | [21: Complete TextInput vertical-slice migration evidence](issues/21-textinput-vertical-slice-evidence-completion.md) | 01, 04, 20 |
 | [18: Re-establish public native evidence and compile boundaries](issues/18-public-evidence-and-compile-gate.md) | 17 |
@@ -28,4 +29,4 @@ This index implements [the component/terminal ownership specification](spec.md).
 
 ## Frontier notes
 
-Tickets 01, 02, 03 and 20 form the initial frontier. Ticket 04 unlocks most interactive migrations; tickets 08 and 05 unlock their dependent families. Migrations may proceed in parallel when their files do not overlap, but each must preserve scripted parity evidence before becoming default and must merge the integration tip before completion. Tickets 17-19 are gates and must not start early.
+Tickets 01, 02, 03 and 20 form the initial frontier. Ticket 04 unlocks most interactive migrations; tickets 08 and 05 unlock their dependent families. TimezoneSelect is split into ticket 22 because it is implemented through SearchSelect; this keeps the date/time/duration migration parallel while preserving the real choice/search dependency. Migrations may proceed in parallel when their files do not overlap, but each must preserve scripted parity evidence before becoming default and must merge the integration tip before completion. Tickets 17-19 are gates and must not start early.
