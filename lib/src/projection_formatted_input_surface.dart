@@ -462,6 +462,34 @@ final class ProjectionURLInputSessionAdapter implements PromptSurface {
   }
 }
 
+/// Runs the projection-based color-entry behavior through the owned
+/// session.
+Future<PromptResult<ColorValue?>> promptProjectionColorInputWithSession(
+  TerminalSession session, {
+  required String label,
+  bool required = true,
+  String initialValue = '',
+  InstructionDisplay instructions = InstructionDisplay.themeDefault,
+  List<String> supplementaryHelp = const [],
+  required ColorTheme colors,
+  required PromptStructure structure,
+}) {
+  final behavior = ProjectionColorInput(
+    label,
+    required: required,
+    initialValue: initialValue,
+    supplementaryHelp: supplementaryHelp,
+  );
+  return _promptProjectionTextLikeWithSession<ColorValue?>(
+    session,
+    blueprint: behavior.textInput(),
+    run: behavior.prompt,
+    instructions: instructions,
+    colors: colors,
+    structure: structure,
+  );
+}
+
 /// Runs the projection-based protected URL entry behavior through the owned
 /// session.
 Future<PromptResult<String>> promptProjectionURLInputWithSession(

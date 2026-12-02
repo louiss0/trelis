@@ -191,6 +191,42 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
           structure: structure,
         );
       }
+      // A loop-bottom projection presents its live preview after any
+      // validation error and before the editable view report, exactly as the
+      // pre-migration editor fired its change callback between them. The
+      // preview spine mirrors the legacy construction: no session, so
+      // screen-reader suppression never applies to preview rows.
+      final preview = projection.preview;
+      if (preview != null && projection.previewFresh) {
+        final previewSpine = _structureSpine(
+          profile,
+          structure: structure,
+          width: switch (profile) {
+            null => null,
+            final value => _textInputWidth(value),
+          },
+          background: colors.background,
+          border: colors.border,
+        );
+        if (preview.unavailable) {
+          previewSpine.hint(
+            runtime.output,
+            preview.rows.first.value,
+            foreground: colors.warning,
+            suppressInScreenReader: false,
+          );
+        } else {
+          for (var row = 0; row < preview.rows.length; row++) {
+            previewSpine.write(
+              runtime.output,
+              preview.rows[row].value,
+              foreground: colors.foreground,
+              compact: true,
+              closes: row == preview.rows.length - 1,
+            );
+          }
+        }
+      }
       final text =
           projection.editable.beforeCaret.value +
           projection.editable.afterCaret.value;
@@ -322,6 +358,21 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
         if (row.isNotEmpty) row,
     ];
     output.write('\x1b[s');
+    // Live preview rows belong to the same rewritten region, before
+    // the guidance rows, drawn with the live prefix and the foreground
+    // colour exactly as the pre-migration editor drew them.
+    final previewRows = projection.preview?.rows ?? const <DisplayText>[];
+    for (final previewRow in previewRows) {
+      output.write('\n\r\x1b[2K');
+      output.write(
+        _colorText(
+          '$livePrefix${previewRow.value}',
+          colors.foreground,
+          colors.background,
+          profile,
+        ),
+      );
+    }
     for (var index = 0; index < rows.length; index++) {
       output.write('\n\r\x1b[2K');
       final hintPrefix = usesStructurePrefix(structure)

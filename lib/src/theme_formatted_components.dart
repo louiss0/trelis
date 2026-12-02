@@ -59,6 +59,7 @@ import 'text_input.dart'
         TagInput,
         TagStyle,
         TerminalSession,
+        promptProjectionColorInputWithSession,
         promptProjectionEmailInputWithSession,
         promptProjectionIPAddressInputWithSession,
         promptProjectionNumberInputWithSession,
@@ -105,6 +106,7 @@ bool projectionPortInputSliceEnabled = true;
 bool projectionIPAddressInputSliceEnabled = true;
 bool projectionEmailInputSliceEnabled = true;
 bool projectionURLInputSliceEnabled = true;
+bool projectionColorInputSliceEnabled = true;
 
 /// A reusable prompt from the formatted-value family.
 final class ThemeFormattedPrompt<T> {
@@ -531,15 +533,26 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.color,
     label: label,
     essential: '$label CSS sRGB colour entry; the preview is textual.',
-    create: (palette, session, help) => ColorInput(
-      label,
-      required: required,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionColorInputSliceEnabled
+        ? promptProjectionColorInputWithSession(
+            session,
+            label: label,
+            required: required,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : ColorInput(
+            label,
+            required: required,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

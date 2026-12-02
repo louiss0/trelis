@@ -1,6 +1,7 @@
 import 'package:test/test.dart';
 import 'package:trelis/src/theme_formatted_components.dart'
     show
+        projectionColorInputSliceEnabled,
         projectionEmailInputSliceEnabled,
         projectionIPAddressInputSliceEnabled,
         projectionNumberInputSliceEnabled,
@@ -16,6 +17,7 @@ void main() {
       projectionIPAddressInputSliceEnabled = true;
       projectionEmailInputSliceEnabled = true;
       projectionURLInputSliceEnabled = true;
+      projectionColorInputSliceEnabled = true;
     });
     tearDown(() {
       projectionNumberInputSliceEnabled = true;
@@ -23,6 +25,7 @@ void main() {
       projectionIPAddressInputSliceEnabled = true;
       projectionEmailInputSliceEnabled = true;
       projectionURLInputSliceEnabled = true;
+      projectionColorInputSliceEnabled = true;
     });
 
     final richProfile = OutputProfile(
@@ -48,6 +51,7 @@ void main() {
       projectionIPAddressInputSliceEnabled = projection;
       projectionEmailInputSliceEnabled = projection;
       projectionURLInputSliceEnabled = projection;
+      projectionColorInputSliceEnabled = projection;
       final output = StringBuffer();
       final io = IoRecipe.scripted(
         input: Stream.value(input),
@@ -633,6 +637,144 @@ void main() {
           input: 'abc\x1b[D\x7f\x03',
           invoke: invoke,
           reason: 'url rich editing keys',
+        );
+      });
+    });
+
+    group('color input', () {
+      Future<PromptResult<Object?>> invoke(
+        StructuralTheme theme, {
+        bool required = true,
+        String initialValue = '',
+      }) => theme
+          .colorInput('Color', required: required, initialValue: initialValue)
+          .prompt();
+
+      test('acceptance matches in every interaction form', () async {
+        for (final interaction in [linear, rich, automatic, screenReader]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich || interaction == automatic
+                ? richProfile
+                : const OutputProfile(),
+            input: '#f00\r',
+            invoke: (t) => invoke(t),
+            reason: 'color accept',
+          );
+        }
+      });
+
+      test('initial value preview matches in linear and rich', () async {
+        for (final interaction in [linear, rich]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich ? richProfile : const OutputProfile(),
+            input: '\r',
+            invoke: (t) => invoke(t, initialValue: 'hsl(480 100% 50%)'),
+            reason: 'color initial preview',
+          );
+        }
+      });
+
+      test('invalidation withdrawal matches in linear and rich', () async {
+        for (final interaction in [linear, rich]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich ? richProfile : const OutputProfile(),
+            input: 'x\r',
+            invoke: (t) => invoke(t, initialValue: '#fff'),
+            reason: 'color invalidated draft',
+          );
+        }
+      });
+
+      test('editing after withdrawal restores the interpretation', () async {
+        for (final interaction in [linear, rich]) {
+          await expectParity(
+            interaction: interaction,
+            profile: interaction == rich ? richProfile : const OutputProfile(),
+            input: 'x\x7f\r',
+            invoke: (t) => invoke(t, initialValue: '#fff'),
+            reason: 'color repair after withdrawal',
+          );
+        }
+      });
+
+      test('validation failure then recovery matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'not-a-color\r\x15#0f0\r',
+          invoke: (t) => invoke(t),
+          reason: 'color validation recovery linear',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: 'not-a-color\r\x15#0f0\r',
+          invoke: (t) => invoke(t),
+          reason: 'color validation recovery rich',
+        );
+      });
+
+      test('optional empty submission matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\r',
+          invoke: (t) => invoke(t, required: false),
+          reason: 'color optional empty',
+        );
+      });
+
+      test('caret movement writes no linear preview rows', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '#abc\x1b[D\x1b[D\x1b[C\r',
+          invoke: (t) => invoke(t),
+          reason: 'color caret movement',
+        );
+      });
+
+      test('long literal preview rows match', () async {
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: 'rgba(12.345678 10 20 / 0.123456789)\r',
+          invoke: (t) => invoke(t),
+          reason: 'color long preview rich',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'rgba(12.345678 10 20 / 0.123456789)\r',
+          invoke: (t) => invoke(t),
+          reason: 'color long preview linear',
+        );
+      });
+
+      test('cancellation, interruption and input end match', () async {
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1b',
+          invoke: (t) => invoke(t),
+          reason: 'color escape cancel',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\x1b',
+          invoke: (t) => invoke(t),
+          reason: 'color linear escape cancel',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '',
+          invoke: (t) => invoke(t),
+          reason: 'color input end',
         );
       });
     });

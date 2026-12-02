@@ -31,6 +31,7 @@ import 'prompt_structure.dart';
 export 'prompt_result.dart';
 export 'formatted_values.dart'
     show
+        ColorValue,
         IPAddressValue,
         NumericAnswer,
         NumericConvention,
@@ -52,7 +53,6 @@ part 'masked_input.dart';
 part 'network_input.dart';
 part 'url_email_input.dart';
 part 'color_input.dart';
-part 'color_names.dart';
 part 'cron_input.dart';
 part 'timezone_snapshot.dart';
 part 'timezone_select.dart';

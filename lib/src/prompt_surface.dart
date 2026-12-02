@@ -139,6 +139,20 @@ final class TextInputSubmission {
   final bool containsPaste;
 }
 
+/// A live textual preview of the current draft, as the rows it is read as.
+///
+/// Previews are component-owned interpretations of the draft: the parsed
+/// value or the reason no preview is available. Rendering owns their
+/// measurement, colour and placement.
+final class TextInputPreview {
+  const TextInputPreview({required this.rows, required this.unavailable});
+
+  final List<DisplayText> rows;
+
+  /// Whether the preview withdraws interpretation rather than offering one.
+  final bool unavailable;
+}
+
 /// The current editable state of a text input.
 final class TextInputProjection extends PresentationProjection {
   const TextInputProjection({
@@ -151,6 +165,8 @@ final class TextInputProjection extends PresentationProjection {
     this.helpActive = false,
     this.containsPaste = false,
     this.submission,
+    this.preview,
+    this.previewFresh = false,
   });
 
   final DisplayText label;
@@ -162,6 +178,17 @@ final class TextInputProjection extends PresentationProjection {
   final bool helpActive;
   final bool containsPaste;
   final TextInputSubmission? submission;
+
+  /// The live preview of the current draft, when the component contract
+  /// includes one. Rich interaction rewrites preview rows inside the live
+  /// region on every repaint; linear interaction appends them only when
+  /// [previewFresh] reports a draft change.
+  final TextInputPreview? preview;
+
+  /// Whether the draft changed in the event this projection answers. Linear
+  /// preview output is a transcript event tied to change, never to caret
+  /// movement or key echo.
+  final bool previewFresh;
 }
 
 /// Which boolean family component a projection describes.
