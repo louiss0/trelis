@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/theme_formatted_components.dart'
-    show ThemeFormattedPrompt, projectionCronInputSliceEnabled;
+    show projectionCronInputSliceEnabled;
 import 'package:trelis/trelis.dart';
+
+import 'support/bounded_wait.dart';
 
 void main() {
   group('projection CronInput vertical slice', () {
@@ -33,18 +35,22 @@ void main() {
     }) async {
       projectionCronInputSliceEnabled = projection;
       final output = StringBuffer();
-      final result = await ThemeFormattedPrompt.cron(
-        'Schedule',
-        io: TerminalEnvironment.scripted(
+      final theme = PlainTheme(
+        io: IoRecipe.scripted(
           input: Stream.value(input),
           output: output,
           profile: profile ?? const OutputProfile(),
           supportsRich: profile != null,
         ),
         interaction: interaction,
-        profile: cronProfile,
-        preview: preview ? config() : null,
-      ).prompt();
+      );
+      final result = await theme
+          .cronInput(
+            'Schedule',
+            profile: cronProfile,
+            preview: preview ? config() : null,
+          )
+          .prompt();
       verify?.call(result);
       return output.toString();
     }
@@ -125,6 +131,25 @@ void main() {
           },
         );
       });
+
+      test('/cancel, interruption and EOF match byte-for-byte', () async {
+        await expectParity(
+          interaction: linear,
+          input: '/cancel\r',
+          verify: (result) => expect(result, isA<Cancelled<CronExpression>>()),
+        );
+        await expectParity(
+          interaction: linear,
+          input: '\x03',
+          verify: (result) =>
+              expect(result, isA<Interrupted<CronExpression>>()),
+        );
+        await expectParity(
+          interaction: linear,
+          input: 'partial',
+          verify: (result) => expect(result, isA<InputEnded<CronExpression>>()),
+        );
+      });
     });
 
     group('rich without a configured preview', () {
@@ -177,6 +202,26 @@ void main() {
           },
         );
       });
+
+      test(
+        'narrow geometry and colour rendering match byte-for-byte',
+        () async {
+          await expectParity(
+            interaction: rich,
+            profile: OutputProfile(
+              cursor: CapabilitySupport.supported,
+              styles: CapabilitySupport.supported,
+              colorDepth: ColorDepth.ansi16,
+              geometry: OutputGeometry.fixed(columns: 32, rows: 10),
+            ),
+            input: '*\t*\t*\t*\t*\r',
+            verify: (result) {
+              final accepted = result as Accepted<CronExpression>;
+              expect(accepted.value.expression, '* * * * *');
+            },
+          );
+        },
+      );
     });
 
     group('screen-reader without a configured preview', () {
@@ -232,6 +277,113 @@ void main() {
             final accepted = result as Accepted<CronExpression>;
             expect(accepted.value.expression, '* * * * *');
           },
+        );
+      });
+
+      test('active preview cancellation matches byte-for-byte', () async {
+        final longPreview = CronPreviewConfig(
+          providerTimeout: const Duration(seconds: 5),
+          zone: 'Etc/UTC',
+          reference: DateTime.utc(2024),
+          start: DateTime.utc(2024),
+          end: DateTime.utc(2030),
+          count: 1,
+          budget: 2000000,
+        );
+
+        Future<(PromptResult<CronExpression>, String)> run(
+          bool projection,
+        ) async {
+          projectionCronInputSliceEnabled = projection;
+          final input = StreamController<String>();
+          final output = StringBuffer();
+          final theme = PlainTheme(
+            io: IoRecipe.scripted(
+              input: input.stream,
+              output: output,
+              profile: const OutputProfile(),
+              supportsRich: false,
+            ),
+            interaction: linear,
+          );
+          final result = theme
+              .cronInput(
+                'Schedule',
+                profile: CronProfile.unix,
+                preview: longPreview,
+              )
+              .prompt();
+          input.add('0 0 31 2 *\r/preview\r');
+          await awaitOutputContains(output, 'Calculating preview');
+          input.add('/cancel\r');
+          await awaitOutputContains(output, 'Matching preview: cancelled');
+          input.add('/cancel\r');
+          final outcome = await result.timeout(const Duration(seconds: 3));
+          await input.close();
+          return (outcome, output.toString());
+        }
+
+        final projected = await run(true);
+        final legacy = await run(false);
+        expect(projected.$1, isA<Cancelled<CronExpression>>());
+        expect(legacy.$1, isA<Cancelled<CronExpression>>());
+        expect(projected.$2, legacy.$2);
+      });
+
+      test('active preview interruption matches byte-for-byte', () async {
+        final longPreview = CronPreviewConfig(
+          providerTimeout: const Duration(seconds: 5),
+          zone: 'Etc/UTC',
+          reference: DateTime.utc(2024),
+          start: DateTime.utc(2024),
+          end: DateTime.utc(2030),
+          count: 1,
+          budget: 2000000,
+        );
+
+        Future<(PromptResult<CronExpression>, String)> run(
+          bool projection,
+        ) async {
+          projectionCronInputSliceEnabled = projection;
+          final input = StreamController<String>();
+          final output = StringBuffer();
+          final theme = PlainTheme(
+            io: IoRecipe.scripted(
+              input: input.stream,
+              output: output,
+              profile: const OutputProfile(),
+              supportsRich: false,
+            ),
+            interaction: linear,
+          );
+          final result = theme
+              .cronInput(
+                'Schedule',
+                profile: CronProfile.unix,
+                preview: longPreview,
+              )
+              .prompt();
+          input.add('0 0 31 2 *\r/preview\r');
+          await awaitOutputContains(output, 'Calculating preview');
+          input.add('\x03');
+          final outcome = await result.timeout(const Duration(seconds: 3));
+          await input.close();
+          return (outcome, output.toString());
+        }
+
+        final projected = await run(true);
+        final legacy = await run(false);
+        expect(projected.$1, isA<Interrupted<CronExpression>>());
+        expect(legacy.$1, isA<Interrupted<CronExpression>>());
+        expect(projected.$2, legacy.$2);
+      });
+
+      test('EOF during review matches byte-for-byte', () async {
+        await expectParity(
+          interaction: linear,
+          preview: true,
+          input: '* * * * *\r',
+          verify: (result) => expect(result, isA<InputEnded<CronExpression>>()),
         );
       });
     });
