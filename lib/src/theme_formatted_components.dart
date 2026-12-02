@@ -77,7 +77,7 @@ import 'theme_session.dart'
 ///
 /// Scripted parity is captured while this remains false; the ticket-completion
 /// commit enables the projection implementation as the theme-owned default.
-bool projectionSliderSliceEnabled = false;
+bool projectionSliderSliceEnabled = true;
 
 enum ThemeFormattedComponent {
   slider,

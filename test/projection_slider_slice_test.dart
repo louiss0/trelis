@@ -5,6 +5,8 @@ import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/prompt_result.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart' as public_api;
+import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/text_input.dart'
     show
         promptProjectionRangeSliderWithSession,
@@ -271,4 +273,146 @@ void main() {
 
     expect(result, isA<Unavailable<String>>());
   });
+
+  group('default theme projection path', () {
+    test(
+      'public rich slider editing keeps caret and outcome semantics',
+      () async {
+        final theme = public_api.PlainTheme(
+          io: public_api.TerminalEnvironment.scripted(
+            input: Stream.value('\t\r\x1b[D\x7f3\r\t\r'),
+            output: StringBuffer(),
+            profile: _richProfile,
+            supportsRich: true,
+          ),
+          interaction: const InteractionPreferences(mode: PromptMode.rich),
+        );
+
+        final result = await theme
+            .slider(
+              'S',
+              minimum: '0',
+              maximum: '99',
+              step: '1',
+              initialValue: '12',
+            )
+            .prompt();
+
+        expect((result as public_api.Accepted<String>).value, '32');
+      },
+    );
+
+    test('public linear slider command help reaches the transcript', () async {
+      final output = StringBuffer();
+      final theme = public_api.PlainTheme(
+        io: public_api.TerminalEnvironment.scripted(
+          input: Stream.value('/help\r/cancel\r'),
+          output: output,
+          profile: const OutputProfile(glyphs: GlyphSet.ascii),
+          environment: const {'NO_COLOR': '1'},
+        ),
+        interaction: const InteractionPreferences(mode: PromptMode.linear),
+      );
+
+      final result = await theme
+          .slider(
+            'Level',
+            minimum: '0',
+            maximum: '1',
+            step: '0.1',
+            precision: 1,
+            units: 'dB',
+          )
+          .prompt();
+
+      expect(result, isA<public_api.Cancelled<String>>());
+      expect(output.toString(), contains('Help: Entering the value'));
+      expect(output.toString(), contains('units dB'));
+    });
+
+    test('public linear range preserves endpoint roles and review', () async {
+      final output = StringBuffer();
+      final theme = public_api.PlainTheme(
+        io: public_api.TerminalEnvironment.scripted(
+          input: Stream.value('8\r2\r\x7f1\r\r\r'),
+          output: output,
+          profile: const OutputProfile(glyphs: GlyphSet.ascii),
+          environment: const {'NO_COLOR': '1'},
+        ),
+        interaction: const InteractionPreferences(mode: PromptMode.linear),
+      );
+
+      final result = await theme
+          .rangeSlider('R', minimum: '0', maximum: '10', step: '1')
+          .prompt();
+
+      expect((result as public_api.Accepted<(String, String)>).value, (
+        '1',
+        '2',
+      ));
+      expect(output.toString(), contains('must remain ordered'));
+    });
+  });
+
+  test(
+    'renderer owns colour and glyph interpretation from the output profile',
+    () async {
+      final palette = ColorThemes.terminalDefault.copyWith(
+        foreground: TerminalColor.rgb(200, 100, 50),
+      );
+      final colored = StringBuffer();
+      await TerminalSession.run(
+        (session) => promptProjectionSliderWithSession(
+          session,
+          label: 'Volume',
+          minimum: '0',
+          maximum: '1',
+          step: '1',
+          initialValue: '0',
+          colors: palette,
+          structure: PromptStructure.box,
+        ),
+        source: ScriptedInput(
+          Stream.value('\t\t\r'),
+          colored,
+          outputProfile: OutputProfile(
+            cursor: CapabilitySupport.supported,
+            styles: CapabilitySupport.supported,
+            colorDepth: ColorDepth.rgb,
+            glyphs: GlyphSet.unicode,
+            geometry: OutputGeometry.fixed(columns: 40, rows: 8),
+          ),
+        ),
+        mode: PromptMode.rich,
+      );
+      expect(colored.toString(), contains('\x1b[38;2;200;100;50;'));
+      expect(colored.toString(), contains('┌'));
+
+      final ascii = StringBuffer();
+      await TerminalSession.run(
+        (session) => promptProjectionSliderWithSession(
+          session,
+          label: 'Volume',
+          minimum: '0',
+          maximum: '1',
+          step: '1',
+          initialValue: '0',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.box,
+        ),
+        source: ScriptedInput(
+          Stream.value('\t\t\r'),
+          ascii,
+          outputProfile: OutputProfile(
+            cursor: CapabilitySupport.supported,
+            glyphs: GlyphSet.ascii,
+            geometry: OutputGeometry.fixed(columns: 40, rows: 8),
+          ),
+        ),
+        mode: PromptMode.rich,
+      );
+      expect(ascii.toString(), contains('+'));
+      expect(ascii.toString(), isNot(contains('┌')));
+    },
+  );
 }

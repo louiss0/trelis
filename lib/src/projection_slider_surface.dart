@@ -141,6 +141,7 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
           validation: projection.validation,
           message: projection.message,
           messageIsWarning: projection.messageIsWarning,
+          transientHelp: projection.helpActive ? null : projection.help,
         );
       }
       return;
@@ -155,6 +156,7 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
           validation: projection.validation,
           message: projection.message,
           messageIsWarning: projection.messageIsWarning,
+          transientHelp: projection.helpActive ? null : projection.help,
         );
       }
       return;
@@ -199,6 +201,7 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
     required DisplayText? validation,
     required DisplayText? message,
     required bool messageIsWarning,
+    List<DisplayText>? transientHelp,
   }) {
     runtime.write(() {
       if (editor != null) {
@@ -242,11 +245,11 @@ final class ProjectionSliderSessionAdapter implements PromptSurface {
 
       _writeWarningOrMessage(validation, message, messageIsWarning);
 
-      final transientHelp = editor?.help;
-      if (editor != null && transientHelp != null && !editor.helpActive) {
+      final helpLines = transientHelp ?? editor?.help;
+      if (helpLines != null && editor?.helpActive != true) {
         _spineWriter().write(
           runtime.output,
-          transientHelp.map((line) => line.value).join('\n'),
+          helpLines.map((line) => line.value).join('\n'),
           foreground: colors.muted,
           closes: true,
           prose: true,
