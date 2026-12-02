@@ -26,11 +26,27 @@ import 'feedback.dart'
         TextKind,
         feedbackFrameWaiting,
         structureFeedbackLine;
+import 'feedback_surface.dart'
+    show
+        FeedbackMessageProjection,
+        FeedbackProgressKind,
+        FeedbackProgressProjection,
+        FeedbackProjection,
+        FeedbackSpinnerKind,
+        FeedbackSpinnerProjection,
+        FeedbackSummaryProjection,
+        FeedbackSurface,
+        FeedbackTaskGroupProjection,
+        FeedbackTaskOutcomeProjection,
+        FeedbackTaskState,
+        feedbackOutcomeState,
+        feedbackTextState;
 import 'output_profile.dart' show GlyphSet, OutputProfile;
 import 'presentation.dart' show DisplayText;
 import 'prompt_structure.dart'
     show PromptStructure, structureSpinFrame, structureWaitGlyph;
 import 'state_help_presentation.dart' show StateGlyphs, Status, renderStatus;
+import 'text_input.dart' show PromptMode, TerminalSessionFeedbackRegion;
 import 'theme_session.dart'
     show ThemeFeedbackHandle, ThemeSession, ThemeSessionHandle;
 
@@ -80,6 +96,125 @@ final class ThemeFeedbackRenderer implements FeedbackRenderer {
       background: palette.background,
       depth: profile.colorDepth,
     );
+  }
+
+  /// Whether this projection is a repaintable live-region snapshot.
+  ///
+  /// The session region still owns the final decision: modal help, an active
+  /// prompt frame, linear output, or a short screen turns the same submission
+  /// into deferred or committed transcript output.
+  bool usesLiveRepaint(FeedbackProjection projection) =>
+      !screenReader &&
+      switch (projection) {
+        FeedbackSpinnerProjection(:final kind) =>
+          kind == FeedbackSpinnerKind.running,
+        FeedbackTaskGroupProjection() => true,
+        _ => false,
+      };
+
+  /// Interprets one semantic feedback projection with this period's theme,
+  /// palette, output profile, geometry, glyphs, and interaction facts.
+  String renderProjection(FeedbackProjection projection) =>
+      switch (projection) {
+        FeedbackTaskGroupProjection(:final tasks) =>
+          tasks.map((task) => render(_taskLine(task))).join('\n'),
+        FeedbackTaskOutcomeProjection(:final task) => render(_taskLine(task)),
+        FeedbackSummaryProjection(:final tasks) => [
+          render(
+            const FeedbackLine('Summary:', state: FeedbackState.information),
+          ),
+          for (final task in tasks) render(_summaryTaskLine(task)),
+        ].join('\n'),
+        _ => render(_projectionLine(projection)),
+      };
+
+  FeedbackLine _projectionLine(FeedbackProjection projection) =>
+      switch (projection) {
+        FeedbackMessageProjection(:final message, :final kind) => FeedbackLine(
+          message.value,
+          state: feedbackTextState(kind),
+        ),
+        FeedbackProgressProjection() => _progressLine(projection),
+        FeedbackSpinnerProjection() => _spinnerLine(projection),
+        _ => throw ArgumentError.value(
+          projection,
+          'projection',
+          'Unsupported feedback projection',
+        ),
+      };
+
+  FeedbackLine _progressLine(FeedbackProgressProjection projection) {
+    final label = projection.label.value;
+    if (projection.kind == FeedbackProgressKind.outcome) {
+      final outcome = projection.outcome!;
+      final detail = projection.detail;
+      return FeedbackLine(
+        '$label: ${outcome.name}${detail == null ? '' : ': ${detail.value}'}',
+        state: feedbackOutcomeState(outcome),
+      );
+    }
+    if (projection.kind == FeedbackProgressKind.phase) {
+      return FeedbackLine(
+        '$label: running, ${projection.phase!.value}',
+        state: FeedbackState.running,
+      );
+    }
+
+    final total = projection.total;
+    final completed = projection.completed;
+    final rich = _handle?.interaction.mode == PromptMode.rich;
+    final value = total == null
+        ? 'indeterminate'
+        : '${completed! * 100 ~/ total}%${rich ? ' ($completed/$total)' : ''}';
+    final recalculated = projection.kind == FeedbackProgressKind.recalculated;
+    return FeedbackLine(
+      '$label: ${recalculated ? 'recalculated' : 'running'}, $value',
+      state: recalculated || total != null
+          ? FeedbackState.progress
+          : FeedbackState.running,
+    );
+  }
+
+  FeedbackLine _spinnerLine(FeedbackSpinnerProjection projection) {
+    final label = projection.label.value;
+    if (projection.kind == FeedbackSpinnerKind.outcome) {
+      final outcome = projection.outcome!;
+      final detail = projection.detail;
+      return FeedbackLine(
+        '$label: ${outcome.name}${detail == null ? '' : ': ${detail.value}'}',
+        state: feedbackOutcomeState(outcome),
+      );
+    }
+    return FeedbackLine(
+      '$label: ${projection.activity!.value}',
+      state: FeedbackState.running,
+      frame: projection.frame,
+    );
+  }
+
+  FeedbackLine _taskLine(FeedbackTaskState task) => FeedbackLine(
+    '${task.name.value}: ${_taskDescription(task)}',
+    state: task.outcome == null
+        ? FeedbackState.running
+        : feedbackOutcomeState(task.outcome!),
+    frame: task.frame,
+  );
+
+  FeedbackLine _summaryTaskLine(FeedbackTaskState task) => FeedbackLine(
+    '${task.name.value}: ${_taskDescription(task)}',
+    state: task.outcome == null
+        ? FeedbackState.information
+        : feedbackOutcomeState(task.outcome!),
+  );
+
+  String _taskDescription(FeedbackTaskState task) {
+    final outcome = task.outcome;
+    if (outcome != null) {
+      final detail = task.detail;
+      return '${outcome.name}${detail == null ? '' : ': ${detail.value}'}';
+    }
+    final phase = task.phase;
+    return '${task.activity!.name}${phase == null ? '' : ', ${phase.value}'}';
   }
 
   String _body(FeedbackLine line, StateGlyphs glyphs, bool screenReader) {
@@ -164,6 +299,101 @@ final class ThemeFeedbackRenderer implements FeedbackRenderer {
     }
     flush();
     return lines.isEmpty ? <String>[''] : lines;
+  }
+}
+
+/// Session-backed output-only feedback surface.
+///
+/// This adapter belongs to theme-owned rendering: it converts each semantic
+/// projection through [ThemeFeedbackRenderer] and delegates live-region,
+/// modal-help deferral, compaction, and serialized writer ordering to the
+/// session feedback region. It has no prompt-input or environment access.
+final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
+  factory ThemeFeedbackProjectionSurface({
+    required ThemeFeedbackRenderer renderer,
+    required TerminalSessionFeedbackRegion region,
+  }) => ThemeFeedbackProjectionSurface._(renderer, region);
+
+  ThemeFeedbackProjectionSurface._(this._renderer, this._region);
+
+  final ThemeFeedbackRenderer _renderer;
+  final TerminalSessionFeedbackRegion _region;
+  final Map<String, String> _taskSnapshots = {};
+  String? _spinnerSnapshot;
+  bool _completed = false;
+
+  @override
+  void present(FeedbackProjection projection) {
+    if (_completed) {
+      throw StateError('Feedback surface is already complete.');
+    }
+    if (projection case FeedbackSpinnerProjection(
+      kind: FeedbackSpinnerKind.running,
+      :final label,
+      :final activity,
+    )) {
+      // Frame advancement is repaint state, not a new transcript occurrence.
+      // When no live row can repaint, only a semantic activity change is
+      // committed; modal help still receives that changed snapshot because
+      // writeLiveSnapshot itself owns deferral.
+      final snapshot = '${label.value}\x00${activity!.value}';
+      if (!_region.live && snapshot == _spinnerSnapshot) return;
+      _spinnerSnapshot = snapshot;
+      final rendered = _renderer.renderProjection(projection);
+      _region.writeLiveSnapshot(rendered, transcriptFallback: rendered);
+      return;
+    }
+    if (projection is FeedbackTaskGroupProjection) {
+      final current = {
+        for (final task in projection.tasks)
+          task.name.value: _taskSnapshot(task),
+      };
+      final rendered = _renderer.renderProjection(projection);
+      if (_region.live) {
+        _taskSnapshots
+          ..clear()
+          ..addAll(current);
+        _region.writeLiveSnapshot(rendered, transcriptFallback: rendered);
+        return;
+      }
+      final changed = [
+        for (final task in projection.tasks)
+          if (_taskSnapshots[task.name.value] != current[task.name.value]) task,
+      ];
+      _taskSnapshots
+        ..clear()
+        ..addAll(current);
+      if (changed.isEmpty) return;
+      _region.writeLiveSnapshot(
+        rendered,
+        transcriptFallback: _renderer.renderProjection(
+          FeedbackTaskGroupProjection(changed),
+        ),
+      );
+      return;
+    }
+    final rendered = _renderer.renderProjection(projection);
+    if (_renderer.usesLiveRepaint(projection)) {
+      _region.writeLive(rendered);
+    } else {
+      _region.write(rendered);
+    }
+  }
+
+  String _taskSnapshot(FeedbackTaskState task) => [
+    task.activity?.name ?? '',
+    task.phase?.value ?? '',
+    task.outcome?.name ?? '',
+    task.detail?.value ?? '',
+  ].join('\x00');
+
+  @override
+  void complete() {
+    if (_completed) {
+      throw StateError('Feedback surface is already complete.');
+    }
+    _completed = true;
+    _region.retire();
   }
 }
 
