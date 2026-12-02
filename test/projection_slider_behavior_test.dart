@@ -226,6 +226,95 @@ void main() {
       },
     );
 
+    test('linear initial value submits with its exact spelling', () async {
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+
+      final result = await ProjectionSlider(
+        'Volume',
+        minimum: '0',
+        maximum: '1',
+        step: '0.2',
+        initialValue: '0.40',
+        precision: 2,
+      ).prompt(surface);
+
+      expect((result as Accepted<String>).value, '0.40');
+    });
+
+    test(
+      'boundary editor keys move the caret and paging keys are consumed',
+      () async {
+        final surface = _FakeSurface(const [
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+          PromptKeyEvent(PromptSurfaceKey.home),
+          PromptKeyEvent(PromptSurfaceKey.delete),
+          PromptTextEvent('3'),
+          PromptKeyEvent(PromptSurfaceKey.pageUp),
+          PromptKeyEvent(PromptSurfaceKey.pageDown),
+          PromptKeyEvent(PromptSurfaceKey.end),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+
+        final result = await ProjectionSlider(
+          'S',
+          minimum: '0',
+          maximum: '99',
+          step: '1',
+          initialValue: '12',
+        ).prompt(surface);
+
+        expect((result as Accepted<String>).value, '32');
+      },
+    );
+
+    test(
+      'exact decimal arithmetic avoids binary rounding across zero',
+      () async {
+        final surface = _FakeSurface(const [
+          PromptKeyEvent(PromptSurfaceKey.arrowRight),
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+
+        final result = await ProjectionSlider(
+          'Offset',
+          minimum: '-1',
+          maximum: '1',
+          step: '0.2',
+          initialValue: '-0.2',
+        ).prompt(surface);
+
+        expect((result as Accepted<String>).value, '0.0');
+      },
+    );
+
+    test('input failure propagates as the original failure', () async {
+      final error = StateError('scripted input failed');
+      await expectLater(
+        ProjectionSlider('S', minimum: '0', maximum: '2', step: '1').prompt(
+          _FakeSurface([PromptInputFailureEvent(error, StackTrace.current)]),
+        ),
+        throwsA(same(error)),
+      );
+      await expectLater(
+        ProjectionRangeSlider(
+          'R',
+          minimum: '0',
+          maximum: '2',
+          step: '1',
+        ).prompt(
+          _FakeSurface([PromptInputFailureEvent(error, StackTrace.current)]),
+        ),
+        throwsA(same(error)),
+      );
+    });
+
     test('configuration and precision reject rounding', () {
       expect(
         () => ProjectionSlider(
@@ -307,6 +396,27 @@ void main() {
       final projections = surface.projections.cast<RangeSliderProjection>();
       expect(projections.first.minimumGap, '2');
       expect(projections.map((p) => (p.lower, p.upper)), contains(('3', '6')));
+    });
+
+    test('linear initial endpoints submit unchanged through review', () async {
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.enter),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+
+      final result = await ProjectionRangeSlider(
+        'R',
+        minimum: '0',
+        maximum: '10',
+        step: '1',
+        minimumGap: '2',
+        initialLower: '3.0',
+        initialUpper: '5.0',
+        precision: 1,
+      ).prompt(surface);
+
+      expect((result as Accepted<(String, String)>).value, ('3.0', '5.0'));
     });
 
     test('pair validation preserves grid precision and gap exactly', () {
