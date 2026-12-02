@@ -359,18 +359,16 @@ final class ProjectionDurationInputSessionAdapter implements PromptSurface {
         label: DisplayText.from(''),
         context: DisplayText.from(''),
         editable: TextInputEditableRegion(
-          beforeCaret: DisplayText.from(displayMap.displayBetween(start, caret)),
+          beforeCaret: DisplayText.from(
+            displayMap.displayBetween(start, caret),
+          ),
           afterCaret: DisplayText.from(displayMap.displayBetween(caret, end)),
         ),
       ),
     );
     final editable = _slot(composition, PresentationSlot.body);
     final previewRows = projection.interpretation.split('\n');
-    final headingHint = _headingLiveHint(
-      structure,
-      ascii: ascii,
-      width: width,
-    );
+    final headingHint = _headingLiveHint(structure, ascii: ascii, width: width);
     final hintWidth = width == null
         ? null
         : ((headingHint?.width ?? width) - (headingHint?.cells ?? liveCells))
@@ -411,12 +409,7 @@ final class ProjectionDurationInputSessionAdapter implements PromptSurface {
           : livePrefix;
       output.write('\n\r\x1b[2K');
       output.write(
-        _colorText(
-          '$hintPrefix$row',
-          colors.muted,
-          colors.background,
-          profile,
-        ),
+        _colorText('$hintPrefix$row', colors.muted, colors.background, profile),
       );
     }
     output.write('\x1b[J\x1b[u');

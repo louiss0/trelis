@@ -104,55 +104,106 @@ void main() {
       geometry: OutputGeometry.fixed(columns: 80, rows: 24),
     );
 
-    test('simple accept matches the legacy path in every interaction form', () async {
-      await expectParity(interaction: linear);
-      await expectParity(interaction: rich, profile: richProfile);
-      await expectParity(interaction: screenReader);
-    });
+    test(
+      'simple accept matches the legacy path in every interaction form',
+      () async {
+        await expectParity(interaction: linear);
+        await expectParity(interaction: rich, profile: richProfile);
+        await expectParity(interaction: screenReader);
+      },
+    );
 
     test('editing and interpretation updates match the legacy path', () async {
       await expectParity(interaction: linear, input: '1sX\x7f\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '1sX\x7f\r');
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '1sX\x7f\r',
+      );
       await expectParity(interaction: screenReader, input: '1sX\x7f\r');
     });
 
     test('validation failure and recovery match the legacy path', () async {
       await expectParity(interaction: linear, input: 'bad\r1h\r');
-      await expectParity(interaction: rich, profile: richProfile, input: 'bad\r1h\r');
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: 'bad\r1h\r',
+      );
     });
 
     test('empty submission validation matches the legacy path', () async {
       await expectParity(interaction: linear, input: '\r1h\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '\r1h\r');
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '\r1h\r',
+      );
     });
 
-    test('help output matches the legacy path in every interaction form', () async {
-      await expectParity(interaction: linear, input: '/help\r\x7f\x7f\x7f\x7f\x7f1s\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '\x1bOP\x1b1s\r');
-    });
+    test(
+      'help output matches the legacy path in every interaction form',
+      () async {
+        await expectParity(
+          interaction: linear,
+          input: '/help\r\x7f\x7f\x7f\x7f\x7f1s\r',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1bOP\x1b1s\r',
+        );
+      },
+    );
 
     test('cancellation matches the legacy path', () async {
       await expectParity(interaction: linear, input: '/cancel\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '\x1b');
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '\x1b',
+      );
     });
 
     test('interruption and input end match the legacy path', () async {
       await expectParity(interaction: linear, input: '\x03');
       await expectParity(interaction: linear, input: '');
-      await expectParity(interaction: rich, profile: richProfile, input: '\x03');
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '\x03',
+      );
       await expectParity(interaction: rich, profile: richProfile, input: '');
     });
 
     test('paste frames match the legacy path', () async {
       await expectParity(interaction: linear, input: '\x1b[200~1h\x1b[201~\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '\x1b[200~1h\x1b[201~\r');
-      await expectParity(interaction: linear, input: '\x1b[200~1\nh\x1b[201~1s\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '\x1b[200~1\nh\x1b[201~1s\r');
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '\x1b[200~1h\x1b[201~\r',
+      );
+      await expectParity(
+        interaction: linear,
+        input: '\x1b[200~1\nh\x1b[201~1s\r',
+      );
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '\x1b[200~1\nh\x1b[201~1s\r',
+      );
     });
 
     test('caret movement and deletion match the legacy path', () async {
-      await expectParity(interaction: linear, input: '1h\x1b[D\x1b[D5\x1b[3~\r');
-      await expectParity(interaction: rich, profile: richProfile, input: '1h\x1b[D\x1b[D5\x1b[3~\r');
+      await expectParity(
+        interaction: linear,
+        input: '1h\x1b[D\x1b[D5\x1b[3~\r',
+      );
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '1h\x1b[D\x1b[D5\x1b[3~\r',
+      );
     });
 
     test('calendar-relative mode matches the legacy path', () async {
@@ -170,8 +221,19 @@ void main() {
     });
 
     test('signed and initial values match the legacy path', () async {
-      await expectParity(interaction: linear, input: '\r', signed: true, initialValue: '-1h');
-      await expectParity(interaction: rich, profile: richProfile, input: '\r', signed: true, initialValue: '-1h');
+      await expectParity(
+        interaction: linear,
+        input: '\r',
+        signed: true,
+        initialValue: '-1h',
+      );
+      await expectParity(
+        interaction: rich,
+        profile: richProfile,
+        input: '\r',
+        signed: true,
+        initialValue: '-1h',
+      );
     });
 
     test('projection results carry the parsed typed value', () async {

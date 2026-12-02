@@ -77,9 +77,8 @@ DurationValue? parseDurationValue(
       if (factor == null) return null;
       final parts = number.split('.');
       final numerator = BigInt.parse(parts.join()) * BigInt.from(factor);
-      final denominator = BigInt.from(
-        10,
-      ).pow(parts.length == 2 ? parts[1].length : 0);
+      final denominator = BigInt.from(10)
+          .pow(parts.length == 2 ? parts[1].length : 0);
       if (numerator % denominator != BigInt.zero) return null;
       total += numerator ~/ denominator;
       if (total > _limit) return null;
@@ -105,7 +104,12 @@ DurationValue? parseDurationValue(
       total < BigInt.from(minimumMicroseconds)) {
     return null;
   }
-  return DurationValue._(text, durationMode, total, Map.unmodifiable(components));
+  return DurationValue._(
+    text,
+    durationMode,
+    total,
+    Map.unmodifiable(components),
+  );
 }
 
 /// The interpretation of a duration draft, and whether it is available.

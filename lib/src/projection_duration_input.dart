@@ -94,8 +94,7 @@ final class ProjectionDurationInput {
     var writeInterpretation = true;
 
     String helpText({required bool linearControls}) {
-      const constraints =
-          'A value is required; maximum $_maxLength graphemes.';
+      const constraints = 'A value is required; maximum $_maxLength graphemes.';
       final controls = linearControls
           ? r'Enter text to submit. Exact /help and /cancel are commands. Use \/help or \/cancel for literal commands; double a leading backslash to enter one. Identified paste is literal; unframed paste cannot be distinguished from typing.'
           : 'Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts.';
@@ -120,9 +119,7 @@ final class ProjectionDurationInput {
           interpretation: current.text,
           interpretationUnavailable: current.unavailable,
           interpretationInTranscript: writeInterpretation,
-          validation: validation == null
-              ? null
-              : DisplayText.from(validation!),
+          validation: validation == null ? null : DisplayText.from(validation!),
           notice: notice == null ? null : DisplayText.from(notice!),
           help: helpVisible || helpTranscriptPending
               ? [
