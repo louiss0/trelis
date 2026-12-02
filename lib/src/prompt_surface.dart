@@ -1426,6 +1426,168 @@ final class SecretInputProjection extends PresentationProjection {
   final SecretInputSubmission? submission;
 }
 
+/// Which filesystem-family component a projection describes.
+enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker }
+
+/// The workflow stage a filesystem projection is presenting.
+enum FilesystemProjectionStage { entry, browse, literalPath, review }
+
+/// The semantic presentation kind of one filesystem notice occurrence.
+enum FilesystemNoticeKind { body, muted, accent, warning, success }
+
+/// One immutable filesystem entry in a browsing projection.
+///
+/// References are display-list positions owned by behavior. They are stable
+/// only for the listing that produced them; rendering must not infer filesystem
+/// identity, ordering policy or target validity beyond these semantic facts.
+final class FilesystemBrowsingEntry {
+  const FilesystemBrowsingEntry({
+    required this.reference,
+    required this.path,
+    required this.name,
+    required this.type,
+    required this.hidden,
+  });
+
+  final int reference;
+  final String path;
+  final String name;
+  final String type;
+  final bool hidden;
+}
+
+/// One path or action completion candidate known to filesystem behavior.
+///
+/// Completion is semantic data only in this migration slice: behavior preserves
+/// the existing editing contract and does not use terminal geometry or glyphs
+/// to decide how candidates are displayed.
+final class FilesystemCompletionCandidate {
+  const FilesystemCompletionCandidate({
+    required this.text,
+    required this.completion,
+    required this.kind,
+  });
+
+  /// The candidate's display spelling.
+  final String text;
+
+  /// The text that would complete the current draft or action entry.
+  final String completion;
+
+  /// `path`, `directory`, `file`, `link` or `action`.
+  final String kind;
+}
+
+/// The current editable state of one filesystem workflow stage.
+final class FilesystemEditorProjection {
+  const FilesystemEditorProjection({
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.containsPaste = false,
+    this.visible = true,
+  });
+
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+  final bool containsPaste;
+
+  /// Whether this emission should paint the editable view. Terminal accepted
+  /// submissions still carry final editing evidence without repainting it.
+  final bool visible;
+}
+
+/// Submission-attempt evidence carried with a filesystem projection.
+final class FilesystemSubmission {
+  const FilesystemSubmission({
+    required this.stage,
+    required this.entry,
+    this.candidate,
+    required this.isLiteral,
+    required this.containsPaste,
+    required this.accepted,
+  });
+
+  final FilesystemProjectionStage stage;
+  final String entry;
+  final String? candidate;
+  final bool isLiteral;
+  final bool containsPaste;
+  final bool accepted;
+}
+
+/// One ordered semantic notice produced by filesystem behavior.
+final class FilesystemPresentationNotice {
+  const FilesystemPresentationNotice(
+    this.text, {
+    this.kind = FilesystemNoticeKind.body,
+    this.closes = false,
+  });
+
+  final String text;
+  final FilesystemNoticeKind kind;
+  final bool closes;
+}
+
+/// The current behavior state of PathInput, FilePicker or DirectoryPicker.
+///
+/// This projection carries task facts only: path draft, completion candidates,
+/// browsing state, validation, help and submission metadata. Row measurement,
+/// width, glyphs, colour, geometry, terminal acquisition and restoration are
+/// deliberately absent and remain renderer/session concerns.
+final class FilesystemProjection extends PresentationProjection {
+  const FilesystemProjection({
+    required this.label,
+    required this.kind,
+    required this.stage,
+    required this.target,
+    required this.base,
+    this.currentDirectory,
+    this.allowNonexistent = false,
+    this.showHidden = false,
+    this.entries = const [],
+    this.listingError,
+    this.redrawBrowsing = false,
+    this.editor,
+    this.completionCandidates = const [],
+    this.notices = const [],
+    this.validation,
+    this.validationIsNotice = false,
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final FilesystemProjectionKind kind;
+  final FilesystemProjectionStage stage;
+
+  /// `any`, `file` or `directory`; target semantics remain behavior-owned.
+  final String target;
+  final String base;
+  final String? currentDirectory;
+  final bool allowNonexistent;
+  final bool showHidden;
+  final List<FilesystemBrowsingEntry> entries;
+  final String? listingError;
+
+  /// Whether the browsing/listing frame changed and must be presented again.
+  final bool redrawBrowsing;
+
+  final FilesystemEditorProjection? editor;
+  final List<FilesystemCompletionCandidate> completionCandidates;
+  final List<FilesystemPresentationNotice> notices;
+
+  final DisplayText? validation;
+  final bool validationIsNotice;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final List<DisplayText>? transcriptHelp;
+  final FilesystemSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
