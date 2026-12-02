@@ -126,16 +126,24 @@ final class _ChoiceEntry {
     }
   }
 
-  /// Restarts entry editing with a retained answer, protecting exact command
-  /// spellings exactly as re-entering the shared line editor always did.
+  /// Restarts entry editing with a retained answer. Radio re-enters the
+  /// shared line editor without its submission provenance, which is exactly
+  /// what enables its synthetic command protection; Select carries the
+  /// submitted per-grapheme provenance forward and therefore does not add
+  /// another synthetic prefix.
   void retain(
     String text,
     Set<String> extraCommands, {
-    bool protectCommands = true,
-    bool pasted = false,
+    required bool protectCommands,
+    required List<bool> submittedProvenance,
   }) {
     chars = text.characters.toList();
-    provenance = List<bool>.filled(chars.length, pasted, growable: true);
+    provenance = [
+      for (var index = 0; index < chars.length; index++)
+        !protectCommands &&
+            index < submittedProvenance.length &&
+            submittedProvenance[index],
+    ];
     pos = chars.length;
     synthetic = -1;
     if (protectCommands &&
@@ -151,25 +159,32 @@ final class _ChoiceEntry {
   }
 
   /// Resolves command quoting and returns the answer text plus provenance.
-  ({String text, bool literal, bool containsPaste}) submitted(
-    Set<String> extraCommands,
-  ) {
-    var value = text;
+  ///
+  /// Command unquoting is a linear-line-editor fact. Rich filter entry submits
+  /// its text unchanged, while retained-provenance evidence follows the shared
+  /// editor: an untransformed value keeps its exact per-grapheme flags, and a
+  /// value unquoted or synthetically unprotected is marked literal as a whole.
+  ({String text, bool literal, bool containsPaste, List<bool> provenance})
+  submitted(Set<String> extraCommands, {bool linear = true}) {
+    final original = text;
+    var value = original;
     final literal =
         synthetic >= 0 ||
         provenance.contains(true) ||
-        value.startsWith(r'\\') ||
-        (value.startsWith(r'\') &&
-            {
-              '/cancel',
-              '/help',
-              ...extraCommands,
-            }.contains(value.substring(1)));
+        (linear &&
+            (value.startsWith(r'\\') ||
+                (value.startsWith(r'\') &&
+                    {
+                      '/cancel',
+                      '/help',
+                      ...extraCommands,
+                    }.contains(value.substring(1)))));
     if (synthetic >= 0) {
       final answer = chars.toList();
       answer[synthetic] = answer[synthetic].substring(1);
       value = answer.join();
-    } else if (!provenance.contains(true) &&
+    } else if (linear &&
+        !provenance.contains(true) &&
         (value.startsWith(r'\\') ||
             (value.startsWith(r'\') &&
                 {
@@ -183,6 +198,9 @@ final class _ChoiceEntry {
       text: value,
       literal: literal,
       containsPaste: provenance.contains(true),
+      provenance: value == original
+          ? List<bool>.of(provenance)
+          : List<bool>.filled(value.characters.length, literal),
     );
   }
 }
@@ -247,9 +265,7 @@ final class ProjectionSingleChoice<T> {
         : 'Up/Down move the focus; Enter accepts the focused enabled choice; Escape dismisses help or cancels; Ctrl+C interrupts.';
     final component =
         'Help: $_kindName. $unavailableText $controls $defaultText';
-    return linear && screenReader && supplementaryHelp.isNotEmpty
-        ? [component, ...supplementaryHelp].join(' ')
-        : component;
+    return component;
   }
 
   Future<PromptResult<T>> prompt(PromptSurface surface) async {
@@ -308,7 +324,7 @@ final class ProjectionSingleChoice<T> {
               ? [
                   for (final line
                       in (linear
-                              ? _editingGestureHelp(supplementaryHelp)
+                              ? _editingGestureHelp(const [])
                               : _help(
                                   linear: false,
                                   screenReader: screenReader,
@@ -456,7 +472,7 @@ final class ProjectionSingleChoice<T> {
             text,
             extraCommands,
             protectCommands: kind == ChoiceProjectionKind.radio,
-            pasted: submitted.containsPaste,
+            submittedProvenance: submitted.provenance,
           );
           emit(
             submission: ChoiceSubmission<T>(
@@ -478,7 +494,7 @@ final class ProjectionSingleChoice<T> {
             text,
             extraCommands,
             protectCommands: kind == ChoiceProjectionKind.radio,
-            pasted: submitted.containsPaste,
+            submittedProvenance: submitted.provenance,
           );
           emit(
             submission: ChoiceSubmission<T>(
@@ -539,13 +555,14 @@ final class ProjectionMultiSelect<T> {
     this.label,
     Iterable<({T value, String label, String? disabledReason})> choices, {
     List<T> defaultValues = const [],
-    List<T> initialSelection = const [],
+    List<T>? initialSelection,
     this.min = 0,
     this.max,
+    this.allowDisabledDefaults = false,
     List<String> supplementaryHelp = const [],
   }) : choices = _options(choices),
        defaultValues = List.unmodifiable(defaultValues),
-       initialSelection = List.unmodifiable(initialSelection),
+       initialSelection = List.unmodifiable(initialSelection ?? defaultValues),
        supplementaryHelp = List.unmodifiable(supplementaryHelp) {
     if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
       throw ArgumentError.value(label, 'label');
@@ -553,14 +570,21 @@ final class ProjectionMultiSelect<T> {
     if (min < 0 || (max != null && (max! < min || max! < 0))) {
       throw ArgumentError('Invalid selection bounds.');
     }
-    bool member(T value) => this.choices.any((choice) => choice.value == value);
+    bool defaultMember(T value) => this.choices.any(
+      (choice) =>
+          choice.value == value &&
+          (allowDisabledDefaults || choice.disabledReason == null),
+    );
+    bool enabledMember(T value) => this.choices.any(
+      (choice) => choice.value == value && choice.disabledReason == null,
+    );
     if (this.defaultValues.toSet().length != this.defaultValues.length ||
-        this.defaultValues.any((value) => !member(value)) ||
+        this.defaultValues.any((value) => !defaultMember(value)) ||
         (max != null && this.defaultValues.length > max!)) {
       throw ArgumentError('Invalid default choices.');
     }
     if (this.initialSelection.toSet().length != this.initialSelection.length ||
-        this.initialSelection.any((value) => !member(value)) ||
+        this.initialSelection.any((value) => !enabledMember(value)) ||
         (max != null && this.initialSelection.length > max!)) {
       throw ArgumentError('Invalid initial selection.');
     }
@@ -572,6 +596,11 @@ final class ProjectionMultiSelect<T> {
   final List<T> initialSelection;
   final int min;
   final int? max;
+
+  /// Whether structured restriction presentation allows a disabled choice to
+  /// carry the independent default marker. Initial selections always require
+  /// an enabled choice, exactly as the legacy component contract did.
+  final bool allowDisabledDefaults;
   final List<String> supplementaryHelp;
 
   String _help({required bool linear}) {
@@ -676,7 +705,7 @@ final class ProjectionMultiSelect<T> {
               ? [
                   for (final line
                       in (stage == ChoiceProjectionStage.filter || linear
-                              ? _editingGestureHelp(supplementaryHelp)
+                              ? _editingGestureHelp(const [])
                               : _help(linear: false))
                           .split('\n'))
                     DisplayText.from(line),
@@ -817,18 +846,21 @@ final class ProjectionMultiSelect<T> {
         if (event is PromptKeyEvent && event.key == PromptSurfaceKey.enter) {
           final submitted = entry.submitted(
             stage == ChoiceProjectionStage.filter ? const {} : extraCommands,
+            linear: linear,
           );
           final text = submitted.text;
           if (stage == ChoiceProjectionStage.filter) {
-            if (!entry.containsPaste &&
+            if (linear &&
+                !entry.containsPaste &&
                 entry.synthetic < 0 &&
                 entry.text == '/help') {
-              transcriptHelp = _linearEditorCommandHelp(supplementaryHelp);
+              transcriptHelp = _linearEditorCommandHelp(const []);
               entry.reset();
               emit();
               continue;
             }
-            if (!entry.containsPaste &&
+            if (linear &&
+                !entry.containsPaste &&
                 entry.synthetic < 0 &&
                 entry.text == '/cancel') {
               return Cancelled<List<T>>();

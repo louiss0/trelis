@@ -17,6 +17,7 @@ void main() {
       List<String> defaultValues = const [],
       int min = 0,
       int? max,
+      List<String> supplementaryHelp = const [],
       OutputProfile profile = const OutputProfile(),
     }) async {
       projectionChoiceSliceEnabled = projection;
@@ -32,11 +33,21 @@ void main() {
       final result = await switch (family) {
         'select' =>
           theme
-              .select<String>('Pick', choices, defaultValue: defaultValue)
+              .select<String>(
+                'Pick',
+                choices,
+                defaultValue: defaultValue,
+                supplementaryHelp: supplementaryHelp,
+              )
               .prompt(),
         'radio' =>
           theme
-              .radio<String>('Pick', choices, defaultValue: defaultValue)
+              .radio<String>(
+                'Pick',
+                choices,
+                defaultValue: defaultValue,
+                supplementaryHelp: supplementaryHelp,
+              )
               .prompt(),
         _ =>
           theme
@@ -46,6 +57,7 @@ void main() {
                 defaultValues: defaultValues,
                 min: min,
                 max: max,
+                supplementaryHelp: supplementaryHelp,
               )
               .prompt(),
       };
@@ -63,6 +75,7 @@ void main() {
       PromptMode mode = PromptMode.linear,
       bool screenReader = false,
       bool richCapable = false,
+      List<String> supplementaryHelp = const [],
     }) async {
       final effectiveChoices =
           choices ?? [Choice('a', 'Alpha'), Choice('b', 'Beta')];
@@ -88,6 +101,7 @@ void main() {
         defaultValues: defaultValues,
         min: min,
         max: max,
+        supplementaryHelp: supplementaryHelp,
         profile: profile,
       );
       final legacy = await runFor(
@@ -100,6 +114,7 @@ void main() {
         defaultValues: defaultValues,
         min: min,
         max: max,
+        supplementaryHelp: supplementaryHelp,
         profile: profile,
       );
       expect(
@@ -139,9 +154,27 @@ void main() {
           choices: paged,
         );
         await expectParity(family: family, input: '/help\r1\r');
+        await expectParity(
+          family: family,
+          input: '/help\r1\r',
+          supplementaryHelp: const ['Application-specific guidance.'],
+        );
+        await expectParity(
+          family: family,
+          input: '\x1bOP',
+          supplementaryHelp: const ['Application-specific guidance.'],
+        );
         await expectParity(family: family, input: '/cancel\r');
         await expectParity(family: family, input: '');
         await expectParity(family: family, input: '\x03');
+        await expectParity(family: family, input: '\r', choices: const []);
+        await expectParity(
+          family: family,
+          input: '\r',
+          choices: const [],
+          mode: PromptMode.rich,
+          richCapable: true,
+        );
       }
     });
 
@@ -154,13 +187,29 @@ void main() {
         ];
         await expectParity(input: '1\r\x7f2\r', choices: restricted);
         await expectParity(input: '2\x1b[D\x7f1\r\x7f2\r');
+        // Combining input is resegmented before editing: one backspace erases
+        // the whole e-plus-combining-accent cluster in both implementations.
+        await expectParity(input: 'e\u0301\x7f2\r');
         await expectParity(input: '\x1b[200~2\x1b[201~\r');
         await expectParity(input: '\x1b[200~/cancel\x1b[201~\r2\r');
+        await expectParity(input: '\x1b[200~a\nb\x1b[201~2\r');
+        await expectParity(input: '\x1b[999~2\r');
         await expectParity(
           input:
               r'\/cancel'
               '\r2\r',
         );
+        // A quoted command retained after validation stays literal when it is
+        // submitted again. Select carries submission provenance forward and
+        // radio uses synthetic command protection; neither may cancel here.
+        for (final family in ['select', 'radio']) {
+          await expectParity(
+            family: family,
+            input:
+                r'\/cancel'
+                '\r\r',
+          );
+        }
         await expectParity(input: '2\r', defaultValue: 'b');
       },
     );
@@ -231,6 +280,18 @@ void main() {
         await expectParity(family: 'multi', input: '1\r2\r/done\r', max: 1);
         await expectParity(family: 'multi', input: '/help\r/done\r');
         await expectParity(family: 'multi', input: '/cancel\r');
+        await expectParity(
+          family: 'multi',
+          input: '/done\r',
+          choices: const [],
+        );
+        await expectParity(
+          family: 'multi',
+          input: '\r',
+          choices: const [],
+          mode: PromptMode.rich,
+          richCapable: true,
+        );
       },
     );
 
@@ -254,6 +315,11 @@ void main() {
           defaultValues: ['hidden', ...List.generate(12, (index) => 'v$index')],
         );
         await expectParity(family: 'multi', input: '/filter\rzzz\r/done\r');
+        await expectParity(
+          family: 'multi',
+          input: '/filter\re\u0301\r/select-visible\r/done\r',
+          choices: [Choice('other', 'Other'), Choice('cafe', 'Café')],
+        );
       },
     );
 
@@ -276,6 +342,26 @@ void main() {
           family: 'multi',
           input: ' /a\r\x01 \r',
           choices: [Choice('a', 'Alpha'), Choice('b', 'Beta')],
+          mode: PromptMode.rich,
+          richCapable: true,
+        );
+        // Command spellings inside the rich filter editor are filter data in
+        // the legacy interaction; only linear command entry interprets them.
+        await expectParity(
+          family: 'multi',
+          input: '//help\r\r',
+          mode: PromptMode.rich,
+          richCapable: true,
+        );
+        await expectParity(
+          family: 'multi',
+          input: '//cancel\r\r',
+          mode: PromptMode.rich,
+          richCapable: true,
+        );
+        await expectParity(
+          family: 'multi',
+          input: '/\\/cancel\r\r',
           mode: PromptMode.rich,
           richCapable: true,
         );

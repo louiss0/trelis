@@ -231,6 +231,69 @@ void main() {
       },
     );
 
+    test('constructor validation preserves the legacy choice contracts', () {
+      final choices = [
+        (value: 'a', label: 'Alpha', disabledReason: null),
+        (value: 'b', label: 'Beta', disabledReason: 'offline'),
+      ];
+
+      expect(
+        () => ProjectionSingleChoice<String>(
+          'Pick',
+          choices,
+          kind: ChoiceProjectionKind.select,
+          defaultValue: 'missing',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ProjectionSingleChoice<String>('Pick', [
+          choices.first,
+          choices.first,
+        ], kind: ChoiceProjectionKind.radio),
+        throwsArgumentError,
+      );
+      expect(
+        () => ProjectionMultiSelect<String>(
+          'Pick',
+          choices,
+          defaultValues: const ['b'],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ProjectionMultiSelect<String>(
+          'Pick',
+          choices,
+          defaultValues: const ['b'],
+          allowDisabledDefaults: true,
+        ),
+        throwsArgumentError,
+        reason:
+            'without an explicit initial selection the fallback initial draft '
+            'still cannot contain a disabled choice',
+      );
+      expect(
+        () => ProjectionMultiSelect<String>(
+          'Pick',
+          choices,
+          defaultValues: const ['b'],
+          initialSelection: const [],
+          allowDisabledDefaults: true,
+        ),
+        returnsNormally,
+      );
+      expect(
+        () => ProjectionMultiSelect<String>(
+          'Pick',
+          choices,
+          initialSelection: const ['b'],
+          allowDisabledDefaults: true,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('behavior and projection vocabulary do not import terminal ownership machinery', () {
       for (final path in [
         'lib/src/projection_choice.dart',

@@ -217,6 +217,48 @@ void main() {
   );
 
   test(
+    'rich alternate-screen modal help restores feedback before frame repaint',
+    () async {
+      final input = StreamController<String>();
+      final output = StringBuffer();
+      final profile = OutputProfile(
+        cursor: CapabilitySupport.supported,
+        alternateScreen: CapabilitySupport.supported,
+        geometry: OutputGeometry.fixed(columns: 80, rows: 24),
+      );
+      await TerminalSession.run(
+        (session) async {
+          final spinner = Spinner('Index')..start(session: session);
+          final prompt = singlePrompt(session, projection: true);
+          await Future<void>.delayed(Duration.zero);
+          input.add('\x1bOP');
+          await Future<void>.delayed(Duration.zero);
+          spinner.update('deferred');
+          input.add('\x1b\r');
+          await input.close();
+          final result = await prompt;
+          expect((result as Accepted<String>).value, 'a');
+          spinner.finish(FeedbackOutcome.completed);
+        },
+        source: ScriptedInput(input.stream, output, outputProfile: profile),
+        mode: PromptMode.rich,
+      );
+
+      final text = output.toString();
+      final enterAlternate = text.indexOf('\x1b[?1049h');
+      final help = text.indexOf('Help: Select');
+      final exitAlternate = text.indexOf('\x1b[?1049l');
+      final deferred = text.indexOf('[status] - Index: deferred');
+      expect(enterAlternate, isNonNegative);
+      expect(help, greaterThan(enterAlternate));
+      expect(exitAlternate, greaterThan(help));
+      expect(deferred, greaterThan(exitAlternate));
+      expect(text, isNot(contains('Help dismissed.')));
+      expect(text.lastIndexOf('1. Alpha'), greaterThan(deferred));
+    },
+  );
+
+  test(
     'rich modal help aborts cleanly on input end and restores feedback',
     () async {
       final input = StreamController<String>();

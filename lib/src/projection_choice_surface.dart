@@ -521,70 +521,75 @@ Future<PromptResult<T>> promptProjectionSingleChoiceWithSession<T>(
   required ColorTheme colors,
   required PromptStructure structure,
   ChoicePresentationConfig? presentation,
-}) => session._promptRunner<T>((
-  source,
-  mode, {
-  outputProfile,
-  keys,
-  session,
-}) async {
-  final scripted = source as ScriptedInput;
-  final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
-  final resolution = resolveProjectionInteraction(
-    profile: effectiveProfile,
-    mode: mode,
-    screenReader: session?._screenReader == true,
-  );
-  final interaction = resolution.interaction;
-  if (interaction == null) return Unavailable<T>(resolution.unavailableReason!);
-  final defaultReferences = <int>{
-    if (defaultValue != null)
-      choices.indexWhere((choice) => choice.value == defaultValue) + 1,
-  }..remove(0);
-  final adapter = ProjectionChoiceSessionAdapter<T>(
-    output: scripted.output,
-    keys: keys!,
-    session: session,
-    profile: effectiveProfile,
-    resizeObserver: scripted.resizeObserver,
-    colors: colors,
-    structure: structure,
-    interaction: interaction,
-    label: label,
+}) {
+  final behavior = ProjectionSingleChoice<T>(
+    label,
+    _projectionChoices(choices),
     kind: kind,
-    choices: choices,
-    defaultReferences: defaultReferences,
-    initialSelectedReferences: const {},
-    min: null,
-    max: null,
-    presentation: presentation,
-    transcript: scripted.transcript,
+    defaultValue: defaultValue,
+    supplementaryHelp: supplementaryHelp,
   );
-  adapter.open();
-  adapter.runtime.startRendering();
-  try {
-    final result = await ProjectionSingleChoice<T>(
-      label,
-      _projectionChoices(choices),
-      kind: kind,
-      defaultValue: defaultValue,
-      supplementaryHelp: supplementaryHelp,
-    ).prompt(adapter);
-    final transcript = scripted.transcript;
-    if (transcript != null) {
-      if (result is Cancelled<T>) {
-        transcript._event(TextInputPresentationEventKind.cancelled);
-      } else if (result is Interrupted<T>) {
-        transcript._event(TextInputPresentationEventKind.interrupted);
-      } else if (result is InputEnded<T>) {
-        transcript._event(TextInputPresentationEventKind.inputEnded);
-      }
+  return session._promptRunner<T>((
+    source,
+    mode, {
+    outputProfile,
+    keys,
+    session,
+  }) async {
+    final scripted = source as ScriptedInput;
+    final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
+    final resolution = resolveProjectionInteraction(
+      profile: effectiveProfile,
+      mode: mode,
+      screenReader: session?._screenReader == true,
+    );
+    final interaction = resolution.interaction;
+    if (interaction == null) {
+      return Unavailable<T>(resolution.unavailableReason!);
     }
-    return result;
-  } finally {
-    adapter.finish();
-  }
-});
+    final defaultReferences = <int>{
+      if (defaultValue != null)
+        choices.indexWhere((choice) => choice.value == defaultValue) + 1,
+    }..remove(0);
+    final adapter = ProjectionChoiceSessionAdapter<T>(
+      output: scripted.output,
+      keys: keys!,
+      session: session,
+      profile: effectiveProfile,
+      resizeObserver: scripted.resizeObserver,
+      colors: colors,
+      structure: structure,
+      interaction: interaction,
+      label: label,
+      kind: kind,
+      choices: choices,
+      defaultReferences: defaultReferences,
+      initialSelectedReferences: const {},
+      min: null,
+      max: null,
+      presentation: presentation,
+      transcript: scripted.transcript,
+    );
+    adapter.open();
+    adapter.runtime.startRendering();
+    try {
+      final result = await behavior.prompt(adapter);
+      final transcript = scripted.transcript;
+      if (transcript != null) {
+        if (result is Cancelled<T>) {
+          transcript._event(TextInputPresentationEventKind.cancelled);
+        } else if (result is Interrupted<T>) {
+          transcript._event(TextInputPresentationEventKind.interrupted);
+        } else if (result is InputEnded<T>) {
+          transcript._event(TextInputPresentationEventKind.inputEnded);
+        }
+      }
+      return result;
+    } finally {
+      adapter.finish();
+    }
+  });
+}
 
 /// Runs projection-based MultiSelect behavior through the owned session.
 Future<PromptResult<List<T>>> promptProjectionMultiSelectWithSession<T>(
@@ -592,80 +597,86 @@ Future<PromptResult<List<T>>> promptProjectionMultiSelectWithSession<T>(
   required String label,
   required List<Choice<T>> choices,
   List<T> defaultValues = const [],
-  List<T> initialSelection = const [],
+  List<T>? initialSelection,
   int min = 0,
   int? max,
   List<String> supplementaryHelp = const [],
   required ColorTheme colors,
   required PromptStructure structure,
   ChoicePresentationConfig? presentation,
-}) => session._promptRunner<List<T>>((
-  source,
-  mode, {
-  outputProfile,
-  keys,
-  session,
-}) async {
-  final scripted = source as ScriptedInput;
-  final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
-  final resolution = resolveProjectionInteraction(
-    profile: effectiveProfile,
-    mode: mode,
-    screenReader: session?._screenReader == true,
-  );
-  final interaction = resolution.interaction;
-  if (interaction == null) {
-    return Unavailable<List<T>>(resolution.unavailableReason!);
-  }
-  final adapter = ProjectionChoiceSessionAdapter<T>(
-    output: scripted.output,
-    keys: keys!,
-    session: session,
-    profile: effectiveProfile,
-    resizeObserver: scripted.resizeObserver,
-    colors: colors,
-    structure: structure,
-    interaction: interaction,
-    label: label,
-    kind: ChoiceProjectionKind.multiSelect,
-    choices: choices,
-    defaultReferences: {
-      for (var index = 0; index < choices.length; index++)
-        if (defaultValues.contains(choices[index].value)) index + 1,
-    },
-    initialSelectedReferences: {
-      for (var index = 0; index < choices.length; index++)
-        if (initialSelection.contains(choices[index].value)) index + 1,
-    },
+}) {
+  final effectiveInitialSelection = initialSelection ?? defaultValues;
+  final behavior = ProjectionMultiSelect<T>(
+    label,
+    _projectionChoices(choices),
+    defaultValues: defaultValues,
+    initialSelection: effectiveInitialSelection,
     min: min,
     max: max,
-    presentation: presentation,
-    transcript: scripted.transcript,
+    allowDisabledDefaults: presentation != null,
+    supplementaryHelp: supplementaryHelp,
   );
-  adapter.open();
-  adapter.runtime.startRendering();
-  try {
-    final result = await ProjectionMultiSelect<T>(
-      label,
-      _projectionChoices(choices),
-      defaultValues: defaultValues,
-      initialSelection: initialSelection,
+  return session._promptRunner<List<T>>((
+    source,
+    mode, {
+    outputProfile,
+    keys,
+    session,
+  }) async {
+    final scripted = source as ScriptedInput;
+    final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
+    final resolution = resolveProjectionInteraction(
+      profile: effectiveProfile,
+      mode: mode,
+      screenReader: session?._screenReader == true,
+    );
+    final interaction = resolution.interaction;
+    if (interaction == null) {
+      return Unavailable<List<T>>(resolution.unavailableReason!);
+    }
+    final adapter = ProjectionChoiceSessionAdapter<T>(
+      output: scripted.output,
+      keys: keys!,
+      session: session,
+      profile: effectiveProfile,
+      resizeObserver: scripted.resizeObserver,
+      colors: colors,
+      structure: structure,
+      interaction: interaction,
+      label: label,
+      kind: ChoiceProjectionKind.multiSelect,
+      choices: choices,
+      defaultReferences: {
+        for (var index = 0; index < choices.length; index++)
+          if (defaultValues.contains(choices[index].value)) index + 1,
+      },
+      initialSelectedReferences: {
+        for (var index = 0; index < choices.length; index++)
+          if (effectiveInitialSelection.contains(choices[index].value))
+            index + 1,
+      },
       min: min,
       max: max,
-      supplementaryHelp: supplementaryHelp,
-    ).prompt(adapter);
-    final transcript = scripted.transcript;
-    if (transcript != null) {
-      if (result is Cancelled<List<T>>) {
-        transcript._event(TextInputPresentationEventKind.cancelled);
-      } else if (result is Interrupted<List<T>>) {
-        transcript._event(TextInputPresentationEventKind.interrupted);
-      } else if (result is InputEnded<List<T>>) {
-        transcript._event(TextInputPresentationEventKind.inputEnded);
+      presentation: presentation,
+      transcript: scripted.transcript,
+    );
+    adapter.open();
+    adapter.runtime.startRendering();
+    try {
+      final result = await behavior.prompt(adapter);
+      final transcript = scripted.transcript;
+      if (transcript != null) {
+        if (result is Cancelled<List<T>>) {
+          transcript._event(TextInputPresentationEventKind.cancelled);
+        } else if (result is Interrupted<List<T>>) {
+          transcript._event(TextInputPresentationEventKind.interrupted);
+        } else if (result is InputEnded<List<T>>) {
+          transcript._event(TextInputPresentationEventKind.inputEnded);
+        }
       }
+      return result;
+    } finally {
+      adapter.finish();
     }
-    return result;
-  } finally {
-    adapter.finish();
-  }
-});
+  });
+}

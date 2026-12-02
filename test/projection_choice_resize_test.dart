@@ -110,6 +110,76 @@ void main() {
     },
   );
 
+  test('fallback polling repaints a rich choice frame', () async {
+    final keys = StreamController<String>();
+    final output = StringBuffer();
+    final observer = _ResizeObserver(
+      const Stream<void>.empty(),
+      () => (columns: 30, rows: 8),
+      fallbackInterval: const Duration(milliseconds: 100),
+    );
+
+    final result = TerminalSession.run(
+      (session) => promptChoice(session, choices),
+      source: ScriptedInput(
+        keys.stream,
+        output,
+        outputProfile: OutputProfile(
+          cursor: CapabilitySupport.supported,
+          geometry: OutputGeometry.fixed(columns: 40, rows: 10),
+        ),
+        resizeObserver: observer,
+      ),
+      mode: PromptMode.rich,
+    );
+    await pumpEventQueue();
+    final wait = Stopwatch()..start();
+    while ('1. Alpha'.allMatches(output.toString()).length < 2 &&
+        wait.elapsed < const Duration(seconds: 1)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect('1. Alpha'.allMatches(output.toString()).length, 2);
+
+    keys.add('\r');
+    expect((await result as Accepted<String>).value, 'a');
+    await keys.close();
+  });
+
+  test(
+    'writer failure during choice resize repaint reaches the prompt',
+    () async {
+      final keys = StreamController<String>();
+      final resized = StreamController<void>();
+      final output = _ControlledFailingSink();
+      final observer = _ResizeObserver(
+        resized.stream,
+        () => (columns: 30, rows: 8),
+      );
+
+      final result = TerminalSession.run(
+        (session) => promptChoice(session, choices),
+        source: ScriptedInput(
+          keys.stream,
+          output,
+          outputProfile: OutputProfile(
+            cursor: CapabilitySupport.supported,
+            geometry: OutputGeometry.fixed(columns: 40, rows: 10),
+          ),
+          resizeObserver: observer,
+        ),
+        mode: PromptMode.rich,
+      );
+      await pumpEventQueue();
+      output.fail = true;
+      resized.add(null);
+
+      await expectLater(result, throwsA(isStateError));
+      await keys.close();
+      await resized.close();
+    },
+  );
+
   test(
     'choice resize observation is cancelled when the prompt exits',
     () async {
@@ -145,8 +215,40 @@ void main() {
   );
 }
 
+final class _ControlledFailingSink implements StringSink {
+  final StringBuffer buffer = StringBuffer();
+  var fail = false;
+
+  void _writeObject(Object? object) {
+    if (fail) throw StateError('writer failed');
+    buffer.write(object);
+  }
+
+  @override
+  void write(Object? object) => _writeObject(object);
+
+  @override
+  void writeAll(Iterable objects, [String separator = '']) {
+    if (fail) throw StateError('writer failed');
+    buffer.writeAll(objects, separator);
+  }
+
+  @override
+  void writeCharCode(int charCode) {
+    if (fail) throw StateError('writer failed');
+    buffer.writeCharCode(charCode);
+  }
+
+  @override
+  void writeln([Object? object = '']) => _writeObject('$object\n');
+}
+
 final class _ResizeObserver implements TerminalResizeObserver {
-  _ResizeObserver(this.notifications, this._read);
+  _ResizeObserver(
+    this.notifications,
+    this._read, {
+    this.fallbackInterval = const Duration(days: 1),
+  });
 
   var cancelled = false;
 
@@ -154,7 +256,7 @@ final class _ResizeObserver implements TerminalResizeObserver {
   final Stream<void> notifications;
 
   @override
-  final Duration fallbackInterval = const Duration(days: 1);
+  final Duration fallbackInterval;
 
   final ({int columns, int rows})? Function() _read;
 
