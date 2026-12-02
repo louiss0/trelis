@@ -8,7 +8,7 @@ PromptInputEvent decode(
 ]) => decodePromptInputKey(key, decoding);
 
 void main() {
-  group('single-line editing decoding', () {
+  group('supplemental internal decoding evidence: single-line editing', () {
     test('decodes vertical navigation keys', () {
       for (final entry in {
         '\x1b[A': PromptSurfaceKey.arrowUp,
@@ -150,7 +150,7 @@ void main() {
     });
   });
 
-  group('multiline decoding', () {
+  group('supplemental internal decoding evidence: multiline', () {
     test('decodes the finish chord and newline entry', () {
       final finish = decode('\n', PromptInputDecoding.multiline);
       expect((finish as PromptKeyEvent).key, PromptSurfaceKey.finish);
@@ -161,7 +161,7 @@ void main() {
     });
   });
 
-  group('capture decoding', () {
+  group('supplemental internal decoding evidence: capture', () {
     test('decodes printable keys as ambiguous gestures', () {
       final event = decode('a', PromptInputDecoding.capture);
       expect(event, isA<PromptGestureEvent>());
@@ -244,7 +244,7 @@ void main() {
     });
   });
 
-  group('gesture events', () {
+  group('supplemental internal decoding evidence: gesture events', () {
     test('carry no terminal byte sequences', () {
       final event = decode(
         '\x1b[1;5A',
