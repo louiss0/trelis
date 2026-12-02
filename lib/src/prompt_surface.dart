@@ -164,6 +164,111 @@ final class TextInputProjection extends PresentationProjection {
   final TextInputSubmission? submission;
 }
 
+/// The logical focus of a rich slider workflow.
+enum SliderControlFocus { slider, edit, submit }
+
+/// The logical focus of a rich range-slider workflow.
+enum RangeSliderControlFocus { lower, upper, editLower, editUpper, submit }
+
+/// Which endpoint or confirmation stage a slider-family editor is entering.
+enum SliderEditorEndpoint { value, lower, upper, review }
+
+/// The current editable state owned by slider-family behavior.
+///
+/// This is task state only: it contains no glyph, width, colour, geometry or
+/// terminal-measurement facts.
+final class SliderEditorProjection {
+  const SliderEditorProjection({
+    required this.endpoint,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.help,
+    this.helpActive = false,
+  });
+
+  final SliderEditorEndpoint endpoint;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+  final List<DisplayText>? help;
+  final bool helpActive;
+}
+
+/// The current logical state of one exact decimal slider.
+final class SliderProjection extends PresentationProjection {
+  const SliderProjection({
+    required this.label,
+    required this.minimum,
+    required this.maximum,
+    required this.step,
+    required this.value,
+    required this.focus,
+    this.precision,
+    this.units,
+    this.editor,
+    this.validation,
+    this.message,
+    this.messageIsWarning = false,
+    this.help,
+    this.helpActive = false,
+  });
+
+  final DisplayText label;
+  final String minimum;
+  final String maximum;
+  final String step;
+  final String value;
+  final SliderControlFocus focus;
+  final int? precision;
+  final String? units;
+  final SliderEditorProjection? editor;
+  final DisplayText? validation;
+  final DisplayText? message;
+  final bool messageIsWarning;
+  final List<DisplayText>? help;
+  final bool helpActive;
+}
+
+/// The current logical state of one exact decimal range slider.
+final class RangeSliderProjection extends PresentationProjection {
+  const RangeSliderProjection({
+    required this.label,
+    required this.minimum,
+    required this.maximum,
+    required this.step,
+    required this.minimumGap,
+    required this.lower,
+    required this.upper,
+    required this.focus,
+    this.precision,
+    this.units,
+    this.editor,
+    this.validation,
+    this.message,
+    this.messageIsWarning = false,
+    this.help,
+    this.helpActive = false,
+  });
+
+  final DisplayText label;
+  final String minimum;
+  final String maximum;
+  final String step;
+  final String minimumGap;
+  final String lower;
+  final String upper;
+  final RangeSliderControlFocus focus;
+  final int? precision;
+  final String? units;
+  final SliderEditorProjection? editor;
+  final DisplayText? validation;
+  final DisplayText? message;
+  final bool messageIsWarning;
+  final List<DisplayText>? help;
+  final bool helpActive;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;

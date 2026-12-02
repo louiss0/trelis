@@ -54,6 +54,8 @@ import 'text_input.dart'
         NumberInput,
         PortInput,
         PromptResult,
+        promptProjectionRangeSliderWithSession,
+        promptProjectionSliderWithSession,
         RangeSlider,
         Slider,
         TagInput,
@@ -71,6 +73,12 @@ import 'theme_session.dart'
         ThemeSessionHandle;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
+/// Migration switch for the exact-decimal slider family.
+///
+/// Scripted parity is captured while this remains false; the ticket-completion
+/// commit enables the projection implementation as the theme-owned default.
+bool projectionSliderSliceEnabled = false;
+
 enum ThemeFormattedComponent {
   slider,
   rangeSlider,
@@ -143,19 +151,34 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label exact decimal: minimum $minimum, maximum $maximum, '
         'step $step${units == null ? '' : ', units $units'}.',
-    create: (palette, session, help) => Slider(
-      label,
-      minimum: minimum,
-      maximum: maximum,
-      step: step,
-      initialValue: initialValue,
-      precision: precision,
-      units: units,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionSliderSliceEnabled
+        ? promptProjectionSliderWithSession(
+            session,
+            label: label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            initialValue: initialValue,
+            precision: precision,
+            units: units,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : Slider(
+            label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            initialValue: initialValue,
+            precision: precision,
+            units: units,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -195,21 +218,38 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label lower and upper exact decimals: minimum $minimum, '
         'maximum $maximum, step $step, minimum gap $minimumGap.',
-    create: (palette, session, help) => RangeSlider(
-      label,
-      minimum: minimum,
-      maximum: maximum,
-      step: step,
-      minimumGap: minimumGap,
-      initialLower: initialLower,
-      initialUpper: initialUpper,
-      precision: precision,
-      units: units,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionSliderSliceEnabled
+        ? promptProjectionRangeSliderWithSession(
+            session,
+            label: label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            minimumGap: minimumGap,
+            initialLower: initialLower,
+            initialUpper: initialUpper,
+            precision: precision,
+            units: units,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : RangeSlider(
+            label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            minimumGap: minimumGap,
+            initialLower: initialLower,
+            initialUpper: initialUpper,
+            precision: precision,
+            units: units,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
