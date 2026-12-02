@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 02, 04
 
 **What to build:** Migrate Text, Progress, Spinner and MultiSpinner onto the output-only feedback projection surface, preserving coordinated live regions and lifecycle behavior.
