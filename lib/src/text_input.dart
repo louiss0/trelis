@@ -20,6 +20,7 @@ import 'native_resize.dart';
 import 'presentation.dart';
 import 'projection_boolean.dart';
 import 'projection_secret_input.dart';
+import 'projection_slider.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
@@ -59,6 +60,7 @@ part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_secret_input_surface.dart';
+part 'projection_slider_surface.dart';
 
 part 'key_capture.dart';
 
