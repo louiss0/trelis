@@ -1,7 +1,10 @@
-part of 'text_input.dart';
+// CSS Color 4 static named sRGB colors. See color_names_LICENSE.
+//
+// Pure data shared by legacy components and migrated projection behaviors.
+library;
 
 // CSS Color 4 static named sRGB colors. See color_names_LICENSE.
-const _colorNames = <String, int>{
+const cssColorNames = <String, int>{
   'aliceblue': 0xf0f8ff,
   'antiquewhite': 0xfaebd7,
   'aqua': 0x00ffff,

@@ -116,6 +116,14 @@ final class ProjectionSessionRuntime {
   }
 
   /// Releases the rich-frame repaint registration, if one is active.
+  ///
+  /// Composed line editors end and later recreate their editable region while
+  /// the owning component continues through non-editing stages. Family
+  /// adapters use this at an editing boundary; the runtime still owns the
+  /// session interaction itself.
+  void unregisterPromptRepaint() => _unregisterPromptRepaint();
+
+  /// Releases the rich-frame repaint registration, if one is active.
   void _unregisterPromptRepaint() {
     if (_promptRepaint == null) return;
     _promptRepaint = null;

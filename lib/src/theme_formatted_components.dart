@@ -62,6 +62,14 @@ import 'text_input.dart'
         TagInput,
         TagStyle,
         TerminalSession,
+        promptProjectionColorInputWithSession,
+        promptProjectionEmailInputWithSession,
+        promptProjectionIPAddressInputWithSession,
+        promptProjectionMaskedInputWithSession,
+        promptProjectionNumberInputWithSession,
+        promptProjectionPortInputWithSession,
+        promptProjectionTagInputWithSession,
+        promptProjectionURLInputWithSession,
         TimeInput,
         TimezoneSelect,
         URLInput,
@@ -119,6 +127,21 @@ enum ThemeFormattedComponent {
   time,
   timezone,
 }
+
+/// Temporary migrate-phase switches for the internal projection formatted
+/// text-like input migration.
+///
+/// These hooks are intentionally absent from the public barrel. Focused
+/// tests use them to compare the legacy implementation while the
+/// compatibility seam remains available during migration.
+bool projectionNumberInputSliceEnabled = true;
+bool projectionPortInputSliceEnabled = true;
+bool projectionIPAddressInputSliceEnabled = true;
+bool projectionEmailInputSliceEnabled = true;
+bool projectionURLInputSliceEnabled = true;
+bool projectionColorInputSliceEnabled = true;
+bool projectionTagInputSliceEnabled = true;
+bool projectionMaskedInputSliceEnabled = true;
 
 /// A reusable prompt from the formatted-value family.
 final class ThemeFormattedPrompt<T> {
@@ -309,20 +332,36 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.number,
     label: label,
     essential: '$label ${decimal ? 'decimal' : 'integer'} numeric entry.',
-    create: (palette, session, help) => NumberInput(
-      label,
-      convention: convention,
-      conventionProvider: conventionProvider,
-      decimal: decimal,
-      minimum: minimum,
-      maximum: maximum,
-      precision: precision,
-      required: required,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionNumberInputSliceEnabled
+        ? promptProjectionNumberInputWithSession(
+            session,
+            label: label,
+            convention: convention,
+            conventionProvider: conventionProvider,
+            decimal: decimal,
+            minimum: minimum,
+            maximum: maximum,
+            precision: precision,
+            required: required,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : NumberInput(
+            label,
+            convention: convention,
+            conventionProvider: conventionProvider,
+            decimal: decimal,
+            minimum: minimum,
+            maximum: maximum,
+            precision: precision,
+            required: required,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -354,15 +393,26 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.port,
     label: label,
     essential: '$label ASCII decimal port, ${allowZero ? 0 : 1} to 65535.',
-    create: (palette, session, help) => PortInput(
-      label,
-      allowZero: allowZero,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionPortInputSliceEnabled
+        ? promptProjectionPortInputWithSession(
+            session,
+            label: label,
+            allowZero: allowZero,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : PortInput(
+            label,
+            allowZero: allowZero,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -397,16 +447,28 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label numeric IPv4 or IPv6 address'
         '${cidr ? ' with prefix' : ''}${scoped ? ' and zone' : ''}.',
-    create: (palette, session, help) => IPAddressInput(
-      label,
-      cidr: cidr,
-      scoped: scoped,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionIPAddressInputSliceEnabled
+        ? promptProjectionIPAddressInputWithSession(
+            session,
+            label: label,
+            cidr: cidr,
+            scoped: scoped,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : IPAddressInput(
+            label,
+            cidr: cidr,
+            scoped: scoped,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -439,14 +501,23 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label absolute URL; allowed schemes '
         '${allowedSchemes.join(', ')}.',
-    create: (palette, session, help) => URLInput(
-      label,
-      allowedSchemes: allowedSchemes,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionURLInputSliceEnabled
+        ? promptProjectionURLInputWithSession(
+            session,
+            label: label,
+            allowedSchemes: allowedSchemes,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : URLInput(
+            label,
+            allowedSchemes: allowedSchemes,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -478,15 +549,26 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.email,
     label: label,
     essential: '$label bare SMTP address entry.',
-    create: (palette, session, help) => EmailInput(
-      label,
-      smtpUtf8: smtpUtf8,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionEmailInputSliceEnabled
+        ? promptProjectionEmailInputWithSession(
+            session,
+            label: label,
+            smtpUtf8: smtpUtf8,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : EmailInput(
+            label,
+            smtpUtf8: smtpUtf8,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -518,15 +600,26 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.color,
     label: label,
     essential: '$label CSS sRGB colour entry; the preview is textual.',
-    create: (palette, session, help) => ColorInput(
-      label,
-      required: required,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionColorInputSliceEnabled
+        ? promptProjectionColorInputWithSession(
+            session,
+            label: label,
+            required: required,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : ColorInput(
+            label,
+            required: required,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -681,16 +774,28 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label mask entry; templates '
         '${templates.map((template) => template.name).join(', ')}.',
-    create: (palette, session, help) => MaskedInput(
-      label,
-      templates: templates,
-      initialValue: initialValue,
-      interpretation: interpretation,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionMaskedInputSliceEnabled
+        ? promptProjectionMaskedInputWithSession(
+            session,
+            label: label,
+            templates: templates,
+            initialValue: initialValue,
+            interpretation: interpretation,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : MaskedInput(
+            label,
+            templates: templates,
+            initialValue: initialValue,
+            interpretation: interpretation,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -726,16 +831,28 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${style == TagStyle.snakeCase ? 'snake_case' : 'kebab-case'} tag '
         'collection; draft tags are not accepted until added.',
-    create: (palette, session, help) => TagInput(
-      label,
-      style: style,
-      maxLength: maxLength,
-      validate: validate,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionTagInputSliceEnabled
+        ? promptProjectionTagInputWithSession(
+            session,
+            label: label,
+            style: style,
+            maxLength: maxLength,
+            validate: validate,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : TagInput(
+            label,
+            style: style,
+            maxLength: maxLength,
+            validate: validate,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

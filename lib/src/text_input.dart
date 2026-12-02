@@ -9,7 +9,9 @@ import 'package:characters/characters.dart';
 import 'package:path/path.dart' as path;
 
 import 'background_query.dart';
+import 'formatted_values.dart';
 import 'key_capture_behavior.dart';
+import 'masked_value_decoding.dart';
 import 'output_profile.dart';
 import 'posix_errno.dart';
 import 'presentation_preferences.dart';
@@ -23,9 +25,12 @@ import 'projection_cron_input.dart';
 import 'projection_date_input.dart';
 import 'projection_duration_input.dart';
 import 'projection_filesystem.dart';
+import 'projection_formatted_inputs.dart';
+import 'projection_masked_input.dart';
 import 'projection_multiline.dart';
 import 'projection_secret_input.dart';
 import 'projection_slider.dart';
+import 'projection_tag_input.dart';
 import 'projection_time_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
@@ -36,6 +41,20 @@ import 'prompt_structure.dart';
 export 'key_capture_behavior.dart'
     show KeyGesture, KeyGestureProvenance, KeyModifier;
 export 'prompt_result.dart';
+export 'formatted_values.dart'
+    show
+        ColorValue,
+        IPAddressValue,
+        NumericAnswer,
+        NumericConvention,
+        NumericNegativePattern,
+        MaskElement,
+        MaskInterpretation,
+        MaskLiteral,
+        MaskSlot,
+        MaskTemplate,
+        MaskedValue,
+        TagStyle;
 export 'cron_domain.dart'
     show
         CronExpression,
@@ -66,7 +85,6 @@ part 'masked_input.dart';
 part 'network_input.dart';
 part 'url_email_input.dart';
 part 'color_input.dart';
-part 'color_names.dart';
 part 'cron_input.dart';
 part 'timezone_snapshot.dart';
 part 'timezone_select.dart';
@@ -81,7 +99,10 @@ part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
 part 'projection_choice_surface.dart';
 part 'projection_date_input_surface.dart';
+part 'projection_formatted_input_surface.dart';
+part 'projection_masked_input_surface.dart';
 part 'projection_multiline_surface.dart';
+part 'projection_tag_input_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_duration_input_surface.dart';
 part 'projection_secret_input_surface.dart';
@@ -7543,8 +7564,6 @@ final class TimeInput {
     }
   }
 }
-
-enum TagStyle { kebabCase, snakeCase }
 
 final class TagInput {
   TagInput(

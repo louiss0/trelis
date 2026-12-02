@@ -19,6 +19,7 @@ final class ProjectionTextInput {
     this.required = false,
     this.validate,
     this.maxLength,
+    this.preview,
     List<String> supplementaryHelp = const [],
   }) : supplementaryHelp = List.unmodifiable(supplementaryHelp) {
     if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
@@ -38,6 +39,11 @@ final class ProjectionTextInput {
   final bool required;
   final String? Function(String)? validate;
   final int? maxLength;
+
+  /// The live preview interpretation of the current draft, when the
+  /// component contract includes one. This is pure task logic: rows and the
+  /// unavailable fact, never terminal facts.
+  final TextInputPreview Function(String draft)? preview;
   final List<String> supplementaryHelp;
 
   Future<PromptResult<String>> prompt(PromptSurface surface) async {
@@ -47,6 +53,14 @@ final class ProjectionTextInput {
     var helpVisible = false;
     var helpTranscriptPending = false;
     String? validation;
+    // Whether this projection answers an event the pre-migration linear
+    // editor answered with its change callback: initialization, validation
+    // failure re-entry and every key that reaches the bottom of the editing
+    // loop — text, caret movement and unrecognised keys alike. Help gestures,
+    // the linear help command, the length limit rejection and the control
+    // paste rejection left the loop before the callback, and the accepted
+    // submission never returns to it.
+    var loopBottom = true;
 
     String helpText({required bool linearControls}) {
       final constraints =
@@ -82,8 +96,15 @@ final class ProjectionTextInput {
           helpActive: helpVisible,
           containsPaste: provenance.contains(true),
           submission: submission,
+          preview: preview?.call(chars.join()),
+          previewFresh: loopBottom,
         ),
       );
+      loopBottom = false;
+      // Validation and rejection messages are events in the pre-migration
+      // editor — written once for the key that produced them — never state
+      // re-written for later keystrokes.
+      validation = null;
       if (!helpVisible) helpTranscriptPending = false;
     }
 
@@ -151,12 +172,19 @@ final class ProjectionTextInput {
       }
       if (event is PromptTextEvent) {
         if (!helpVisible) {
+          final controlPasteRejected =
+              event.paste &&
+              event.text.runes.any((rune) => rune < 32 || rune == 127);
           insert(event.text, event.paste);
+          // The control paste rejection left the legacy loop before the
+          // change callback; every other text event reached its bottom.
+          loopBottom = !controlPasteRejected;
           emit();
         }
         continue;
       }
       if (event is PromptIgnoredInputEvent) {
+        loopBottom = true;
         emit();
         continue;
       }
@@ -224,6 +252,7 @@ final class ProjectionTextInput {
         if (message != null) {
           validation = message;
           helpVisible = false;
+          loopBottom = true;
           emit(submission);
           continue;
         }
@@ -253,11 +282,14 @@ final class ProjectionTextInput {
       } else {
         // Keys this component does not use — vertical navigation, paging,
         // tab, insert, the multiline finish chord — are ignored input: they
-        // neither edit the draft nor clear a validation message.
+        // neither edit the draft nor clear a validation message. They still
+        // reached the bottom of the pre-migration editing loop.
+        loopBottom = true;
         emit();
         continue;
       }
       validation = null;
+      loopBottom = true;
       emit();
     }
   }
