@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/interaction_resolution.dart';
-import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/theme_tree_search_components.dart';
 import 'package:trelis/src/testing/compat_api.dart';
 
@@ -58,41 +57,37 @@ void main() {
         profile: profile,
         supportsRich: profile.supportsRichInteraction,
       );
-      final result = await switch (family) {
-        'tree' =>
-          await ThemeTreeSelectPrompt<String>(
-            'Pick',
-            nodes(),
-            io: io(),
-            interaction: interaction,
-            instructions: InstructionDisplay.hidden,
-            defaultValue: defaultValue,
-          ).prompt(),
-        'order' =>
-          await ThemeOrderPrompt<String>(
-            'Order',
-            orderChoices(),
-            io: io(),
-            interaction: interaction,
-            instructions: InstructionDisplay.hidden,
-          ).prompt(),
-        'autocomplete' =>
-          await ThemeAutocompletePrompt(
-            'Name',
-            suggestions: (_) => ['Ada', 'Grace'],
-            io: io(),
-            interaction: interaction,
-            instructions: InstructionDisplay.hidden,
-          ).prompt(),
-        _ =>
-          await ThemeSearchPrompt<String>(
-            'Fruit',
-            searchChoices(),
-            io: io(),
-            interaction: interaction,
-            instructions: InstructionDisplay.hidden,
-            defaultValue: defaultValue,
-          ).prompt(),
+      final result = switch (family) {
+        'tree' => await ThemeTreeSelectPrompt<String>(
+          'Pick',
+          nodes(),
+          io: io(),
+          interaction: interaction,
+          instructions: InstructionDisplay.hidden,
+          defaultValue: defaultValue,
+        ).prompt(),
+        'order' => await ThemeOrderPrompt<String>(
+          'Order',
+          orderChoices(),
+          io: io(),
+          interaction: interaction,
+          instructions: InstructionDisplay.hidden,
+        ).prompt(),
+        'autocomplete' => await ThemeAutocompletePrompt(
+          'Name',
+          suggestions: (_) => ['Ada', 'Grace'],
+          io: io(),
+          interaction: interaction,
+          instructions: InstructionDisplay.hidden,
+        ).prompt(),
+        _ => await ThemeSearchPrompt<String>(
+          'Fruit',
+          searchChoices(),
+          io: io(),
+          interaction: interaction,
+          instructions: InstructionDisplay.hidden,
+          defaultValue: defaultValue,
+        ).prompt(),
       };
       projectionTreeSearchSliceEnabled = true;
       return (result, output.toString());

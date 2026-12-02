@@ -144,9 +144,11 @@ final class _LineEntry {
         provenance.contains(true) ||
         value.startsWith(r'\\') ||
         (value.startsWith(r'\') &&
-            {'/cancel', '/help', ...extraCommands}.contains(
-              value.substring(1),
-            ));
+            {
+              '/cancel',
+              '/help',
+              ...extraCommands,
+            }.contains(value.substring(1)));
     if (synthetic >= 0) {
       final answer = chars.toList();
       answer[synthetic] = answer[synthetic].substring(1);
@@ -154,9 +156,11 @@ final class _LineEntry {
     } else if (!provenance.contains(true) &&
         (value.startsWith(r'\\') ||
             (value.startsWith(r'\') &&
-                {'/cancel', '/help', ...extraCommands}.contains(
-                  value.substring(1),
-                )))) {
+                {
+                  '/cancel',
+                  '/help',
+                  ...extraCommands,
+                }.contains(value.substring(1))))) {
       value = value.substring(1);
     }
     return (
@@ -299,16 +303,12 @@ final class ProjectionTreeSelect<T> {
         path.map((node) => node.label).join(' / ');
 
     final expanded = <T>{};
-    final enabledRoot = nodes.indexWhere(
-      (node) => node.disabledReason == null,
-    );
+    final enabledRoot = nodes.indexWhere((node) => node.disabledReason == null);
     var focus = nodes.isEmpty ? null : nodes[enabledRoot < 0 ? 0 : enabledRoot];
     if (defaultValue != null) {
       final row = all.firstWhere((row) => row.$1.value == defaultValue);
       focus = row.$1;
-      expanded.addAll(
-        row.$2.take(row.$2.length - 1).map((node) => node.value),
-      );
+      expanded.addAll(row.$2.take(row.$2.length - 1).map((node) => node.value));
     }
     var current = <ProjectionTreeNode<T>>[];
     var stage = TreeProjectionStage.navigating;
@@ -344,9 +344,7 @@ final class ProjectionTreeSelect<T> {
       final node = row.$1;
       return TreeProjectionRow(
         reference: referenceOf(row),
-        pathLabels: [
-          for (final part in row.$2) DisplayText.from(part.label),
-        ],
+        pathLabels: [for (final part in row.$2) DisplayText.from(part.label)],
         disclosure: node.childrenUnavailableReason != null
             ? TreeRowDisclosure.childrenUnavailable
             : node.children.isEmpty
@@ -378,19 +376,14 @@ final class ProjectionTreeSelect<T> {
         TreeProjectionStage.referenceEntry => 'Entering a node reference',
       };
       final controls = switch (forStage) {
-        TreeProjectionStage.referenceEntry =>
-          'A node reference is the number displayed for a node. References are assigned once in preorder and stay stable while branches open and close, so a reference is checked against the current path before anything happens. /open accepts only a direct child of the current path and enters its children; /choose accepts the referenced node only when it is selectable and currently available. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        TreeProjectionStage.navigating when linearHelp =>
-          'Enter an exact command: /open asks for a stable node reference in the current path and enters its children; /up returns to the parent; /choose asks for a stable node reference and accepts it only when it is selectable and available. Expandability and selectability are independent. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        TreeProjectionStage.navigating =>
-          'Up/Down move the focus between visible nodes; Right expands a branch or enters its first child; Left collapses a branch or moves to the parent; Enter accepts the focused node only when it is selectable and available; F1 dismisses help; Escape cancels and Ctrl+C interrupts.',
+        TreeProjectionStage.referenceEntry => 'A node reference is the number displayed for a node. References are assigned once in preorder and stay stable while branches open and close, so a reference is checked against the current path before anything happens. /open accepts only a direct child of the current path and enters its children; /choose accepts the referenced node only when it is selectable and currently available. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
+        TreeProjectionStage.navigating when linearHelp => 'Enter an exact command: /open asks for a stable node reference in the current path and enters its children; /up returns to the parent; /choose asks for a stable node reference and accepts it only when it is selectable and available. Expandability and selectability are independent. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
+        TreeProjectionStage.navigating => 'Up/Down move the focus between visible nodes; Right expands a branch or enters its first child; Left collapses a branch or moves to the parent; Enter accepts the focused node only when it is selectable and available; F1 dismisses help; Escape cancels and Ctrl+C interrupts.',
       };
       final defaultText = defaultValue == null
           ? 'No node is marked as the default.'
           : () {
-              final row = all.firstWhere(
-                (row) => row.$1.value == defaultValue,
-              );
+              final row = all.firstWhere((row) => row.$1.value == defaultValue);
               return 'Default: ${pathText(row.$2)} (reference ${all.indexOf(row) + 1}).';
             }();
       final blocked = <String>[];
@@ -454,7 +447,8 @@ final class ProjectionTreeSelect<T> {
           defaultPathLabels: defaultRow == null
               ? const []
               : [
-                  for (final node in defaultRow.$2) DisplayText.from(node.label),
+                  for (final node in defaultRow.$2)
+                    DisplayText.from(node.label),
                 ],
           defaultSelectable: defaultRow?.$1.canSelect ?? true,
           defaultAvailable: defaultRow?.$1.disabledReason == null,
@@ -922,16 +916,12 @@ final class ProjectionSortableSelect<T> {
           'Entering a destination position',
       };
       final controls = switch (stage) {
-        OrderProjectionStage.ordering when moving =>
-          'Up/Down move the picked-up identity one position at a time; Space or Enter drops it where it is; Escape reverts the whole move to where it started; F1 dismisses help and Ctrl+C interrupts.',
-        OrderProjectionStage.referenceEntry =>
-          'Enter the stable number of the identity to move. References never change when positions do, so a reference always names the same identity; a locked anchor cannot be moved. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
+        OrderProjectionStage.ordering when moving => 'Up/Down move the picked-up identity one position at a time; Space or Enter drops it where it is; Escape reverts the whole move to where it started; F1 dismisses help and Ctrl+C interrupts.',
+        OrderProjectionStage.referenceEntry => 'Enter the stable number of the identity to move. References never change when positions do, so a reference always names the same identity; a locked anchor cannot be moved. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
         OrderProjectionStage.destinationEntry =>
           'Enter a destination position from 1 to ${order.length}. The identity moves to that position and the identities between them shift one place; a move may not cross a locked anchor, and a refused move keeps the current order. Exact /help and /cancel are commands.',
-        OrderProjectionStage.ordering when linearHelp =>
-          'Enter an exact command: /move asks for a stable choice reference and then a destination position; /done submits the order shown. Every row keeps its own position and locked state. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        OrderProjectionStage.ordering =>
-          'Up/Down move the focus; Space picks up or drops an identity; while moving, Up/Down move it and Enter drops it; while idle, Enter submits the shown order; Escape reverts a move before it cancels; F1 dismisses help and Ctrl+C interrupts.',
+        OrderProjectionStage.ordering when linearHelp => 'Enter an exact command: /move asks for a stable choice reference and then a destination position; /done submits the order shown. Every row keeps its own position and locked state. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
+        OrderProjectionStage.ordering => 'Up/Down move the focus; Space picks up or drops an identity; while moving, Up/Down move it and Enter drops it; while idle, Enter submits the shown order; Escape reverts a move before it cancels; F1 dismisses help and Ctrl+C interrupts.',
       };
       final locked = [
         for (var index = 0; index < choices.length; index++)
@@ -971,7 +961,9 @@ final class ProjectionSortableSelect<T> {
                 position: position + 1,
                 lockedReason: choices[order[position]].disabledReason == null
                     ? null
-                    : DisplayText.from(choices[order[position]].disabledReason!),
+                    : DisplayText.from(
+                        choices[order[position]].disabledReason!,
+                      ),
                 moving: moving && position == focus,
                 focused: !linear && position == focus,
               ),
@@ -1179,19 +1171,14 @@ final class ProjectionSortableSelect<T> {
                   event: ProjectionLineEvent.result,
                 ),
               );
-              submission = OrderSubmission<T>(
-                values: answer(),
-                accepted: true,
-              );
+              submission = OrderSubmission<T>(values: answer(), accepted: true);
               emit(entryVisible: false);
               return Accepted<List<T>>(answer());
             }
             // /move enters the reference stage.
             stage = OrderProjectionStage.referenceEntry;
             occurrences.add(
-              const ProjectionLineOccurrence(
-                'Enter stable choice reference:',
-              ),
+              const ProjectionLineOccurrence('Enter stable choice reference:'),
             );
             emit();
             continue;
@@ -1366,8 +1353,7 @@ final class ProjectionSearchSelect<T> {
   final List<String> supplementaryHelp;
 
   String get _domainHelp => switch (component) {
-    'TimezoneSelect' =>
-      'Matching covers IANA identifiers, city names and aliases; the canonical identity is returned and no offset or current time is consulted.',
+    'TimezoneSelect' => 'Matching covers IANA identifiers, city names and aliases; the canonical identity is returned and no offset or current time is consulted.',
     _ => '',
   };
 
@@ -1415,9 +1401,8 @@ final class ProjectionSearchSelect<T> {
     ProjectionSearchChoice<T> item(int index) =>
         search == null ? choices[index] : current[index]!;
 
-    List<int> displayed() => linear
-        ? visible().skip(page * size).take(size).toList()
-        : visible();
+    List<int> displayed() =>
+        linear ? visible().skip(page * size).take(size).toList() : visible();
 
     QueryProjectionPhase phase() => loading
         ? QueryProjectionPhase.loading
@@ -1428,8 +1413,7 @@ final class ProjectionSearchSelect<T> {
         : QueryProjectionPhase.ready;
 
     String stageHelp() => switch (phase()) {
-      QueryProjectionPhase.loading =>
-        'Searching; no result can be accepted until the current request completes.',
+      QueryProjectionPhase.loading => 'Searching; no result can be accepted until the current request completes.',
       QueryProjectionPhase.failure =>
         'Search unavailable; editing the query retries it.',
       QueryProjectionPhase.empty => 'No result matches the current query.',
@@ -1506,7 +1490,8 @@ final class ProjectionSearchSelect<T> {
           occurrences: out.occurrences,
           help: helpVisible
               ? [
-                  for (final lineText in (linear
+                  for (final lineText
+                      in (linear
                               ? _editingGestureHelp(const [])
                               : _joinQueryHelp([
                                   'Help: $component results.',
@@ -1624,10 +1609,8 @@ final class ProjectionSearchSelect<T> {
         if (response is List<ProjectionSearchChoice<T>>) {
           apply(response);
         } else {
-          Future<List<ProjectionSearchChoice<T>>>.value(response).then(
-            apply,
-            onError: (Object error) => fail(error),
-          );
+          Future<List<ProjectionSearchChoice<T>>>.value(response)
+              .then(apply, onError: (Object error) => fail(error));
           out.line('Searching.');
           emit();
         }
@@ -1726,8 +1709,7 @@ final class ProjectionSearchSelect<T> {
         'A previous search is still pending; no result can be accepted yet.',
       if (!editing) stageHelp(),
       if (!editing) focusHelp(),
-      if (!editing)
-        '/search edits the query, /next and /previous change pages and /list reviews results.',
+      if (!editing) '/search edits the query, /next and /previous change pages and /list reviews results.',
       _domainHelp,
       additionalHelp,
     ]);
@@ -1735,9 +1717,14 @@ final class ProjectionSearchSelect<T> {
     try {
       if (linear) {
         // Linear interaction: query rounds alternate with results command
-        // rounds, each round a command-aware single-line entry.
+        // rounds, each round a command-aware single-line entry. The opening
+        // round reports its initial text through the change machinery before
+        // painting, so an initial request and its pending evidence precede
+        // the first editable view exactly as the reference editor ordered
+        // them.
         var editing = true;
         entry.reset(query);
+        request(query);
         emit(includeEntry: true);
         while (true) {
           final event = await surface.nextEvent();
@@ -1749,8 +1736,7 @@ final class ProjectionSearchSelect<T> {
               event.key == PromptSurfaceKey.interrupt) {
             return Interrupted<T>();
           }
-          if (event is PromptKeyEvent &&
-              event.key == PromptSurfaceKey.escape) {
+          if (event is PromptKeyEvent && event.key == PromptSurfaceKey.escape) {
             if (helpVisible) {
               helpVisible = false;
               emit(includeEntry: true);
@@ -1898,7 +1884,7 @@ final class ProjectionSearchSelect<T> {
       // the first editable view.
       request(query);
       show();
-      emit(includeEntry: true, );
+      emit(includeEntry: true);
       while (true) {
         final event = await surface.nextEvent();
         if (event is PromptInputFailureEvent) {
@@ -1911,8 +1897,7 @@ final class ProjectionSearchSelect<T> {
         }
 
         if (editing) {
-          if (event is PromptKeyEvent &&
-              event.key == PromptSurfaceKey.escape) {
+          if (event is PromptKeyEvent && event.key == PromptSurfaceKey.escape) {
             if (help) {
               help = false;
               helpVisible = false;
@@ -1947,7 +1932,7 @@ final class ProjectionSearchSelect<T> {
           }
           if (event is PromptRejectedInputEvent) {
             out.notice(event.reason);
-            emit(includeEntry: true, );
+            emit(includeEntry: true);
             continue;
           }
           if (event is PromptTextEvent) {
@@ -1961,7 +1946,7 @@ final class ProjectionSearchSelect<T> {
             commitPending = true;
             request(query);
             show();
-            emit(includeEntry: true, );
+            emit(includeEntry: true);
             continue;
           }
           if (event is PromptKeyEvent) {
@@ -1970,7 +1955,7 @@ final class ProjectionSearchSelect<T> {
             commitPending = true;
             request(query);
             show();
-            emit(includeEntry: true, );
+            emit(includeEntry: true);
             continue;
           }
           if (event is PromptGestureEvent &&
@@ -1981,7 +1966,7 @@ final class ProjectionSearchSelect<T> {
             commitPending = true;
             request(query);
             show();
-            emit(includeEntry: true, );
+            emit(includeEntry: true);
           }
           continue;
         }
@@ -2013,7 +1998,7 @@ final class ProjectionSearchSelect<T> {
             entry.reset(query);
             request(query);
             show();
-            emit(includeEntry: true, );
+            emit(includeEntry: true);
           } else {
             actionFocus = true;
             out.line('Cancel action focused; Enter cancels.');
@@ -2039,9 +2024,9 @@ final class ProjectionSearchSelect<T> {
           if (items.isNotEmpty) {
             final index = items.indexOf(focus);
             invalidFocus = false;
-            focus = items[(index +
-                    (event.key == PromptSurfaceKey.arrowUp ? -1 : 1))
-                .clamp(0, items.length - 1)];
+            focus =
+                items[(index + (event.key == PromptSurfaceKey.arrowUp ? -1 : 1))
+                    .clamp(0, items.length - 1)];
             preferred = focus;
           }
           recordResults();
@@ -2068,7 +2053,7 @@ final class ProjectionSearchSelect<T> {
           entry.reset(query);
           request(query);
           show();
-          emit(includeEntry: true, );
+          emit(includeEntry: true);
           continue;
         }
       }
@@ -2205,7 +2190,8 @@ final class ProjectionAutocomplete {
           occurrences: out.occurrences,
           help: helpVisible
               ? [
-                  for (final lineText in (linear
+                  for (final lineText
+                      in (linear
                               ? _editingGestureHelp(const [])
                               : _joinQueryHelp([
                                   'Help: Autocomplete. Tab accepts a candidate into editable text; Up/Down inspect candidates and Enter accepts the active candidate.',
@@ -2240,17 +2226,15 @@ final class ProjectionAutocomplete {
       out.resultsRecordable = true;
     }
 
-    String linearHelpText(bool editing, String pending) =>
-        _joinQueryHelp([
-          editing
-              ? 'Help: Autocomplete query. Enter requests suggestions; your text remains the pending answer. /cancel cancels.'
-              : 'Help: Autocomplete results. A number copies a candidate into the pending answer; /submit validates and finishes; /edit changes the query.',
-          stageHelpText(rich: false),
-          if (!editing) candidateHelp(),
-          if (maxLength != null)
-            'The answer is limited to $maxLength graphemes.',
-          additionalHelp,
-        ]);
+    String linearHelpText(bool editing, String pending) => _joinQueryHelp([
+      editing
+          ? 'Help: Autocomplete query. Enter requests suggestions; your text remains the pending answer. /cancel cancels.'
+          : 'Help: Autocomplete results. A number copies a candidate into the pending answer; /submit validates and finishes; /edit changes the query.',
+      stageHelpText(rich: false),
+      if (!editing) candidateHelp(),
+      if (maxLength != null) 'The answer is limited to $maxLength graphemes.',
+      additionalHelp,
+    ]);
 
     try {
       if (linear) {
@@ -2271,8 +2255,7 @@ final class ProjectionAutocomplete {
               event.key == PromptSurfaceKey.interrupt) {
             return Interrupted<String>();
           }
-          if (event is PromptKeyEvent &&
-              event.key == PromptSurfaceKey.escape) {
+          if (event is PromptKeyEvent && event.key == PromptSurfaceKey.escape) {
             if (helpVisible) {
               helpVisible = false;
               emit(includeEntry: true, queryText: pending);
@@ -2403,9 +2386,7 @@ final class ProjectionAutocomplete {
                 loading = false;
                 failed = false;
                 candidates = items
-                    .where(
-                      (item) => !item.runes.any((r) => r < 32 || r == 127),
-                    )
+                    .where((item) => !item.runes.any((r) => r < 32 || r == 127))
                     .toList();
                 out.line('${candidates.length} suggestions.');
                 emit(paintRows: true, queryText: pending);
@@ -2430,10 +2411,8 @@ final class ProjectionAutocomplete {
                 } else {
                   out.line('Loading suggestions.');
                   emit(queryText: pending);
-                  Future<List<String>>.value(response).then(
-                    apply,
-                    onError: (Object error) => fail(error),
-                  );
+                  Future<List<String>>.value(response)
+                      .then(apply, onError: (Object error) => fail(error));
                 }
               } catch (error) {
                 fail(error);
@@ -2492,7 +2471,9 @@ final class ProjectionAutocomplete {
               );
               continue;
             }
-            out.line('Choose a listed number or /submit, /edit, /help, /cancel.');
+            out.line(
+              'Choose a listed number or /submit, /edit, /help, /cancel.',
+            );
             out.rejectionRecorded = true;
             out.submission = QuerySubmission<String>(
               entry: text,
@@ -2572,10 +2553,8 @@ final class ProjectionAutocomplete {
           } else {
             out.line('Loading suggestions.');
             emit(queryText: query);
-            Future<List<String>>.value(response).then(
-              apply,
-              onError: (Object error) => fail(error),
-            );
+            Future<List<String>>.value(response)
+                .then(apply, onError: (Object error) => fail(error));
           }
         } catch (error) {
           fail(error);
@@ -2703,7 +2682,7 @@ final class ProjectionAutocomplete {
           value = entry.text;
           commitPending = true;
           changed(value);
-          emit(includeEntry: true, queryText: query, );
+          emit(includeEntry: true, queryText: query);
           continue;
         }
         if (event is PromptKeyEvent) {
@@ -2711,7 +2690,7 @@ final class ProjectionAutocomplete {
           value = entry.text;
           commitPending = true;
           changed(value);
-          emit(includeEntry: true, queryText: query, );
+          emit(includeEntry: true, queryText: query);
           continue;
         }
         if (event is PromptGestureEvent &&
@@ -2721,7 +2700,7 @@ final class ProjectionAutocomplete {
           value = entry.text;
           commitPending = true;
           changed(value);
-          emit(includeEntry: true, queryText: query, );
+          emit(includeEntry: true, queryText: query);
         }
       }
     } finally {

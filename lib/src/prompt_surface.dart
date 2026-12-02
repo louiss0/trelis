@@ -1890,7 +1890,6 @@ final class QueryProjection<T> extends PresentationProjection {
   final bool commitsInput;
 }
 
-
 /// Which filesystem-family component a projection describes.
 enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker }
 

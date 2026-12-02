@@ -373,9 +373,7 @@ final class ProjectionTreeOrderSessionAdapter implements PromptSurface {
     if (submission != null) {
       transcript?._event(
         TextInputPresentationEventKind.submitted,
-        text: submission is TreeProjection
-            ? ''
-            : null,
+        reference: submission is TreeSubmission ? submission.reference : null,
       );
     }
     if (helpActive || transcriptHelp != null) {
@@ -476,6 +474,11 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
 
   OutputProfile? get profile => runtime.profile;
 
+  /// The open-time output profile. Exactly like the legacy query-family
+  /// components, frame and event rows keep the geometry measured when the
+  /// prompt opened; only the live editable row follows resize geometry.
+  OutputProfile? _frameProfile;
+
   _StructureSpine? _spine;
   QueryProjection? _projection;
   bool _helpActive = false;
@@ -492,6 +495,7 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
   bool get _linear => interaction != PromptSurfaceInteraction.rich;
 
   void open() {
+    _frameProfile = profile;
     final width = profile == null ? null : _textInputWidth(profile!);
     _spine = _structureSpine(
       profile,
@@ -597,11 +601,11 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
 
   _StructureSpine _eventSpine() => _StructureSpine(
     structure: structure,
-    ascii: _structureAscii(profile),
-    width: profile == null ? null : _textInputWidth(profile!),
+    ascii: _structureAscii(_frameProfile),
+    width: _frameProfile == null ? null : _textInputWidth(_frameProfile!),
     background: colors.background,
     border: colors.border,
-    outputProfile: profile,
+    outputProfile: _frameProfile,
   );
 
   void _writeEvent(
@@ -629,7 +633,9 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
       spine.countRows(1);
     }
     spine.reset(runtime.output);
-    spine.width = profile == null ? null : _textInputWidth(profile!);
+    spine.width = _frameProfile == null
+        ? null
+        : _textInputWidth(_frameProfile!);
     spine.opening(
       runtime.output,
       title: '${projection.label.value} ${projection.component}:',
@@ -674,16 +680,12 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
         width: spine.width,
         foreground: row.focused ? colors.accent : colors.foreground,
         colors: colors,
-        profile: profile,
+        profile: _frameProfile,
         spine: spine,
       );
     }
     if (spine.encloses || spine.heads) {
-      spine.hint(
-        runtime.output,
-        introGuidance,
-        foreground: colors.foreground,
-      );
+      spine.hint(runtime.output, introGuidance, foreground: colors.foreground);
     }
   }
 
@@ -709,19 +711,47 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
           focused: row.focused,
           presentation: config,
         ),
-        width: profile == null ? null : _textInputWidth(profile!),
+        width: _frameProfile == null ? null : _textInputWidth(_frameProfile!),
         foreground: row.focused ? colors.accent : colors.foreground,
         colors: colors,
-        profile: profile,
+        profile: _frameProfile,
         spine: _spine,
       );
     }
   }
 
+  /// Repaints the whole visible state: the results frame and, when live,
+  /// the editable row beneath it. Modal-help dismissal consumes a projection
+  /// through this closure because the help output overwrote the frame region.
+  void _repaintFrameAndEditor() {
+    final projection = _projection;
+    if (projection == null || projection.helpActive) return;
+    if (projection.submission != null && projection.submission!.accepted) {
+      return;
+    }
+    _drawFrame(projection);
+    if (projection.entry != null && projection.entryVisible) {
+      repaintBelowEditor = true;
+      _writeRichEntry(projection);
+    }
+  }
+
+  /// The stage-dependent repaint the reference components registered with
+  /// the owning session: while the shared editor is live the repaint is the
+  /// editor row alone (exactly what the reference editor painted for both
+  /// feedback coexistence and resize), and in the results stage it is the
+  /// results frame (exactly what the reference `show` painted). Because the
+  /// frame keeps its open-time geometry, a resize repaint in the results
+  /// stage re-renders identical bytes where the legacy component observed
+  /// nothing at all; that centralized repaint is a migration improvement.
   void _repaintRich() {
     final projection = _projection;
     if (projection == null || projection.helpActive) return;
     if (projection.submission != null && projection.submission!.accepted) {
+      return;
+    }
+    if (projection.entry != null && projection.entryVisible) {
+      _writeRichEntry(projection);
       return;
     }
     _drawFrame(projection);
@@ -787,20 +817,20 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
     );
     // The compact guidance lives below the editable row as live rows: drawn
     // under the caret row, erased on every repaint and released when the
-    // editor stage ends.
+    // editor stage ends. Heading structures measure and prefix the guidance
+    // exactly as the reference editor did.
+    final headingHint = _headingLiveHint(structure, ascii: ascii, width: width);
+    final hintWidth = width == null
+        ? null
+        : ((headingHint?.width ?? width) - (headingHint?.cells ?? liveCells))
+              .clamp(1, headingHint?.width ?? width);
     final hideHint = runtime.session?._screenReader == true;
     // Only Autocomplete keeps live guidance rows below its editable row;
     // SearchSelect guidance lives in the introduction alone.
     final hintRows = hideHint || component != 'Autocomplete'
         ? const <String>[]
         : [
-            for (final row in _wrapText(
-              introGuidance,
-              width == null
-                  ? null
-                  : (width - liveCells).clamp(1, width),
-              prose: true,
-            ))
+            for (final row in _wrapText(introGuidance, hintWidth, prose: true))
               if (row.isNotEmpty) row,
           ];
     if (hintRows.isEmpty && !_liveRowsActive) {
@@ -813,22 +843,16 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
       final row = hintRows[index];
       final hintPrefix = usesStructurePrefix(structure)
           ? (index == hintRows.length - 1
-                ? glyphsFor(
-                    structure,
-                    ascii: _structureAscii(profile),
-                  ).end
+                ? glyphsFor(structure, ascii: _structureAscii(profile)).end
                 : livePrefix)
           : usesStructureEnclosure(structure)
           ? '  '
+          : headingHint != null
+          ? (index == 0 ? headingHint.first : headingHint.continuation)
           : livePrefix;
       output.write('\n\r\x1b[2K');
       output.write(
-        _colorText(
-          '$hintPrefix$row',
-          colors.muted,
-          colors.background,
-          profile,
-        ),
+        _colorText('$hintPrefix$row', colors.muted, colors.background, profile),
       );
     }
     if (hintRows.isEmpty) {
@@ -949,7 +973,7 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
           );
         },
         repaintPrompt: interaction == PromptSurfaceInteraction.rich
-            ? _repaintRich
+            ? _repaintFrameAndEditor
             : () {},
       );
       if (modalHelp == ProjectionModalHelpPresentation.helpOwnsPainting) return;
@@ -1011,12 +1035,11 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
       }
     });
   }
+
   void finish() {
     if (_liveRowsActive) {
       _liveRowsActive = false;
-      runtime.write(
-        () => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'),
-      );
+      runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
     }
     runtime.finishRendering();
   }
@@ -1115,18 +1138,14 @@ Future<PromptResult<List<T>>> promptProjectionOrderWithSession<T>(
   required PromptStructure structure,
   ChoicePresentationConfig? presentation,
 }) {
-  final behavior = ProjectionSortableSelect<T>(
-    label,
-    [
-      for (final choice in choices)
-        (
-          value: choice.value,
-          label: choice.label,
-          disabledReason: choice.disabledReason,
-        ),
-    ],
-    supplementaryHelp: supplementaryHelp,
-  );
+  final behavior = ProjectionSortableSelect<T>(label, [
+    for (final choice in choices)
+      (
+        value: choice.value,
+        label: choice.label,
+        disabledReason: choice.disabledReason,
+      ),
+  ], supplementaryHelp: supplementaryHelp);
   return session._promptRunner<List<T>>((
     source,
     mode, {
@@ -1337,16 +1356,22 @@ Future<PromptResult<T>> promptProjectionSearchWithSession<T>(
     defaultValue: defaultValue,
     search: search == null
         ? null
-        : (query) async {
-            final results = await search(query);
-            return [
-              for (final choice in results)
-                ProjectionSearchChoice<T>(
-                  value: choice.value,
-                  label: choice.label,
-                  disabledReason: choice.disabledReason,
-                ),
-            ];
+        : (query) {
+            // The adapter preserves the caller's FutureOr timing exactly:
+            // a synchronous response converts synchronously, so behavior
+            // never projects a pending phase the reference component did not.
+            List<ProjectionSearchChoice<T>> convert(List<Choice<T>> results) =>
+                [
+                  for (final choice in results)
+                    ProjectionSearchChoice<T>(
+                      value: choice.value,
+                      label: choice.label,
+                      disabledReason: choice.disabledReason,
+                    ),
+                ];
+            final response = search(query);
+            if (response is List<Choice<T>>) return convert(response);
+            return Future<List<Choice<T>>>.value(response).then(convert);
           },
     matches: matches == null
         ? null
