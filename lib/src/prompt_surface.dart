@@ -121,6 +121,26 @@ final class PromptInputFailureEvent extends PromptInputEvent {
   final StackTrace stackTrace;
 }
 
+/// A decoded event carrying renderer-owned transport-arbitration evidence.
+///
+/// Input may already have been emitted by the transport before a component
+/// enters a temporary input-owning layer such as a cron preview. Because
+/// asynchronous queues can deliver that older input only after ownership
+/// begins, delivery time alone cannot decide ownership. The surface therefore
+/// stamps the decoded event with whether the underlying transport emission
+/// occurred while the ownership layer was active. Behavior unwraps the event
+/// for ordinary editing; ownership-aware loops may inspect the stamp before
+/// unwrapping.
+final class PromptInputOwnershipEvent extends PromptInputEvent {
+  const PromptInputOwnershipEvent(
+    this.event, {
+    required this.emittedDuringInputOwnership,
+  });
+
+  final PromptInputEvent event;
+  final bool emittedDuringInputOwnership;
+}
+
 /// A display-safe presentation projection submitted by component behavior.
 sealed class PresentationProjection {
   const PresentationProjection();
@@ -162,6 +182,144 @@ final class TextInputProjection extends PresentationProjection {
   final bool helpActive;
   final bool containsPaste;
   final TextInputSubmission? submission;
+}
+
+/// The workflow stage one cron projection belongs to.
+enum CronProjectionStage { entry, review }
+
+/// The semantic kind of one cron notice occurrence.
+enum CronNoticeKind {
+  /// Guidance or stage information: review openings, preview reports and
+  /// action announcements.
+  hint,
+
+  /// A validation failure or an input rejection.
+  warning,
+}
+
+/// The presentation facts of one cron field cell the renderer needs.
+///
+/// Behavior owns the schema semantics; this immutable shape carries only
+/// what presentation must announce. Measurement, glyphs, width and caret
+/// placement never appear here: they belong to theme-owned rendering.
+final class CronCellPresentation {
+  const CronCellPresentation({
+    required this.name,
+    required this.position,
+    required this.total,
+    required this.rangeCue,
+    required this.optional,
+  });
+
+  final String name;
+  final int position;
+  final int total;
+  final String rangeCue;
+  final bool optional;
+}
+
+/// Submission-attempt evidence carried with the current cron projection.
+final class CronSubmission {
+  const CronSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a cron input.
+///
+/// Exactly one shape covers the whole workflow because the stages share the
+/// session frame: the rich field-cell entry carries [cells], [carets],
+/// [focus] and [cellSchema]; line editing (linear entry, review entry in
+/// either interaction, and the non-preview shared text contract) carries
+/// [lineText], [lineCaret] and [lineLength]. One-shot occurrences — opening
+/// guidance, notices, transcript help and preview reports — ride the
+/// projection they precede so presentation order is preserved exactly.
+final class CronProjection extends PresentationProjection {
+  const CronProjection({
+    required this.label,
+    required this.stage,
+    this.reviewDraft,
+    this.cells,
+    this.carets,
+    this.focus = 0,
+    this.cellSchema,
+    this.lineText,
+    this.lineCaret = 0,
+    this.lineLength = 0,
+    this.lineContainsPaste = false,
+    this.notice,
+    this.noticeKind,
+    this.helpTranscript,
+    this.help,
+    this.helpActive = false,
+    this.validation,
+    this.submission,
+    this.openingNotices,
+    this.reportInstants,
+    this.textContract = false,
+    this.previewRunning,
+  });
+
+  final DisplayText label;
+  final CronProjectionStage stage;
+
+  /// The retained expression while the review stage is open.
+  final String? reviewDraft;
+
+  /// Rich field-cell entry state: cell drafts, per-cell caret grapheme
+  /// offsets and the focused cell index.
+  final List<String>? cells;
+  final List<int>? carets;
+  final int focus;
+  final List<CronCellPresentation>? cellSchema;
+
+  /// Line-editing state. A null [lineText] means this projection carries no
+  /// editable echo, so stage hints and reports never echo a stale draft.
+  final String? lineText;
+  final int lineCaret;
+  final int lineLength;
+  final bool lineContainsPaste;
+
+  /// A one-shot notice occurrence preceding this projection's editable
+  /// rendering, with its semantic kind.
+  final String? notice;
+  final CronNoticeKind? noticeKind;
+
+  /// A one-shot transcript help occurrence (the linear `/help` command).
+  final String? helpTranscript;
+
+  /// Modal help content and whether modal help currently owns painting.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The current validation message of the shared-text-contract entry.
+  final DisplayText? validation;
+
+  /// Submission-attempt evidence for transcript recording.
+  final CronSubmission? submission;
+
+  /// Opening guidance notices emitted when a workflow opens.
+  final List<String>? openingNotices;
+
+  /// Matching-preview instant rows reported as data.
+  final List<String>? reportInstants;
+
+  /// Whether this projection belongs to the non-preview shared single-line
+  /// text contract rather than the cron workflow.
+  final bool textContract;
+
+  /// Whether a matching preview is currently consuming input. Null carries
+  /// no change; behavior sets it only when preview input ownership starts
+  /// or ends. Input during a preview follows the preview contract rather
+  /// than editing semantics, so presentation must not end editable lines
+  /// for it.
+  final bool? previewRunning;
 }
 
 /// The narrow surface available to component behavior for one active period.

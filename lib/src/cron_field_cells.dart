@@ -7,7 +7,7 @@
 /// `initialValue` splitting directly.
 library;
 
-import 'text_input.dart' show CronProfile;
+import 'cron_domain.dart' show CronProfile;
 
 /// Maximum assembled cron expression length in UTF-16 code units.
 const int cronMaxExpressionLength = 4096;

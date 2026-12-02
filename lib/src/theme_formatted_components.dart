@@ -34,6 +34,7 @@ import 'text_input.dart'
         CronInput,
         CronPreviewConfig,
         CronProfile,
+        promptProjectionCronInputWithSession,
         DateCalendar,
         DateDigits,
         DateFieldOrder,
@@ -69,6 +70,12 @@ import 'theme_session.dart'
         ThemeResolvedCallback,
         ThemeSession,
         ThemeSessionHandle;
+
+/// Gate for the projection-architecture cron slice. When enabled, the
+/// formatted cron facade routes through the owned projection runtime; the
+/// flag exists so parity evidence can compare both paths and so the slice
+/// can be disabled without a revert while migration evidence matures.
+bool projectionCronInputSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -546,17 +553,30 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.cron,
     label: label,
     essential: '$label ${profile.name} cron expression entry.',
-    create: (palette, session, help) => CronInput(
-      label,
-      profile: profile,
-      initialValue: initialValue,
-      preview: preview,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      cellFrame: cellFrame,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionCronInputSliceEnabled
+        ? promptProjectionCronInputWithSession(
+            session,
+            label: label,
+            profile: profile,
+            initialValue: initialValue,
+            preview: preview,
+            instructions: instructions,
+            cellFrame: cellFrame,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : CronInput(
+            label,
+            profile: profile,
+            initialValue: initialValue,
+            preview: preview,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            cellFrame: cellFrame,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
