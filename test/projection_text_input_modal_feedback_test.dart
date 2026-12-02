@@ -47,6 +47,27 @@ void main() {
 
     expect(projection, legacy);
   });
+
+  test(
+    'linear modal help aborts and restores feedback on interruption',
+    () async {
+      final legacy = await _runModalInterruptCase(projection: false);
+      final projection = await _runModalInterruptCase(projection: true);
+
+      expect(projection, legacy);
+    },
+  );
+
+  test(
+    'rich resize geometry coordinates feedback compaction exactly',
+    () async {
+      final legacy = await _runResizeFeedbackGeometryCase(projection: false);
+      final projection = await _runResizeFeedbackGeometryCase(projection: true);
+
+      expect(projection, legacy);
+      expect(projection, contains('Feedback (2)'));
+    },
+  );
 }
 
 Future<String> _runModalFeedbackCase({
@@ -114,4 +135,102 @@ Future<String> _runModalAbortCase({required bool projection}) async {
     mode: PromptMode.linear,
   );
   return output.toString();
+}
+
+Future<String> _runResizeFeedbackGeometryCase({
+  required bool projection,
+}) async {
+  final input = StreamController<String>();
+  final resized = StreamController<void>();
+  final output = StringBuffer();
+  final observer = _ResizeObserver(
+    resized.stream,
+    () => (columns: 40, rows: 2),
+  );
+  await TerminalSession.run(
+    (session) async {
+      final first = Spinner('First')..start(session: session);
+      final second = Spinner('Second')..start(session: session);
+      final prompt = projection
+          ? promptProjectionTextInputWithSession(
+              session,
+              label: 'Name',
+              colors: ColorThemes.terminalDefault,
+              structure: PromptStructure.plain,
+            )
+          : TextInput('Name').prompt(session: session);
+      await pumpEventQueue();
+      resized.add(null);
+      await pumpEventQueue();
+      first.update('reading cache');
+      second.update('writing index');
+      input.add('done\r');
+      await input.close();
+      final result = await prompt;
+      expect((result as Accepted<String>).value, 'done');
+      first.finish(FeedbackOutcome.completed);
+      second.finish(FeedbackOutcome.completed);
+      await resized.close();
+    },
+    source: ScriptedInput(
+      input.stream,
+      output,
+      outputProfile: OutputProfile(
+        cursor: CapabilitySupport.supported,
+        geometry: OutputGeometry.fixed(columns: 40, rows: 10),
+      ),
+      resizeObserver: observer,
+    ),
+    mode: PromptMode.rich,
+  );
+  return output.toString();
+}
+
+Future<String> _runModalInterruptCase({required bool projection}) async {
+  final input = StreamController<String>();
+  final output = StringBuffer();
+  await TerminalSession.run(
+    (session) async {
+      final spinner = Spinner('Index')..start(session: session);
+      final prompt = projection
+          ? promptProjectionTextInputWithSession(
+              session,
+              label: 'Name',
+              colors: ColorThemes.terminalDefault,
+              structure: PromptStructure.plain,
+            )
+          : TextInput('Name').prompt(session: session);
+      await Future<void>.delayed(Duration.zero);
+      input.add('ab\x1bOP');
+      await Future<void>.delayed(Duration.zero);
+      spinner.update('reading cache');
+      input.add('\x03');
+      final result = await prompt;
+      expect(result, isA<Interrupted<String>>());
+      spinner.finish(FeedbackOutcome.completed);
+      await input.close();
+    },
+    source: ScriptedInput(
+      input.stream,
+      output,
+      outputProfile: const OutputProfile(),
+    ),
+    mode: PromptMode.linear,
+  );
+  return output.toString();
+}
+
+final class _ResizeObserver implements TerminalResizeObserver {
+  _ResizeObserver(this.notifications, this._read);
+
+  @override
+  final Stream<void> notifications;
+
+  final ({int columns, int rows})? Function() _read;
+
+  @override
+  Duration get fallbackInterval => const Duration(days: 1);
+
+  @override
+  ({int columns, int rows})? readDimensions() => _read();
 }
