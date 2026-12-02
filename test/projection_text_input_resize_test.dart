@@ -5,7 +5,7 @@ import 'package:trelis/src/testing/compat_api.dart';
 import 'package:trelis/trelis.dart' as public_api;
 
 void main() {
-  test('projection rich input repaints at observed resize geometry', () async {
+  test('supplemental internal prompt-session evidence: rich input repaints at observed resize geometry', () async {
     final keys = StreamController<String>();
     final resized = StreamController<void>();
     final output = StringBuffer();
@@ -126,7 +126,7 @@ void main() {
     await keys.close();
   });
 
-  test('invalid or unchanged resize observations do not repaint', () async {
+  test('supplemental internal prompt-session evidence: invalid or unchanged resize observations do not repaint', () async {
     final keys = StreamController<String>();
     final resized = StreamController<void>();
     final output = StringBuffer();
@@ -176,47 +176,44 @@ void main() {
     await resized.close();
   });
 
-  test(
-    'writer failure during resize repaint fails the active prompt',
-    () async {
-      final keys = StreamController<String>();
-      final resized = StreamController<void>();
-      final output = _ControlledFailingSink();
-      final observer = _ResizeObserver(
-        resized.stream,
-        () => (columns: 10, rows: 4),
-      );
+  test('supplemental internal prompt-session evidence: writer failure during resize repaint fails the active prompt', () async {
+    final keys = StreamController<String>();
+    final resized = StreamController<void>();
+    final output = _ControlledFailingSink();
+    final observer = _ResizeObserver(
+      resized.stream,
+      () => (columns: 10, rows: 4),
+    );
 
-      final result = TerminalSession.run(
-        (session) => promptProjectionTextInputWithSession(
-          session,
-          label: 'Name',
-          initialValue: 'abcdefgh',
-          colors: ColorThemes.terminalDefault,
-          structure: PromptStructure.plain,
+    final result = TerminalSession.run(
+      (session) => promptProjectionTextInputWithSession(
+        session,
+        label: 'Name',
+        initialValue: 'abcdefgh',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
+      source: ScriptedInput(
+        keys.stream,
+        output,
+        outputProfile: OutputProfile(
+          cursor: CapabilitySupport.supported,
+          geometry: OutputGeometry.fixed(columns: 30, rows: 10),
         ),
-        source: ScriptedInput(
-          keys.stream,
-          output,
-          outputProfile: OutputProfile(
-            cursor: CapabilitySupport.supported,
-            geometry: OutputGeometry.fixed(columns: 30, rows: 10),
-          ),
-          resizeObserver: observer,
-        ),
-        mode: PromptMode.rich,
-      );
-      await pumpEventQueue();
-      output.fail = true;
-      resized.add(null);
+        resizeObserver: observer,
+      ),
+      mode: PromptMode.rich,
+    );
+    await pumpEventQueue();
+    output.fail = true;
+    resized.add(null);
 
-      await expectLater(result, throwsA(isStateError));
-      await keys.close();
-      await resized.close();
-    },
-  );
+    await expectLater(result, throwsA(isStateError));
+    await keys.close();
+    await resized.close();
+  });
 
-  test('resize observation is cancelled when the prompt exits', () async {
+  test('supplemental internal prompt-session evidence: resize observation is cancelled when the prompt exits', () async {
     final keys = StreamController<String>();
     late final _ResizeObserver observer;
     final resized = StreamController<void>(

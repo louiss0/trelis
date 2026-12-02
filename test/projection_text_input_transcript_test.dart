@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 import 'package:trelis/src/testing/compat_api.dart';
 
 void main() {
-  group('projection TextInput transcript evidence', () {
+  group('supplemental internal prompt-session evidence: projection TextInput transcript', () {
     test(
       'records opening, submission, and the current editable view',
       () async {
