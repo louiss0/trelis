@@ -1030,6 +1030,311 @@ final class ChoiceProjection<T> extends PresentationProjection {
   final ChoiceSubmission<T>? submission;
 }
 
+/// Submission-attempt evidence carried with a duration-input projection.
+final class DurationInputSubmission {
+  const DurationInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a duration input.
+///
+/// The interpretation of the current draft is a behavioral fact: the same
+/// interpretation is available to rich, linear and screen-reader
+/// presentations. How it is presented — live rows withdrawn and redrawn in
+/// rich interaction, committed transcript lines in linear interaction — is
+/// rendering machinery's concern.
+final class DurationInputProjection extends PresentationProjection {
+  const DurationInputProjection({
+    required this.label,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    required this.interpretation,
+    required this.interpretationUnavailable,
+    required this.interpretationInTranscript,
+    this.validation,
+    this.notice,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// The textual interpretation of the current draft.
+  final String interpretation;
+
+  /// Whether the draft currently has no valid interpretation.
+  final bool interpretationUnavailable;
+
+  /// Whether this cycle commits the interpretation to a linear transcript.
+  ///
+  /// Editing cycles commit the interpretation before the editable report;
+  /// paste-rejection, help and dismissal-continuation cycles do not. Rich
+  /// interaction ignores this fact: the interpretation is live state of the
+  /// rewritten region instead.
+  final bool interpretationInTranscript;
+
+  /// A submission validation failure, rendered as validation evidence.
+  final DisplayText? validation;
+
+  /// An editing-time refusal such as a paste or insertion rejection,
+  /// rendered as a compact warning event rather than validation.
+  final DisplayText? notice;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final DurationInputSubmission? submission;
+}
+
+/// What one time-input projection cycle stages.
+///
+/// The cycle is a behavioral fact about what happened since the previous
+/// projection: how the editable line, stage presentation and notices are
+/// ordered into output is rendering machinery's concern, but which cycle
+/// occurred is component semantics.
+enum TimeInputCycle {
+  /// A keystroke edited or repainted the active field without staging.
+  fieldEdit,
+
+  /// The editable line ended, then the stage re-presented: focus movement,
+  /// adjustment, submission failure or a completed entry advance.
+  stageTransition,
+
+  /// An editing-time notice wrote inside the active edit without ending the
+  /// editable line, such as a paste-scope rejection.
+  inEditNotice,
+
+  /// The editor refused input with its own notice: the editable line ends,
+  /// the refusal writes as a compact warning, and editing continues.
+  editRefusal,
+
+  /// The stage re-presented without ending the editable line first: the
+  /// formatted-time edit was abandoned with Escape.
+  stageContinuation,
+}
+
+/// Submission-attempt evidence carried with a time-input projection.
+final class TimeInputSubmission {
+  const TimeInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a time input.
+final class TimeInputProjection extends PresentationProjection {
+  const TimeInputProjection({
+    required this.label,
+    required this.formatDescription,
+    required this.cycle,
+    required this.draftText,
+    required this.focusLabel,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.preStageNotice,
+    this.postStageNotice,
+    this.validation,
+    this.review,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The accepted-format description used in stage presentations.
+  final String formatDescription;
+  final TimeInputCycle cycle;
+
+  /// The whole current time draft as the workflow composes it.
+  final String draftText;
+
+  /// The focused control label for stage presentations.
+  final String focusLabel;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// A stage message written before the stage re-presentation, such as an
+  /// adjustment or submission rejection.
+  final DisplayText? preStageNotice;
+
+  /// A stage message written after the stage re-presentation, such as the
+  /// formatted-time editing cue.
+  final DisplayText? postStageNotice;
+
+  /// A linear submission validation failure with the retained draft.
+  final DisplayText? validation;
+
+  /// A linear accepted-review message written before acceptance completes.
+  final DisplayText? review;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final TimeInputSubmission? submission;
+}
+
+/// What one date-input projection cycle stages.
+///
+/// The cycle is a behavioral fact about what happened since the previous
+/// projection. Rendering owns how the editable line, stage presentation and
+/// notices are ordered into bytes or transcript rows.
+enum DateInputCycle {
+  /// A keystroke edited or repainted the active field without staging.
+  fieldEdit,
+
+  /// The editable line ended, then the stage re-presented: focus movement,
+  /// adjustment, submission failure or a completed entry advance.
+  stageTransition,
+
+  /// The stage re-presented without an additional editable-line ending, as
+  /// after Enter already ended the line or after a formatted draft reload.
+  stageContinuation,
+
+  /// An editing-time message wrote inside the active edit without ending the
+  /// editable line, such as a paste-scope or slash refusal.
+  inEditNotice,
+
+  /// The editor refused input with its own warning and editing continued.
+  editRefusal,
+
+  /// A syntactically valid date entered the explicit review workflow.
+  review,
+}
+
+/// The workflow stage a date-input projection presents.
+enum DateInputStage { entry, review }
+
+/// The explicit calendar system interpreted by date behavior.
+enum DateInputCalendarSystem { gregorian, buddhist }
+
+/// The explicit digit repertoire interpreted by date behavior.
+enum DateInputDigitRepertoire { ascii, thai, arabicIndic }
+
+/// The explicit field order interpreted by date behavior.
+enum DateInputFieldOrderProjection { dayMonthYear, monthDayYear, yearMonthDay }
+
+/// The review action currently focused in rich review interaction.
+enum DateInputReviewAction { edit, submit }
+
+/// Typed calendar state carried by a date-input projection.
+///
+/// The valid-date fields are present once a draft has parsed successfully;
+/// before that the projection still carries the active calendar, order and
+/// digit repertoire but no false date value.
+final class DateInputCalendarState {
+  const DateInputCalendarState({
+    required this.calendar,
+    required this.digits,
+    required this.order,
+    this.inputYear,
+    this.month,
+    this.day,
+    this.prolepticYear,
+    this.isoDate,
+  });
+
+  final DateInputCalendarSystem calendar;
+  final DateInputDigitRepertoire digits;
+  final DateInputFieldOrderProjection order;
+  final int? inputYear;
+  final int? month;
+  final int? day;
+  final int? prolepticYear;
+  final String? isoDate;
+}
+
+/// Submission-attempt evidence carried with a date-input projection.
+final class DateInputSubmission {
+  const DateInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a date input.
+final class DateInputProjection extends PresentationProjection {
+  const DateInputProjection({
+    required this.label,
+    required this.formatDescription,
+    required this.cycle,
+    required this.stage,
+    required this.calendarState,
+    required this.draftText,
+    required this.focusLabel,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.reviewAction,
+    this.preStageNotice,
+    this.postStageNotice,
+    this.validation,
+    this.review,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final String formatDescription;
+  final DateInputCycle cycle;
+  final DateInputStage stage;
+  final DateInputCalendarState calendarState;
+
+  /// The whole current date draft as the workflow composes it.
+  final String draftText;
+
+  /// The focused field or control label for stage presentations.
+  final String focusLabel;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// The focused review action when [stage] is review in rich interaction.
+  final DateInputReviewAction? reviewAction;
+
+  /// A stage message written before the stage re-presentation.
+  final DisplayText? preStageNotice;
+
+  /// A stage message written after the stage re-presentation.
+  final DisplayText? postStageNotice;
+
+  /// A submission validation failure or editing refusal.
+  final DisplayText? validation;
+
+  /// A valid-date review message written before review acceptance completes.
+  final DisplayText? review;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final DateInputSubmission? submission;
+}
+
 /// The workflow phase of secret entry.
 ///
 /// Secret entry first collects the hidden draft and then routes through the
@@ -1583,6 +1888,169 @@ final class QueryProjection<T> extends PresentationProjection {
   /// so the renderer ends the live editable row before writing any committed
   /// lines exactly as the reference editor's per-keystroke newline did.
   final bool commitsInput;
+}
+
+
+/// Which filesystem-family component a projection describes.
+enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker }
+
+/// The workflow stage a filesystem projection is presenting.
+enum FilesystemProjectionStage { entry, browse, literalPath, review }
+
+/// The semantic presentation kind of one filesystem notice occurrence.
+enum FilesystemNoticeKind { body, muted, accent, warning, success }
+
+/// One immutable filesystem entry in a browsing projection.
+///
+/// References are display-list positions owned by behavior. They are stable
+/// only for the listing that produced them; rendering must not infer filesystem
+/// identity, ordering policy or target validity beyond these semantic facts.
+final class FilesystemBrowsingEntry {
+  const FilesystemBrowsingEntry({
+    required this.reference,
+    required this.path,
+    required this.name,
+    required this.type,
+    required this.hidden,
+  });
+
+  final int reference;
+  final String path;
+  final String name;
+  final String type;
+  final bool hidden;
+}
+
+/// One path or action completion candidate known to filesystem behavior.
+///
+/// Completion is semantic data only in this migration slice: behavior preserves
+/// the existing editing contract and does not use terminal geometry or glyphs
+/// to decide how candidates are displayed.
+final class FilesystemCompletionCandidate {
+  const FilesystemCompletionCandidate({
+    required this.text,
+    required this.completion,
+    required this.kind,
+  });
+
+  /// The candidate's display spelling.
+  final String text;
+
+  /// The text that would complete the current draft or action entry.
+  final String completion;
+
+  /// `path`, `directory`, `file`, `link` or `action`.
+  final String kind;
+}
+
+/// The current editable state of one filesystem workflow stage.
+final class FilesystemEditorProjection {
+  const FilesystemEditorProjection({
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.containsPaste = false,
+    this.visible = true,
+  });
+
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+  final bool containsPaste;
+
+  /// Whether this emission should paint the editable view. Terminal accepted
+  /// submissions still carry final editing evidence without repainting it.
+  final bool visible;
+}
+
+/// Submission-attempt evidence carried with a filesystem projection.
+final class FilesystemSubmission {
+  const FilesystemSubmission({
+    required this.stage,
+    required this.entry,
+    this.candidate,
+    required this.isLiteral,
+    required this.containsPaste,
+    required this.accepted,
+  });
+
+  final FilesystemProjectionStage stage;
+  final String entry;
+  final String? candidate;
+  final bool isLiteral;
+  final bool containsPaste;
+  final bool accepted;
+}
+
+/// One ordered semantic notice produced by filesystem behavior.
+final class FilesystemPresentationNotice {
+  const FilesystemPresentationNotice(
+    this.text, {
+    this.kind = FilesystemNoticeKind.body,
+    this.closes = false,
+  });
+
+  final String text;
+  final FilesystemNoticeKind kind;
+  final bool closes;
+}
+
+/// The current behavior state of PathInput, FilePicker or DirectoryPicker.
+///
+/// This projection carries task facts only: path draft, completion candidates,
+/// browsing state, validation, help and submission metadata. Row measurement,
+/// width, glyphs, colour, geometry, terminal acquisition and restoration are
+/// deliberately absent and remain renderer/session concerns.
+final class FilesystemProjection extends PresentationProjection {
+  const FilesystemProjection({
+    required this.label,
+    required this.kind,
+    required this.stage,
+    required this.target,
+    required this.base,
+    this.currentDirectory,
+    this.allowNonexistent = false,
+    this.showHidden = false,
+    this.entries = const [],
+    this.listingError,
+    this.redrawBrowsing = false,
+    this.editor,
+    this.completionCandidates = const [],
+    this.notices = const [],
+    this.validation,
+    this.validationIsNotice = false,
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final FilesystemProjectionKind kind;
+  final FilesystemProjectionStage stage;
+
+  /// `any`, `file` or `directory`; target semantics remain behavior-owned.
+  final String target;
+  final String base;
+  final String? currentDirectory;
+  final bool allowNonexistent;
+  final bool showHidden;
+  final List<FilesystemBrowsingEntry> entries;
+  final String? listingError;
+
+  /// Whether the browsing/listing frame changed and must be presented again.
+  final bool redrawBrowsing;
+
+  final FilesystemEditorProjection? editor;
+  final List<FilesystemCompletionCandidate> completionCandidates;
+  final List<FilesystemPresentationNotice> notices;
+
+  final DisplayText? validation;
+  final bool validationIsNotice;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final List<DisplayText>? transcriptHelp;
+  final FilesystemSubmission? submission;
 }
 
 /// The narrow surface available to component behavior for one active period.
