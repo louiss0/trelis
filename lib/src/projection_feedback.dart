@@ -503,13 +503,20 @@ final class ProjectionMultiSpinner {
   ///
   /// The surface owns the repaint-versus-transcript decision and suppresses
   /// unchanged rows, so the behavior does not need to know whether the frame
-  /// can paint.
-  void _emitLiveTasks() {
+  /// can paint. Repaint-only snapshots do not advance the committed `shown`
+  /// baseline: when no live region can use them they never happened as batch
+  /// cadence, and an update that returns to the previously committed state
+  /// must still coalesce away.
+  void _emitLiveTasks({bool repaintOnly = false}) {
     final live = _liveTasks.toList();
     if (live.isEmpty) return;
     _started.present(
-      FeedbackTaskGroupProjection(live.map(_taskState).toList()),
+      FeedbackTaskGroupProjection(
+        live.map(_taskState).toList(),
+        repaintOnly: repaintOnly,
+      ),
     );
+    if (repaintOnly) return;
     for (final entry in _tasks.entries) {
       entry.value.shown = _description(entry.value);
     }
@@ -526,7 +533,7 @@ final class ProjectionMultiSpinner {
     if (_tasks.values.any(
       (task) => task.activity == TaskActivity.running && task.outcome == null,
     )) {
-      _emitLiveTasks();
+      _emitLiveTasks(repaintOnly: true);
     }
     _scheduleFrameTick();
   }
@@ -642,8 +649,9 @@ final class ProjectionMultiSpinner {
     );
     if (_liveTasks.isNotEmpty) {
       // The committed outcome row ends the live block; the tasks still
-      // running repaint beneath it wherever the surface can repaint.
-      _emitLiveTasks();
+      // running repaint beneath it wherever the surface can repaint. This is
+      // not a new transcript batch when no live region exists.
+      _emitLiveTasks(repaintOnly: true);
     }
     if (_tasks.values.every((value) => value.outcome != null)) {
       _summary();

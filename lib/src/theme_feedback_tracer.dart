@@ -324,6 +324,13 @@ final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
   String? _spinnerSnapshot;
   bool _completed = false;
 
+  /// Whether a snapshot can repaint a visible live region.
+  ///
+  /// Screen-reader interaction stays transcript output even when the terminal
+  /// is technically capable of cursor erasure; repainting would repeat speech
+  /// and expose control sequences rather than understandable occurrences.
+  bool get _canRepaintLive => _region.live && !_renderer.screenReader;
+
   @override
   void present(FeedbackProjection projection) {
     if (_completed) {
@@ -339,7 +346,7 @@ final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
       // committed; modal help still receives that changed snapshot because
       // writeLiveSnapshot itself owns deferral.
       final snapshot = '${label.value}\x00${activity!.value}';
-      if (!_region.live && snapshot == _spinnerSnapshot) return;
+      if (!_canRepaintLive && snapshot == _spinnerSnapshot) return;
       _spinnerSnapshot = snapshot;
       final rendered = _renderer.renderProjection(projection);
       _region.writeLiveSnapshot(rendered, transcriptFallback: rendered);
@@ -351,11 +358,18 @@ final class ThemeFeedbackProjectionSurface implements FeedbackSurface {
           task.name.value: _taskSnapshot(task),
       };
       final rendered = _renderer.renderProjection(projection);
-      if (_region.live) {
+      if (_canRepaintLive) {
         _taskSnapshots
           ..clear()
           ..addAll(current);
         _region.writeLiveSnapshot(rendered, transcriptFallback: rendered);
+        return;
+      }
+      if (projection.repaintOnly) {
+        // Animation and post-outcome repaints are visible only where the live
+        // block can actually repaint. They are not batch occurrences and must
+        // not become early linear transcript output merely because their
+        // semantic content differs from the last committed snapshot.
         return;
       }
       final changed = [

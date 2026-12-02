@@ -128,11 +128,9 @@ void main() {
       clock.elapse(const Duration(milliseconds: 125));
       clock.elapse(const Duration(milliseconds: 125));
       record();
-      // Fake-clock timers refire because the test double cannot model a
-      // one-shot system timer; what matters semantically is that frames form
-      // one strictly increasing animation sequence from zero.
-      expect(frames.length, greaterThanOrEqualTo(4));
-      expect(frames, List.generate(frames.length, (index) => index));
+      // Frames form one strictly increasing animation sequence from zero:
+      // start, semantic update, then two due frame ticks.
+      expect(frames, [0, 1, 2, 3]);
 
       spinner.finish(FeedbackOutcome.failed, detail: 'offline');
       expect(closed, 1);
@@ -201,6 +199,33 @@ void main() {
       expect(closed, 1);
       expect(surface.completions, 1);
       expect(clock.timers.every((timer) => timer.cancelled), isTrue);
+    });
+
+    test('multi-spinner marks live-only cadence snapshots as repaint-only', () {
+      final surface = _RecordingSurface();
+      final clock = _FakeClock();
+      final group = ProjectionMultiSpinner(
+        const ['build', 'test'],
+        animateFrames: true,
+        clock: clock,
+      )..start(surface);
+
+      // The first semantic update crosses no prior batch window and commits.
+      group.update('build', TaskActivity.running, phase: 'initial');
+      // A second update inside the window is pending. The animation tick may
+      // repaint it on a live screen, but must identify that repaint as
+      // non-transcript state so a prompt/modal/linear fallback cannot flush
+      // the batch early.
+      group.update('build', TaskActivity.running, phase: 'compile');
+      clock.elapse(const Duration(milliseconds: 125));
+      final repaint = surface.projections.last as FeedbackTaskGroupProjection;
+      expect(repaint.repaintOnly, isTrue);
+
+      group.finishTask('build', FeedbackOutcome.completed);
+      final afterOutcome =
+          surface.projections.last as FeedbackTaskGroupProjection;
+      expect(afterOutcome.repaintOnly, isTrue);
+      expect(afterOutcome.tasks.single.name.value, 'test');
     });
 
     test('multi-spinner disposal summarizes without inventing outcomes', () {
@@ -278,6 +303,21 @@ void main() {
           _runRichProgressScenario(projection);
       expect(await run(true), await run(false));
     });
+
+    test('rich spinner live-region lifecycle is byte-identical', () async {
+      Future<String> run(bool projection) =>
+          _runRichSpinnerScenario(projection);
+      expect(await run(true), await run(false));
+    });
+
+    test(
+      'rich multi-spinner live-region lifecycle is byte-identical',
+      () async {
+        Future<String> run(bool projection) =>
+            _runRichMultiSpinnerScenario(projection);
+        expect(await run(true), await run(false));
+      },
+    );
   });
 
   group('public structural theme seam', () {
@@ -391,6 +431,91 @@ void main() {
       },
     );
 
+    test(
+      'capable screen-reader feedback stays linear transcript output',
+      () async {
+        final output = StringBuffer();
+        final theme = public_api.PlainTheme(
+          io: public_api.IoRecipe.scripted(
+            input: const Stream<String>.empty(),
+            output: output,
+            profile: public_api.OutputProfile(
+              cursor: public_api.CapabilitySupport.supported,
+              styles: public_api.CapabilitySupport.supported,
+              colorDepth: public_api.ColorDepth.none,
+              glyphs: public_api.GlyphSet.ascii,
+              geometry: public_api.OutputGeometry.fixed(columns: 40, rows: 8),
+            ),
+            supportsRich: true,
+          ),
+          interaction: const public_api.InteractionPreferences(
+            mode: public_api.PromptMode.automatic,
+            screenReader: public_api.ScreenReaderPreference.on,
+          ),
+        );
+
+        final spinner = await theme.spinner('Index').start();
+        spinner.update('reading cache');
+        await spinner.finish(public_api.FeedbackOutcome.completed);
+
+        final text = output.toString();
+        expect(text, contains('Running: Index: running\n'));
+        expect(text, contains('Running: Index: reading cache\n'));
+        expect(text, contains('Success: Index: completed\n'));
+        expect(text, isNot(contains('\x1b[0J')));
+        expect(text, isNot(contains('\r')));
+      },
+    );
+
+    test('multi-spinner animation does not flush a batch early while a rich prompt owns the screen', () async {
+      final output = StringBuffer();
+      final input = StreamController<String>();
+      final clock = _FakeClock();
+      final theme = public_api.PlainTheme(
+        io: public_api.IoRecipe.scripted(
+          input: input.stream,
+          output: output,
+          profile: public_api.OutputProfile(
+            cursor: public_api.CapabilitySupport.supported,
+            styles: public_api.CapabilitySupport.supported,
+            colorDepth: public_api.ColorDepth.none,
+            glyphs: public_api.GlyphSet.ascii,
+            geometry: public_api.OutputGeometry.fixed(columns: 40, rows: 8),
+          ),
+          supportsRich: true,
+        ),
+        interaction: const public_api.InteractionPreferences(
+          mode: public_api.PromptMode.rich,
+        ),
+        colors: const public_api.ColorPreferences(allowBackgroundQuery: false),
+      );
+      final group = await theme
+          .multiSpinner(
+            const ['build'],
+            interval: const Duration(seconds: 5),
+            clock: clock,
+          )
+          .start();
+      group.update('build', public_api.TaskActivity.running, phase: 'initial');
+      final prompt = theme.textInput('Name').prompt();
+      await _pump();
+
+      group.update('build', public_api.TaskActivity.running, phase: 'compile');
+      clock.elapse(const Duration(milliseconds: 125));
+      await _pump();
+      expect(output.toString(), isNot(contains('compile')));
+
+      clock.elapse(const Duration(seconds: 5));
+      await _pump();
+      expect(output.toString(), contains('compile'));
+
+      input.add('Ada\n');
+      await input.close();
+      expect(await prompt, isA<public_api.Accepted<String>>());
+      group.finishTask('build', public_api.FeedbackOutcome.completed);
+      await _pump();
+    });
+
     test('active-period retirement releases a finished group', () async {
       final output = StringBuffer();
       final input = StreamController<String>();
@@ -447,25 +572,39 @@ final class _FakeClock implements FeedbackClock {
 
   @override
   FeedbackTimer schedule(Duration delay, void Function() callback) {
-    final timer = _FakeTimer(callback);
+    final timer = _FakeTimer(_elapsed + delay, callback);
     timers.add(timer);
     return timer;
   }
 
   void elapse(Duration duration) {
-    _elapsed += duration;
-    // Callbacks may schedule further timers; those belong to later windows.
-    for (final timer in timers.toList()) {
-      if (!timer.cancelled) timer.callback();
+    final target = _elapsed + duration;
+    while (true) {
+      final due =
+          timers
+              .where(
+                (timer) =>
+                    !timer.cancelled && !timer.fired && timer.due <= target,
+              )
+              .toList()
+            ..sort((a, b) => a.due.compareTo(b.due));
+      if (due.isEmpty) break;
+      final timer = due.first;
+      _elapsed = timer.due;
+      timer.fired = true;
+      timer.callback();
     }
+    _elapsed = target;
   }
 }
 
 final class _FakeTimer implements FeedbackTimer {
-  _FakeTimer(this.callback);
+  _FakeTimer(this.due, this.callback);
 
+  final Duration due;
   final void Function() callback;
   bool cancelled = false;
+  bool fired = false;
 
   @override
   void cancel() => cancelled = true;
@@ -702,6 +841,96 @@ Future<String> _runMultiSpinnerScenario(bool projection) async {
     update('build', TaskActivity.running, phase: 'compiling');
     update('test', TaskActivity.running, phase: 'running tests');
     clock.elapse(const Duration(seconds: 5));
+    finish('build', FeedbackOutcome.completed);
+    finish('test', FeedbackOutcome.failed, detail: 'offline');
+    await _pump();
+  }
+
+  if (projection) {
+    final feedback = ThemeFeedbackTracer(owner);
+    final group = await feedback.multiSpinner(const [
+      'build',
+      'test',
+    ], clock: clock);
+    await drive(
+      (task, activity, {phase}) =>
+          group.component.update(task, activity, phase: phase),
+      (task, outcome, {detail}) =>
+          group.component.finishTask(task, outcome, detail: detail),
+    );
+  } else {
+    MultiSpinner? component;
+    ThemeFeedbackHandle? handle;
+    final renderer = ThemeFeedbackRenderer(
+      PromptStructure.plain,
+      const ComponentColors(),
+    );
+    handle = await owner.startFeedback((period) {
+      renderer.attach(period);
+      component = MultiSpinner.themed(
+        const ['build', 'test'],
+        clock: clock,
+        themeRenderer: renderer,
+        onClosed: () => unawaited(handle!.finish()),
+      );
+      component!.start(session: period.session);
+    }, stop: () => component?.dispose());
+    await drive(
+      (task, activity, {phase}) =>
+          component!.update(task, activity, phase: phase),
+      (task, outcome, {detail}) =>
+          component!.finishTask(task, outcome, detail: detail),
+    );
+  }
+  return output.toString();
+}
+
+Future<String> _runRichSpinnerScenario(bool projection) async {
+  final output = StringBuffer();
+  final owner = _owner(output, rich: true);
+  final clock = _FakeClock();
+  if (projection) {
+    final feedback = ThemeFeedbackTracer(owner);
+    final spinner = await feedback.spinner('Index', clock: clock);
+    spinner.component.update('reading cache');
+    clock.elapse(const Duration(milliseconds: 125));
+    await spinner.finish(FeedbackOutcome.completed);
+  } else {
+    Spinner? component;
+    ThemeFeedbackHandle? handle;
+    final renderer = ThemeFeedbackRenderer(
+      PromptStructure.plain,
+      const ComponentColors(),
+    );
+    handle = await owner.startFeedback((period) {
+      renderer.attach(period);
+      component = Spinner.themed(
+        'Index',
+        clock: clock,
+        themeRenderer: renderer,
+        onClosed: () => unawaited(handle!.finish()),
+      );
+      component!.start(session: period.session);
+    }, stop: () => component?.dispose());
+    component!.update('reading cache');
+    clock.elapse(const Duration(milliseconds: 125));
+    await handle.finish(() => component!.finish(FeedbackOutcome.completed));
+  }
+  return output.toString();
+}
+
+Future<String> _runRichMultiSpinnerScenario(bool projection) async {
+  final output = StringBuffer();
+  final owner = _owner(output, rich: true);
+  final clock = _FakeClock();
+  Future<void> drive(
+    void Function(String task, TaskActivity activity, {String? phase}) update,
+    void Function(String task, FeedbackOutcome outcome, {String? detail})
+    finish,
+  ) async {
+    update('build', TaskActivity.running, phase: 'compiling');
+    update('test', TaskActivity.running, phase: 'running tests');
+    clock.elapse(const Duration(milliseconds: 125));
     finish('build', FeedbackOutcome.completed);
     finish('test', FeedbackOutcome.failed, detail: 'offline');
     await _pump();
