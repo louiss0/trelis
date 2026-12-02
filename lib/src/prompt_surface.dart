@@ -243,6 +243,97 @@ final class BooleanProjection extends PresentationProjection {
   final BooleanSubmission? submission;
 }
 
+/// The workflow phase of secret entry.
+///
+/// Secret entry first collects the hidden draft and then routes through the
+/// action stage (submit, edit, clear, help, cancel). The phase is presentation
+/// structure rather than private data: it never carries the secret itself.
+enum SecretInputPhase { entry, action }
+
+/// The semantic kind of one secret-entry presentation notice.
+///
+/// Behavior reports what happened in task language; rendering owns how the
+/// kind is styled, coloured and sequenced. None of these kinds ever carry
+/// private draft content.
+enum SecretInputNoticeKind {
+  /// A protected-channel rejection before editing, such as an unpasteable
+  /// frame or an oversized paste.
+  editorWarning,
+
+  /// Submission requirements were not satisfied; editing may recover.
+  validationFailure,
+
+  /// The action entry did not name one of the listed actions.
+  actionWarning,
+
+  /// The action-route help response.
+  actionGuidance,
+}
+
+/// Submission-attempt evidence for secret entry.
+///
+/// Intentionally carries no value, no length, no caret and no paste
+/// provenance: secret submission evidence records that an attempt happened in
+/// a phase, never the secret or its undisclosed metadata.
+final class SecretInputSubmission {
+  const SecretInputSubmission(this.phase);
+
+  final SecretInputPhase phase;
+}
+
+/// One secret-entry presentation notice submitted with a projection.
+final class SecretInputNotice {
+  const SecretInputNotice(this.kind, this.text);
+
+  final SecretInputNoticeKind kind;
+  final DisplayText text;
+}
+
+/// The current presentation state of secret entry.
+///
+/// Secret projections are disclosure-safe by construction: they never carry
+/// the draft, its length, its caret or its paste provenance. The only draft
+/// fact a projection may carry is [maskedLength], the asterisk count the
+/// masking contract intentionally discloses.
+final class SecretInputProjection extends PresentationProjection {
+  const SecretInputProjection({
+    required this.label,
+    required this.phase,
+    this.echoSecret = false,
+    this.maskedLength,
+    this.actionPrompt = false,
+    this.notice,
+    this.help,
+    this.helpActive = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The workflow phase this projection presents.
+  final SecretInputPhase phase;
+
+  /// Whether this presentation is a draft echo point. Hidden entry echoes no
+  /// content; the fact matters only when the masking contract discloses
+  /// length, and to transcript evidence of the current view.
+  final bool echoSecret;
+
+  /// The disclosed asterisk count when the masking contract is enabled;
+  /// null whenever masking is off. Never the draft itself.
+  final int? maskedLength;
+
+  /// Whether the action-route prompt is presented with this projection.
+  final bool actionPrompt;
+
+  /// A one-shot presentation notice produced by the event this projection
+  /// answers, such as a paste rejection or a validation failure.
+  final SecretInputNotice? notice;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final SecretInputSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
