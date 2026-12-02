@@ -86,7 +86,7 @@ bool projectionDurationInputSliceEnabled = true;
 bool projectionTimeInputSliceEnabled = true;
 
 /// Temporary migrate-phase switch for the internal projection date slice.
-bool projectionDateInputSliceEnabled = false;
+bool projectionDateInputSliceEnabled = true;
 
 /// Migration switch for the exact-decimal slider family.
 ///
