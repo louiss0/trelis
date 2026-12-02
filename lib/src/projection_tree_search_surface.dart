@@ -50,7 +50,7 @@ final class ProjectionTreeOrderSessionAdapter implements PromptSurface {
 
   _StructureSpine? _spine;
   PresentationProjection? _projection;
-  bool _hintShown = false;
+  bool _orderHintWritten = false;
   bool _helpActive = false;
 
   bool get _linear => interaction != PromptSurfaceInteraction.rich;
@@ -82,87 +82,14 @@ final class ProjectionTreeOrderSessionAdapter implements PromptSurface {
       // order writes it after. Enclosing and heading structures keep the hint
       // inside every repaint instead.
       final enclosing = _spine!.encloses || _spine!.heads;
-      if (family == 'tree' && !enclosing) {
+      if (!enclosing && family == 'tree') {
         _writeStyled(_hint, colors.muted);
-        _hintShown = true;
-      }
-      _drawFrame(_initialFrameProjection());
-      if (family == 'order' && !enclosing) {
-        _writeStyled(_hint, colors.muted);
-        _hintShown = true;
       }
     });
     if (interaction == PromptSurfaceInteraction.rich) {
       runtime.registerPromptRepaint(_repaintRich);
     }
     transcript?._event(TextInputPresentationEventKind.opened, text: label);
-  }
-
-  /// The frame facts the opening paints before behavior's first projection:
-  /// behavior state at construction, which the adapter knows from the same
-  /// immutable inputs.
-  PresentationProjection _initialFrameProjection() {
-    final projection = _projection;
-    if (projection != null) return projection;
-    if (family == 'tree') {
-      return TreeProjection<Object?>(
-        label: DisplayText.from(label),
-        rows: _treeRows!,
-        nodeCount: _treeNodeCount!,
-        focusReference: _treeInitialFocus!,
-        currentPathLabels: const [],
-        stage: TreeProjectionStage.navigating,
-        defaultReference: _treeDefaultReference ?? 0,
-        defaultPathLabels: _treeDefaultPath ?? const [],
-        defaultSelectable: _treeDefaultSelectable ?? true,
-        defaultAvailable: _treeDefaultAvailable ?? true,
-        defaultCurrent: _treeDefaultCurrent ?? true,
-      );
-    }
-    return OrderProjection<Object?>(
-      label: DisplayText.from(label),
-      rows: _orderRows!,
-      positionCount: _orderRows!.length,
-      focusPosition: _orderRows!.isEmpty ? 0 : 1,
-      moving: false,
-      stage: OrderProjectionStage.ordering,
-    );
-  }
-
-  // Opening-frame facts supplied by the entry point, which knows the immutable
-  // component configuration behavior will project from.
-  List<TreeProjectionRow>? _treeRows;
-  int? _treeNodeCount;
-  int? _treeInitialFocus;
-  int? _treeDefaultReference;
-  List<DisplayText>? _treeDefaultPath;
-  bool? _treeDefaultSelectable;
-  bool? _treeDefaultAvailable;
-  bool? _treeDefaultCurrent;
-  List<OrderProjectionRow>? _orderRows;
-
-  void seedTreeOpening({
-    required List<TreeProjectionRow> rows,
-    required int nodeCount,
-    required int focusReference,
-    required int defaultReference,
-    required List<DisplayText> defaultPathLabels,
-    required bool defaultSelectable,
-    required bool defaultAvailable,
-    required bool defaultCurrent,
-  }) {
-    _treeRows = rows;
-    _treeNodeCount = nodeCount;
-    _treeInitialFocus = focusReference;
-    _treeDefaultReference = defaultReference;
-    _treeDefaultPath = defaultPathLabels;
-    _treeDefaultSelectable = defaultSelectable;
-    _treeDefaultAvailable = defaultAvailable;
-    _treeDefaultCurrent = defaultCurrent;
-  }
-
-  void seedOrderOpening({required List<OrderProjectionRow> rows}) {
-    _orderRows = rows;
   }
 
   @override
@@ -354,7 +281,6 @@ final class ProjectionTreeOrderSessionAdapter implements PromptSurface {
     }
     if (spine.encloses || spine.heads) {
       spine.hint(runtime.output, _hint, foreground: colors.muted);
-      _hintShown = true;
     }
   }
 
@@ -484,7 +410,15 @@ final class ProjectionTreeOrderSessionAdapter implements PromptSurface {
       for (final occurrence in occurrences) {
         _writeOccurrence(occurrence);
       }
-      if (redrawFrame) _drawFrame(projection);
+      if (redrawFrame) {
+        _drawFrame(projection);
+        if (family == 'order' &&
+            !_orderHintWritten &&
+            !(_spine!.encloses || _spine!.heads)) {
+          _writeStyled(_hint, colors.muted);
+          _orderHintWritten = true;
+        }
+      }
       if (entry != null && entryVisible && _linear) {
         _writeSequentialEntry(entry, caret, entryLength);
       }
@@ -550,6 +484,10 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
   /// Whether the editable row is currently live below the frame in rich
   /// interaction, so the first frame repaint rewinds one extra row.
   bool repaintBelowEditor = false;
+
+  /// Whether live guidance rows are drawn below the rich editable row, so
+  /// leaving the editor releases them exactly as the reference editor did.
+  bool _liveRowsActive = false;
 
   bool get _linear => interaction != PromptSurfaceInteraction.rich;
 
@@ -851,7 +789,9 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
     // under the caret row, erased on every repaint and released when the
     // editor stage ends.
     final hideHint = runtime.session?._screenReader == true;
-    final hintRows = hideHint
+    // Only Autocomplete keeps live guidance rows below its editable row;
+    // SearchSelect guidance lives in the introduction alone.
+    final hintRows = hideHint || component != 'Autocomplete'
         ? const <String>[]
         : [
             for (final row in _wrapText(
@@ -863,6 +803,11 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
             ))
               if (row.isNotEmpty) row,
           ];
+    if (hintRows.isEmpty && !_liveRowsActive) {
+      // No live rows are drawn and none are outstanding: the reference
+      // renderer leaves the caret parked on the editable row.
+      return;
+    }
     output.write('\x1b[s');
     for (var index = 0; index < hintRows.length; index++) {
       final row = hintRows[index];
@@ -891,6 +836,7 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
     } else {
       output.write('\x1b[J\x1b[u');
     }
+    _liveRowsActive = hintRows.isNotEmpty;
   }
 
   @override
@@ -1019,6 +965,31 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
           closes: true,
         );
       }
+      final editingStage = projection.stage == QueryProjectionStage.query;
+      final hasLineOutput =
+          projection.validation != null ||
+          projection.occurrences.isNotEmpty ||
+          projection.paintRows;
+      if (interaction == PromptSurfaceInteraction.rich &&
+          (editingStage || projection.commitsInput) &&
+          (projection.commitsInput ||
+              hasLineOutput ||
+              projection.submission != null)) {
+        // A candidate-acceptance or submission gesture leaves the
+        // reference editor, which releases the live rows instead of
+        // ending the row with a plain newline. A submission gesture
+        // then ends the row; acceptance writes its notice directly.
+        if (projection.candidateAcceptance != null ||
+            projection.submission != null) {
+          runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u');
+          _liveRowsActive = false;
+          if (projection.candidateAcceptance == null) {
+            runtime.output.write('\n');
+          }
+        } else {
+          runtime.output.write('\n');
+        }
+      }
       if (projection.validation != null) {
         _writeLine(
           DisplayText.from(projection.validation!.value).value,
@@ -1040,8 +1011,13 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
       }
     });
   }
-
   void finish() {
+    if (_liveRowsActive) {
+      _liveRowsActive = false;
+      runtime.write(
+        () => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'),
+      );
+    }
     runtime.finishRendering();
   }
 }

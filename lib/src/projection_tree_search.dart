@@ -30,9 +30,9 @@ final class _LineEntry {
   var synthetic = -1;
 
   void reset([String initial = '']) {
-    chars = initial.characters.toList();
+    chars = List<String>.of(initial.characters);
     pos = chars.length;
-    provenance = List<bool>.filled(chars.length, false);
+    provenance = List<bool>.filled(chars.length, false, growable: true);
     synthetic = -1;
   }
 
@@ -86,7 +86,7 @@ final class _LineEntry {
     for (var index = 0; index < chars.length; index++) {
       flags.addAll(List<bool>.filled(chars[index].length, provenance[index]));
     }
-    chars = chars.join().characters.toList();
+    chars = List<String>.of(chars.join().characters);
     provenance = <bool>[];
     var offset = 0;
     pos = 0;
@@ -1209,8 +1209,8 @@ final class ProjectionSortableSelect<T> {
             continue;
           }
           reference = number - 1;
-          if (choices[reference!].disabledReason != null) {
-            warning('Locked: ${choices[reference!].disabledReason}.');
+          if (choices[reference].disabledReason != null) {
+            warning('Locked: ${choices[reference].disabledReason}.');
             entry.reset(text);
             entry.protect(extraCommands);
             emit();
@@ -1396,6 +1396,7 @@ final class ProjectionSearchSelect<T> {
     var stage = QueryProjectionStage.query;
     final entry = _LineEntry();
     final out = _QueryEmit<T>();
+    var commitPending = false;
 
     List<int> visible() => search == null
         ? [
@@ -1479,6 +1480,8 @@ final class ProjectionSearchSelect<T> {
           ),
         );
       }
+      final commitNow = commitsInput || commitPending;
+      commitPending = false;
       surface.present(
         QueryProjection<T>(
           label: DisplayText.from(label),
@@ -1527,6 +1530,7 @@ final class ProjectionSearchSelect<T> {
           rejectionText: out.rejectionText,
           rejectionRecorded: out.rejectionRecorded,
           resultsRecordable: out.resultsRecordable,
+          commitsInput: commitNow,
         ),
       );
       out.reset();
@@ -1894,7 +1898,7 @@ final class ProjectionSearchSelect<T> {
       // the first editable view.
       request(query);
       show();
-      emit(includeEntry: true, commitsInput: true);
+      emit(includeEntry: true, );
       while (true) {
         final event = await surface.nextEvent();
         if (event is PromptInputFailureEvent) {
@@ -1935,12 +1939,15 @@ final class ProjectionSearchSelect<T> {
             query = entry.text;
             editing = false;
             stage = QueryProjectionStage.results;
+            // Enter ends the reference editor row with a newline before the
+            // results stage commits its lines; Tab and arrows leave it live.
+            if (event.key == PromptSurfaceKey.enter) commitPending = true;
             enterResults();
             continue;
           }
           if (event is PromptRejectedInputEvent) {
             out.notice(event.reason);
-            emit(includeEntry: true, commitsInput: true);
+            emit(includeEntry: true, );
             continue;
           }
           if (event is PromptTextEvent) {
@@ -1951,17 +1958,19 @@ final class ProjectionSearchSelect<T> {
             );
             if (notice != null) out.notice(notice);
             query = entry.text;
+            commitPending = true;
             request(query);
             show();
-            emit(includeEntry: true, commitsInput: true);
+            emit(includeEntry: true, );
             continue;
           }
           if (event is PromptKeyEvent) {
             _editKey(entry, event);
             query = entry.text;
+            commitPending = true;
             request(query);
             show();
-            emit(includeEntry: true, commitsInput: true);
+            emit(includeEntry: true, );
             continue;
           }
           if (event is PromptGestureEvent &&
@@ -1969,9 +1978,10 @@ final class ProjectionSearchSelect<T> {
             if (event.key == 'A') entry.pos = 0;
             if (event.key == 'E') entry.pos = entry.chars.length;
             query = entry.text;
+            commitPending = true;
             request(query);
             show();
-            emit(includeEntry: true, commitsInput: true);
+            emit(includeEntry: true, );
           }
           continue;
         }
@@ -2003,7 +2013,7 @@ final class ProjectionSearchSelect<T> {
             entry.reset(query);
             request(query);
             show();
-            emit(includeEntry: true, commitsInput: true);
+            emit(includeEntry: true, );
           } else {
             actionFocus = true;
             out.line('Cancel action focused; Enter cancels.');
@@ -2058,7 +2068,7 @@ final class ProjectionSearchSelect<T> {
           entry.reset(query);
           request(query);
           show();
-          emit(includeEntry: true, commitsInput: true);
+          emit(includeEntry: true, );
           continue;
         }
       }
@@ -2108,6 +2118,7 @@ final class ProjectionAutocomplete {
     final linear = surface.interaction != PromptSurfaceInteraction.rich;
     final additionalHelp = supplementaryHelp.join(' ');
     final out = _QueryEmit<String>();
+    var commitPending = false;
     var closed = false;
     var generation = 0;
     var candidates = <String>[];
@@ -2161,6 +2172,8 @@ final class ProjectionAutocomplete {
       String queryText = '',
       String? pendingAnswer,
     }) {
+      final commitNow = commitsInput || commitPending;
+      commitPending = false;
       surface.present(
         QueryProjection<String>(
           label: DisplayText.from(label),
@@ -2217,6 +2230,7 @@ final class ProjectionAutocomplete {
           rejectionText: out.rejectionText,
           rejectionRecorded: out.rejectionRecorded,
           resultsRecordable: out.resultsRecordable,
+          commitsInput: commitNow,
         ),
       );
       out.reset();
@@ -2687,15 +2701,17 @@ final class ProjectionAutocomplete {
           );
           if (noticeText != null) out.notice(noticeText);
           value = entry.text;
+          commitPending = true;
           changed(value);
-          emit(includeEntry: true, queryText: query, commitsInput: true);
+          emit(includeEntry: true, queryText: query, );
           continue;
         }
         if (event is PromptKeyEvent) {
           _editKey(entry, event);
           value = entry.text;
+          commitPending = true;
           changed(value);
-          emit(includeEntry: true, queryText: query, commitsInput: true);
+          emit(includeEntry: true, queryText: query, );
           continue;
         }
         if (event is PromptGestureEvent &&
@@ -2703,8 +2719,9 @@ final class ProjectionAutocomplete {
           if (event.key == 'A') entry.pos = 0;
           if (event.key == 'E') entry.pos = entry.chars.length;
           value = entry.text;
+          commitPending = true;
           changed(value);
-          emit(includeEntry: true, queryText: query, commitsInput: true);
+          emit(includeEntry: true, queryText: query, );
         }
       }
     } finally {

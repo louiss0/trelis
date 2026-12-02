@@ -1511,6 +1511,7 @@ final class QueryProjection<T> extends PresentationProjection {
     this.rejectionText,
     this.rejectionRecorded = false,
     this.resultsRecordable = false,
+    this.commitsInput = false,
   });
 
   final DisplayText label;
@@ -1577,6 +1578,11 @@ final class QueryProjection<T> extends PresentationProjection {
   /// Whether this emission should record a results presentation event when
   /// its signature differs from the previously recorded one.
   final bool resultsRecordable;
+
+  /// Whether this emission follows an editing keystroke in rich interaction,
+  /// so the renderer ends the live editable row before writing any committed
+  /// lines exactly as the reference editor's per-keystroke newline did.
+  final bool commitsInput;
 }
 
 /// The narrow surface available to component behavior for one active period.
