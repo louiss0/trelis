@@ -24,17 +24,32 @@ import 'state_help_presentation.dart'
 import 'terminal_io.dart';
 import 'text_input.dart'
     show
+        Accepted,
+        Cancelled,
         CronCellFrame,
         InstructionDisplay,
         KeyGesture,
         Keybind,
+        InputEnded,
+        Interrupted,
         Keypress,
         PromptMode,
-        PromptResult;
+        PromptResult,
+        Unavailable,
+        promptProjectionKeybindWithSession,
+        promptProjectionKeypressWithSession;
 import 'theme_session.dart';
 
 /// Which real component a [ThemeKeyCapturePrompt] delegates to.
 enum ThemeKeyCaptureKind { keypress, keybind }
+
+/// Temporary migrate-phase switch for the internal projection key-capture
+/// migration.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests
+/// use it to compare the legacy implementation while the compatibility seam
+/// remains available during migration.
+bool projectionKeyCaptureSliceEnabled = true;
 
 /// A reusable, theme-owned keypress or keybind prompt.
 final class ThemeKeyCapturePrompt<T> {
@@ -232,44 +247,84 @@ final class ThemeKeyCapturePrompt<T> {
       handle.session.presentText(presentation.essentialBefore!);
     }
     final PromptResult<T> result;
-    switch (kind) {
-      case ThemeKeyCaptureKind.keypress:
-        result = await Keypress(
-          label,
-          requireObservation: requireObservation,
-          colors: palette,
-          structure: structure,
-          instructions: instructions,
-          supplementaryHelp: supplementaryHelp,
-        ).prompt(session: handle.session) as PromptResult<T>;
-      case ThemeKeyCaptureKind.keybind:
-        result = joined
-            ? await Keybind<String>.joined(
-                label,
-                modifiers: modifiers,
-                symbols: symbols,
-                modifierKeyLimit: modifierKeyLimit,
-                keyLimit: keyLimit,
-                initialValue: initialValue,
-                cellFrame: cellFrame,
-                colors: palette,
-                structure: structure,
-                instructions: instructions,
-                supplementaryHelp: supplementaryHelp,
-              ).prompt(session: handle.session) as PromptResult<T>
-            : await Keybind<List<String>>(
-                label,
-                modifiers: modifiers,
-                symbols: symbols,
-                modifierKeyLimit: modifierKeyLimit,
-                keyLimit: keyLimit,
-                initialValue: initialValue,
-                cellFrame: cellFrame,
-                colors: palette,
-                structure: structure,
-                instructions: instructions,
-                supplementaryHelp: supplementaryHelp,
-              ).prompt(session: handle.session) as PromptResult<T>;
+    if (projectionKeyCaptureSliceEnabled) {
+      result = switch (kind) {
+        ThemeKeyCaptureKind.keypress =>
+          await promptProjectionKeypressWithSession(
+            handle.session,
+            label: label,
+            requireObservation: requireObservation,
+            supplementaryHelp: supplementaryHelp,
+            colors: palette,
+            structure: structure,
+          ) as PromptResult<T>,
+        ThemeKeyCaptureKind.keybind =>
+          // The keybind projection resolves its payload as Object because the
+          // joined flag selects the token list or its joined declaration;
+          // the invocation type is fixed at construction, so the outcome is
+          // rewrapped into the exact result type here.
+          switch (await promptProjectionKeybindWithSession(
+            handle.session,
+            label: label,
+            modifiers: modifiers,
+            symbols: symbols,
+            modifierKeyLimit: modifierKeyLimit ?? modifiers.length,
+            keyLimit: keyLimit ?? symbols.length,
+            initialValue: initialValue,
+            joined: joined,
+            cellFrame: cellFrame,
+            instructions: instructions,
+            supplementaryHelp: supplementaryHelp,
+            colors: palette,
+            structure: structure,
+          )) {
+            Accepted<Object>(:final value) => Accepted<T>(value as T),
+            InputEnded<Object>() => InputEnded<T>(),
+            Cancelled<Object>() => Cancelled<T>(),
+            Interrupted<Object>() => Interrupted<T>(),
+            Unavailable<Object>(:final reason) => Unavailable<T>(reason),
+          },
+      };
+    } else {
+      switch (kind) {
+        case ThemeKeyCaptureKind.keypress:
+          result = await Keypress(
+            label,
+            requireObservation: requireObservation,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: supplementaryHelp,
+          ).prompt(session: handle.session) as PromptResult<T>;
+        case ThemeKeyCaptureKind.keybind:
+          result = joined
+              ? await Keybind<String>.joined(
+                  label,
+                  modifiers: modifiers,
+                  symbols: symbols,
+                  modifierKeyLimit: modifierKeyLimit,
+                  keyLimit: keyLimit,
+                  initialValue: initialValue,
+                  cellFrame: cellFrame,
+                  colors: palette,
+                  structure: structure,
+                  instructions: instructions,
+                  supplementaryHelp: supplementaryHelp,
+                ).prompt(session: handle.session) as PromptResult<T>
+              : await Keybind<List<String>>(
+                  label,
+                  modifiers: modifiers,
+                  symbols: symbols,
+                  modifierKeyLimit: modifierKeyLimit,
+                  keyLimit: keyLimit,
+                  initialValue: initialValue,
+                  cellFrame: cellFrame,
+                  colors: palette,
+                  structure: structure,
+                  instructions: instructions,
+                  supplementaryHelp: supplementaryHelp,
+                ).prompt(session: handle.session) as PromptResult<T>;
+      }
     }
     if (mode != PresentationMode.screenReader) {
       // The real component advertises its actions while the prompt is live;

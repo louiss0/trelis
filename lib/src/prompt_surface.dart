@@ -72,6 +72,11 @@ enum PromptGestureProvenance {
   /// Legacy byte-stream input cannot identify all modifiers: control bytes
   /// conflate shift states and terminals differ in what they encode.
   ambiguous,
+
+  /// The gesture was spelled out as a declaration rather than captured from
+  /// input. Transport decoding never produces this provenance; only capture
+  /// behavior assembling a declaration carries it in a projection.
+  declared,
 }
 
 /// One decoded logical gesture: a key plus the modifiers held with it.
@@ -119,6 +124,26 @@ final class PromptInputFailureEvent extends PromptInputEvent {
 
   final Object error;
   final StackTrace stackTrace;
+}
+
+/// A decoded event carrying renderer-owned transport-arbitration evidence.
+///
+/// Input may already have been emitted by the transport before a component
+/// enters a temporary input-owning layer such as a cron preview. Because
+/// asynchronous queues can deliver that older input only after ownership
+/// begins, delivery time alone cannot decide ownership. The surface therefore
+/// stamps the decoded event with whether the underlying transport emission
+/// occurred while the ownership layer was active. Behavior unwraps the event
+/// for ordinary editing; ownership-aware loops may inspect the stamp before
+/// unwrapping.
+final class PromptInputOwnershipEvent extends PromptInputEvent {
+  const PromptInputOwnershipEvent(
+    this.event, {
+    required this.emittedDuringInputOwnership,
+  });
+
+  final PromptInputEvent event;
+  final bool emittedDuringInputOwnership;
 }
 
 /// A display-safe presentation projection submitted by component behavior.
@@ -440,6 +465,343 @@ final class MultilineProjection extends PresentationProjection {
   final bool presentsView;
   final bool containsPaste;
   final MultilineSubmission? submission;
+}
+
+/// One logical gesture in a key-capture review state, with the provenance
+/// the capture or declaration established.
+final class KeyCaptureGestureFact {
+  const KeyCaptureGestureFact(
+    this.key, {
+    this.modifiers = const {},
+    required this.provenance,
+  });
+
+  final String key;
+  final Set<PromptKeyModifier> modifiers;
+  final PromptGestureProvenance provenance;
+}
+
+/// What one key-capture interaction step just did, carried on the projection
+/// submitted immediately after it happened.
+///
+/// Capture workflows are eventful: arming a capture, cancelling it, capturing
+/// or rejecting a gesture, editing the review and refusing a submission each
+/// produce distinct presentation output. The occurrence records the semantic
+/// step so session rendering can present it without guessing from state
+/// diffs; the workflow state itself is carried alongside it.
+sealed class KeyCaptureOccurrence {
+  const KeyCaptureOccurrence();
+}
+
+/// Capture was armed for exactly one candidate gesture.
+final class KeyCaptureArmedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureArmedOccurrence();
+}
+
+/// An armed capture was cancelled and the review kept its state.
+final class KeyCaptureCancelledOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureCancelledOccurrence();
+}
+
+/// A candidate gesture was captured into the review. [ambiguous] records
+/// whether the capture stream could not identify all modifiers.
+final class KeyCaptureCapturedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureCapturedOccurrence({this.ambiguous = false});
+
+  final bool ambiguous;
+}
+
+/// A candidate input could not be represented as a logical gesture.
+final class KeyCaptureUnavailableOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureUnavailableOccurrence();
+}
+
+/// The reviewed gestures were edited without a new capture (remove/clear).
+final class KeyCaptureReviewEditedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureReviewEditedOccurrence();
+}
+
+/// Declaration entry opened; the declaration editing round follows.
+final class KeyCaptureDeclarationPromptOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationPromptOccurrence();
+}
+
+/// Declaration entry finished. [error] is the rejection reason when the
+/// declaration could not be accepted; null means the declaration entered
+/// the review.
+final class KeyCaptureDeclarationResolvedOccurrence
+    extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationResolvedOccurrence(this.error);
+
+  final String? error;
+}
+
+/// Declaration entry backed out without changing the review.
+final class KeyCaptureDeclarationCancelledOccurrence
+    extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationCancelledOccurrence();
+}
+
+/// Submission was refused because the review is empty.
+final class KeyCaptureSubmitEmptyOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureSubmitEmptyOccurrence();
+}
+
+/// Submission was refused because observation is required and at least one
+/// reviewed gesture is not observed.
+final class KeyCaptureSubmitObservationOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureSubmitObservationOccurrence();
+}
+
+/// Linear input submitted text that is not an action command.
+final class KeyCaptureNotACommandOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureNotACommandOccurrence();
+}
+
+/// The current editable state of one linear command or declaration entry
+/// inside a capture workflow. Null when no editing round is active.
+final class KeyCaptureEditorState {
+  const KeyCaptureEditorState({
+    required this.beforeCaret,
+    required this.afterCaret,
+    required this.caret,
+    required this.length,
+    this.containsPaste = false,
+  });
+
+  final DisplayText beforeCaret;
+  final DisplayText afterCaret;
+  final int caret;
+  final int length;
+  final bool containsPaste;
+}
+
+/// The current state of a keypress capture workflow.
+final class KeyCaptureProjection extends PresentationProjection {
+  const KeyCaptureProjection({
+    required this.label,
+    required this.gestures,
+    this.armed = false,
+    this.editor,
+    this.help,
+    this.helpActive = false,
+    this.occurrence,
+  });
+
+  final DisplayText label;
+
+  /// The reviewed gestures in order. Keypress keeps at most one.
+  final List<KeyCaptureGestureFact> gestures;
+
+  /// Whether exactly one raw capture is armed.
+  final bool armed;
+
+  /// The active linear editing round's state, when one is open.
+  final KeyCaptureEditorState? editor;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// What the step that produced this projection did, when presentation
+  /// output depends on the step rather than only the state.
+  final KeyCaptureOccurrence? occurrence;
+}
+
+/// One edge-triggered keybind notice: a refusal or rejection written below
+/// the editable region before the region repaints.
+final class KeybindNotice {
+  const KeybindNotice(this.message);
+
+  final String message;
+}
+
+/// The current state of a keybind symbol-cell workflow.
+final class KeybindProjection extends PresentationProjection {
+  const KeybindProjection({
+    required this.label,
+    required this.cells,
+    required this.focus,
+    required this.modifierCells,
+    this.help,
+    this.helpActive = false,
+    this.notice,
+  });
+
+  final DisplayText label;
+
+  /// The ordered cell selections; null marks an unset cell.
+  final List<String?> cells;
+
+  /// The focused cell index.
+  final int focus;
+
+  /// The size of the leading modifier-cell region.
+  final int modifierCells;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The notice this step produced, when presentation output depends on the
+  /// step rather than only the state.
+  final KeybindNotice? notice;
+}
+
+/// Editor-round `/help` output: exact command-aware component help printed
+/// inline while the round keeps editing.
+final class KeyCaptureEditorHelpOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureEditorHelpOccurrence(this.text);
+
+  final String text;
+}
+
+/// One editing-round notice such as a paste rejection.
+final class KeyCaptureEditorNoticeOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureEditorNoticeOccurrence(this.message);
+
+  final String message;
+}
+
+/// Modal help in the rich action stage was dismissed.
+final class KeyCaptureHelpDismissedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureHelpDismissedOccurrence();
+}
+
+/// The workflow stage one cron projection belongs to.
+enum CronProjectionStage { entry, review }
+
+/// The semantic kind of one cron notice occurrence.
+enum CronNoticeKind {
+  /// Guidance or stage information: review openings, preview reports and
+  /// action announcements.
+  hint,
+
+  /// A validation failure or an input rejection.
+  warning,
+}
+
+/// The presentation facts of one cron field cell the renderer needs.
+///
+/// Behavior owns the schema semantics; this immutable shape carries only
+/// what presentation must announce. Measurement, glyphs, width and caret
+/// placement never appear here: they belong to theme-owned rendering.
+final class CronCellPresentation {
+  const CronCellPresentation({
+    required this.name,
+    required this.position,
+    required this.total,
+    required this.rangeCue,
+    required this.optional,
+  });
+
+  final String name;
+  final int position;
+  final int total;
+  final String rangeCue;
+  final bool optional;
+}
+
+/// Submission-attempt evidence carried with the current cron projection.
+final class CronSubmission {
+  const CronSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a cron input.
+///
+/// Exactly one shape covers the whole workflow because the stages share the
+/// session frame: the rich field-cell entry carries [cells], [carets],
+/// [focus] and [cellSchema]; line editing (linear entry, review entry in
+/// either interaction, and the non-preview shared text contract) carries
+/// [lineText], [lineCaret] and [lineLength]. One-shot occurrences — opening
+/// guidance, notices, transcript help and preview reports — ride the
+/// projection they precede so presentation order is preserved exactly.
+final class CronProjection extends PresentationProjection {
+  const CronProjection({
+    required this.label,
+    required this.stage,
+    this.reviewDraft,
+    this.cells,
+    this.carets,
+    this.focus = 0,
+    this.cellSchema,
+    this.lineText,
+    this.lineCaret = 0,
+    this.lineLength = 0,
+    this.lineContainsPaste = false,
+    this.notice,
+    this.noticeKind,
+    this.helpTranscript,
+    this.help,
+    this.helpActive = false,
+    this.validation,
+    this.submission,
+    this.openingNotices,
+    this.reportInstants,
+    this.textContract = false,
+    this.previewRunning,
+  });
+
+  final DisplayText label;
+  final CronProjectionStage stage;
+
+  /// The retained expression while the review stage is open.
+  final String? reviewDraft;
+
+  /// Rich field-cell entry state: cell drafts, per-cell caret grapheme
+  /// offsets and the focused cell index.
+  final List<String>? cells;
+  final List<int>? carets;
+  final int focus;
+  final List<CronCellPresentation>? cellSchema;
+
+  /// Line-editing state. A null [lineText] means this projection carries no
+  /// editable echo, so stage hints and reports never echo a stale draft.
+  final String? lineText;
+  final int lineCaret;
+  final int lineLength;
+  final bool lineContainsPaste;
+
+  /// A one-shot notice occurrence preceding this projection's editable
+  /// rendering, with its semantic kind.
+  final String? notice;
+  final CronNoticeKind? noticeKind;
+
+  /// A one-shot transcript help occurrence (the linear `/help` command).
+  final String? helpTranscript;
+
+  /// Modal help content and whether modal help currently owns painting.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The current validation message of the shared-text-contract entry.
+  final DisplayText? validation;
+
+  /// Submission-attempt evidence for transcript recording.
+  final CronSubmission? submission;
+
+  /// Opening guidance notices emitted when a workflow opens.
+  final List<String>? openingNotices;
+
+  /// Matching-preview instant rows reported as data.
+  final List<String>? reportInstants;
+
+  /// Whether this projection belongs to the non-preview shared single-line
+  /// text contract rather than the cron workflow.
+  final bool textContract;
+
+  /// Whether a matching preview is currently consuming input. Null carries
+  /// no change; behavior sets it only when preview input ownership starts
+  /// or ends. Input during a preview follows the preview contract rather
+  /// than editing semantics, so presentation must not end editable lines
+  /// for it.
+  final bool? previewRunning;
 }
 
 /// Which boolean family component a projection describes.
