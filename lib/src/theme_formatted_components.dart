@@ -62,6 +62,7 @@ import 'text_input.dart'
         promptProjectionColorInputWithSession,
         promptProjectionEmailInputWithSession,
         promptProjectionIPAddressInputWithSession,
+        promptProjectionMaskedInputWithSession,
         promptProjectionNumberInputWithSession,
         promptProjectionPortInputWithSession,
         promptProjectionTagInputWithSession,
@@ -109,6 +110,7 @@ bool projectionEmailInputSliceEnabled = true;
 bool projectionURLInputSliceEnabled = true;
 bool projectionColorInputSliceEnabled = true;
 bool projectionTagInputSliceEnabled = true;
+bool projectionMaskedInputSliceEnabled = true;
 
 /// A reusable prompt from the formatted-value family.
 final class ThemeFormattedPrompt<T> {
@@ -682,16 +684,28 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label mask entry; templates '
         '${templates.map((template) => template.name).join(', ')}.',
-    create: (palette, session, help) => MaskedInput(
-      label,
-      templates: templates,
-      initialValue: initialValue,
-      interpretation: interpretation,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionMaskedInputSliceEnabled
+        ? promptProjectionMaskedInputWithSession(
+            session,
+            label: label,
+            templates: templates,
+            initialValue: initialValue,
+            interpretation: interpretation,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : MaskedInput(
+            label,
+            templates: templates,
+            initialValue: initialValue,
+            interpretation: interpretation,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

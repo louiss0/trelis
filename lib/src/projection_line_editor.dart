@@ -476,7 +476,8 @@ final class ProjectionLineEditor {
         caret = 0;
       } else if (key == PromptSurfaceKey.end) {
         caret = chars.length;
-      } else if (key == PromptSurfaceKey.backspace) {
+      } else if (key == PromptSurfaceKey.backspace ||
+          key == PromptSurfaceKey.backspaceDelete) {
         if (caret > 0) {
           caret--;
           chars.removeAt(caret);

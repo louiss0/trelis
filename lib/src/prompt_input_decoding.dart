@@ -28,6 +28,7 @@ final class PromptInputDecoding {
     this.captureGestures = false,
     this.gestureChords = false,
     this.editingControlKeys = true,
+    this.preserveBackspaceDelete = false,
   });
 
   /// Single-line editing: carriage return and line feed submit.
@@ -62,6 +63,14 @@ final class PromptInputDecoding {
   /// Whether the readline-style control bytes decode as editing keys:
   /// Ctrl+A (`\x01`) as home and Ctrl+E (`\x05`) as end.
   final bool editingControlKeys;
+
+  /// Whether DEL (`\x7f`) keeps its byte identity distinct from Ctrl+H.
+  ///
+  /// This is a narrow legacy-compatibility decoding profile for masked input:
+  /// both remain Backspace editing gestures, but the migrated family can
+  /// preserve the pre-migration component's observable treatment of DEL as
+  /// printable input after the erase attempt.
+  final bool preserveBackspaceDelete;
 }
 
 /// Decodes one raw key — as assembled by the terminal input reader — into a
@@ -123,9 +132,14 @@ PromptInputEvent _decodeOrdinaryKey(String key, PromptInputDecoding decoding) {
   if (plain != null) return PromptKeyEvent(plain);
   if (key == '\t') return const PromptKeyEvent(PromptSurfaceKey.tab);
   if (key == '\x1b[Z') return const PromptKeyEvent(PromptSurfaceKey.backtab);
-  if (key == '\x7f' || key == '\x08') {
-    return const PromptKeyEvent(PromptSurfaceKey.backspace);
+  if (key == '\x7f') {
+    return PromptKeyEvent(
+      decoding.preserveBackspaceDelete
+          ? PromptSurfaceKey.backspaceDelete
+          : PromptSurfaceKey.backspace,
+    );
   }
+  if (key == '\x08') return const PromptKeyEvent(PromptSurfaceKey.backspace);
   if (decoding.editingControlKeys) {
     if (key == '\x01') return const PromptKeyEvent(PromptSurfaceKey.home);
     if (key == '\x05') return const PromptKeyEvent(PromptSurfaceKey.end);

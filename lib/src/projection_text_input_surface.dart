@@ -26,6 +26,8 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     this.deferredEntryEnd = false,
     this.decoding = PromptInputDecoding.singleLine,
     this.showRichGuidance = true,
+    this.linearLiveEditing = false,
+    this.replacesComponentRepaint = false,
   }) : runtime = ProjectionSessionRuntime(
          output: output,
          keys: keys,
@@ -61,6 +63,17 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   /// guidance rows. Composed legacy editors supplied no bottom hint, so their
   /// adapters disable this while ordinary TextInput keeps it enabled.
   final bool showRichGuidance;
+
+  /// Whether a linear nested editor uses the legacy non-sequential live-row
+  /// editing form because the selected output is rich-capable.
+  ///
+  /// Interaction remains linear for behavior and modal ownership; only the
+  /// editable row presentation uses the in-place repaint form.
+  final bool linearLiveEditing;
+
+  /// Whether this composed editor intentionally replaces an already registered
+  /// component repaint frame while it owns nested editing.
+  final bool replacesComponentRepaint;
 
   OutputProfile? get profile => runtime.profile;
 
@@ -99,7 +112,8 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       if (!deferredEntryEnd &&
           event is PromptKeyEvent &&
           event.key == PromptSurfaceKey.enter) {
-        if (interaction == PromptSurfaceInteraction.rich) {
+        if (interaction == PromptSurfaceInteraction.rich &&
+            _richLiveRowsDrawn) {
           runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
           _richLiveRowsDrawn = false;
         }
@@ -156,7 +170,22 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       transcript?._event(TextInputPresentationEventKind.help);
     }
     if (deferredEntryEnd && projection.entryEnd) {
-      if (interaction == PromptSurfaceInteraction.rich) {
+      if (linearLiveEditing && interaction != PromptSurfaceInteraction.rich) {
+        final text =
+            projection.editable.beforeCaret.value +
+            projection.editable.afterCaret.value;
+        final livePrefix = structureLivePrefix(
+          structure,
+          ascii: _structureAscii(profile),
+        );
+        runtime.write(
+          () => runtime.output.write(
+            '\r\x1b[2K$livePrefix${DisplayText.from(text).value}',
+          ),
+        );
+      }
+      if ((interaction == PromptSurfaceInteraction.rich || linearLiveEditing) &&
+          _richLiveRowsDrawn) {
         runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
         _richLiveRowsDrawn = false;
       }
@@ -178,7 +207,7 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       if (deferredEntryEnd) runtime.unregisterPromptRepaint();
       return;
     }
-    if (interaction == PromptSurfaceInteraction.rich) {
+    if (interaction == PromptSurfaceInteraction.rich || linearLiveEditing) {
       _presentRich(projection);
     } else {
       _presentLinear(projection);
@@ -297,7 +326,11 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   }
 
   void _presentRich(TextInputProjection projection) {
-    if (!runtime.promptRepaintRegistered) {
+    // Registration is replacement, not first-writer-wins: composed masked and
+    // tag editors temporarily take over a component-owned repaint frame, and
+    // repeated projections of the standalone editor install the same semantic
+    // paint operation. The runtime owns the idempotent session coordination.
+    if (replacesComponentRepaint || !runtime.promptRepaintRegistered) {
       runtime.registerPromptRepaint(_repaintRich);
     }
     final validation = projection.validation?.value;
@@ -404,11 +437,14 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
         for (final row in _wrapText(guidance, hintWidth, prose: true))
           if (row.isNotEmpty) row,
     ];
-    output.write('\x1b[s');
     // Live preview rows belong to the same rewritten region, before
     // the guidance rows, drawn with the live prefix and the foreground
     // colour exactly as the pre-migration editor drew them.
     final previewRows = projection.preview?.rows ?? const <DisplayText>[];
+    if (rows.isEmpty && previewRows.isEmpty && !_richLiveRowsDrawn) {
+      return;
+    }
+    output.write('\x1b[s');
     for (final previewRow in previewRows) {
       output.write('\n\r\x1b[2K');
       output.write(
@@ -440,7 +476,11 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
         ),
       );
     }
-    output.write('\x1b[J\x1b[u');
+    if (rows.isEmpty && previewRows.isEmpty) {
+      output.write('\n\r\x1b[J\x1b[u');
+    } else {
+      output.write('\x1b[J\x1b[u');
+    }
     _richLiveRowsDrawn = rows.isNotEmpty || previewRows.isNotEmpty;
   }
 

@@ -42,6 +42,10 @@ enum PromptSurfaceKey {
   pageUp,
   pageDown,
   backspace,
+
+  /// The DEL byte specifically, when a legacy family must distinguish it from
+  /// Ctrl+H while still treating both as Backspace editing gestures.
+  backspaceDelete,
   delete,
   insert,
   tab,
