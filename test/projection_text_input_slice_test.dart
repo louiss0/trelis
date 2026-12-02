@@ -6,7 +6,7 @@ import 'package:trelis/src/theme_text_components.dart'
 import 'package:trelis/trelis.dart';
 
 void main() {
-  group('projection TextInput vertical slice', () {
+  group('projection TextInput vertical slice (legacy-oracle comparisons are temporary migration evidence)', () {
     Future<String> transcriptFor({
       required bool projection,
       required InteractionPreferences interaction,

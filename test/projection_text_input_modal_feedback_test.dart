@@ -13,61 +13,49 @@ final _alternateProfile = OutputProfile(
 );
 
 void main() {
-  test(
-    'linear modal help coordinates deferred feedback in legacy order',
-    () async {
-      final legacy = await _runModalFeedbackCase(projection: false);
-      final projection = await _runModalFeedbackCase(projection: true);
+  test('supplemental legacy-oracle: linear modal help coordinates deferred feedback in legacy order', () async {
+    final legacy = await _runModalFeedbackCase(projection: false);
+    final projection = await _runModalFeedbackCase(projection: true);
 
-      expect(projection, legacy);
-    },
-  );
+    expect(projection, legacy);
+  });
 
-  test(
-    'rich alternate-screen help coordinates deferred feedback exactly',
-    () async {
-      final legacy = await _runModalFeedbackCase(
-        projection: false,
-        profile: _alternateProfile,
-        mode: PromptMode.rich,
-      );
-      final projection = await _runModalFeedbackCase(
-        projection: true,
-        profile: _alternateProfile,
-        mode: PromptMode.rich,
-      );
+  test('supplemental legacy-oracle: rich alternate-screen help coordinates deferred feedback exactly', () async {
+    final legacy = await _runModalFeedbackCase(
+      projection: false,
+      profile: _alternateProfile,
+      mode: PromptMode.rich,
+    );
+    final projection = await _runModalFeedbackCase(
+      projection: true,
+      profile: _alternateProfile,
+      mode: PromptMode.rich,
+    );
 
-      expect(projection, legacy);
-    },
-  );
+    expect(projection, legacy);
+  });
 
-  test('linear modal help aborts and restores feedback on input end', () async {
+  test('supplemental legacy-oracle: linear modal help aborts and restores feedback on input end', () async {
     final legacy = await _runModalAbortCase(projection: false);
     final projection = await _runModalAbortCase(projection: true);
 
     expect(projection, legacy);
   });
 
-  test(
-    'linear modal help aborts and restores feedback on interruption',
-    () async {
-      final legacy = await _runModalInterruptCase(projection: false);
-      final projection = await _runModalInterruptCase(projection: true);
+  test('supplemental legacy-oracle: linear modal help aborts and restores feedback on interruption', () async {
+    final legacy = await _runModalInterruptCase(projection: false);
+    final projection = await _runModalInterruptCase(projection: true);
 
-      expect(projection, legacy);
-    },
-  );
+    expect(projection, legacy);
+  });
 
-  test(
-    'rich resize geometry coordinates feedback compaction exactly',
-    () async {
-      final legacy = await _runResizeFeedbackGeometryCase(projection: false);
-      final projection = await _runResizeFeedbackGeometryCase(projection: true);
+  test('supplemental legacy-oracle: rich resize geometry coordinates feedback compaction exactly', () async {
+    final legacy = await _runResizeFeedbackGeometryCase(projection: false);
+    final projection = await _runResizeFeedbackGeometryCase(projection: true);
 
-      expect(projection, legacy);
-      expect(projection, contains('Feedback (2)'));
-    },
-  );
+    expect(projection, legacy);
+    expect(projection, contains('Feedback (2)'));
+  });
 }
 
 Future<String> _runModalFeedbackCase({
