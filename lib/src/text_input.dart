@@ -19,6 +19,7 @@ import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
 import 'projection_boolean.dart';
+import 'projection_date_input.dart';
 import 'projection_duration_input.dart';
 import 'projection_multiline.dart';
 import 'projection_secret_input.dart';
@@ -31,6 +32,8 @@ import 'prompt_surface.dart';
 import 'prompt_structure.dart';
 
 export 'prompt_result.dart';
+export 'date_value.dart'
+    show CivilDate, DateCalendar, DateDigits, DateFieldOrder;
 export 'duration_value.dart';
 import 'state_help_presentation.dart'
     show
@@ -40,6 +43,7 @@ import 'state_help_presentation.dart'
         DisclosureState,
         renderChoiceRow;
 import 'cron_field_cells.dart';
+import 'date_value.dart';
 import 'duration_value.dart';
 import 'shared_terminal.dart';
 import 'terminal_io.dart';
@@ -63,6 +67,7 @@ part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
+part 'projection_date_input_surface.dart';
 part 'projection_multiline_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_duration_input_surface.dart';

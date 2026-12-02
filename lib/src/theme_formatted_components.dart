@@ -64,6 +64,7 @@ import 'text_input.dart'
         TimeInput,
         TimezoneSelect,
         URLInput,
+        promptProjectionDateInputWithSession,
         promptProjectionDurationInputWithSession,
         promptProjectionTimeInputWithSession;
 import 'theme_session.dart'
@@ -83,6 +84,9 @@ bool projectionDurationInputSliceEnabled = true;
 
 /// Temporary migrate-phase switch for the internal projection time slice.
 bool projectionTimeInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection date slice.
+bool projectionDateInputSliceEnabled = false;
 
 /// Migration switch for the exact-decimal slider family.
 ///
@@ -745,17 +749,30 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.date,
     label: label,
     essential: '$label civil date entry in ${order?.name ?? 'system'} order.',
-    create: (palette, session, help) => DateInput(
-      label,
-      order: order,
-      calendar: calendar,
-      digits: digits,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionDateInputSliceEnabled
+        ? promptProjectionDateInputWithSession(
+            session,
+            label: label,
+            order: order,
+            calendar: calendar,
+            digits: digits,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : DateInput(
+            label,
+            order: order,
+            calendar: calendar,
+            digits: digits,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

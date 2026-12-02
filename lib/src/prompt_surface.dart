@@ -684,6 +684,148 @@ final class TimeInputProjection extends PresentationProjection {
   final TimeInputSubmission? submission;
 }
 
+/// What one date-input projection cycle stages.
+///
+/// The cycle is a behavioral fact about what happened since the previous
+/// projection. Rendering owns how the editable line, stage presentation and
+/// notices are ordered into bytes or transcript rows.
+enum DateInputCycle {
+  /// A keystroke edited or repainted the active field without staging.
+  fieldEdit,
+
+  /// The editable line ended, then the stage re-presented: focus movement,
+  /// adjustment, submission failure or a completed entry advance.
+  stageTransition,
+
+  /// The stage re-presented without an additional editable-line ending, as
+  /// after Enter already ended the line or after a formatted draft reload.
+  stageContinuation,
+
+  /// An editing-time message wrote inside the active edit without ending the
+  /// editable line, such as a paste-scope or slash refusal.
+  inEditNotice,
+
+  /// The editor refused input with its own warning and editing continued.
+  editRefusal,
+
+  /// A syntactically valid date entered the explicit review workflow.
+  review,
+}
+
+/// The workflow stage a date-input projection presents.
+enum DateInputStage { entry, review }
+
+/// The explicit calendar system interpreted by date behavior.
+enum DateInputCalendarSystem { gregorian, buddhist }
+
+/// The explicit digit repertoire interpreted by date behavior.
+enum DateInputDigitRepertoire { ascii, thai, arabicIndic }
+
+/// The explicit field order interpreted by date behavior.
+enum DateInputFieldOrderProjection { dayMonthYear, monthDayYear, yearMonthDay }
+
+/// The review action currently focused in rich review interaction.
+enum DateInputReviewAction { edit, submit }
+
+/// Typed calendar state carried by a date-input projection.
+///
+/// The valid-date fields are present once a draft has parsed successfully;
+/// before that the projection still carries the active calendar, order and
+/// digit repertoire but no false date value.
+final class DateInputCalendarState {
+  const DateInputCalendarState({
+    required this.calendar,
+    required this.digits,
+    required this.order,
+    this.inputYear,
+    this.month,
+    this.day,
+    this.prolepticYear,
+    this.isoDate,
+  });
+
+  final DateInputCalendarSystem calendar;
+  final DateInputDigitRepertoire digits;
+  final DateInputFieldOrderProjection order;
+  final int? inputYear;
+  final int? month;
+  final int? day;
+  final int? prolepticYear;
+  final String? isoDate;
+}
+
+/// Submission-attempt evidence carried with a date-input projection.
+final class DateInputSubmission {
+  const DateInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a date input.
+final class DateInputProjection extends PresentationProjection {
+  const DateInputProjection({
+    required this.label,
+    required this.formatDescription,
+    required this.cycle,
+    required this.stage,
+    required this.calendarState,
+    required this.draftText,
+    required this.focusLabel,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.reviewAction,
+    this.preStageNotice,
+    this.postStageNotice,
+    this.validation,
+    this.review,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final String formatDescription;
+  final DateInputCycle cycle;
+  final DateInputStage stage;
+  final DateInputCalendarState calendarState;
+
+  /// The whole current date draft as the workflow composes it.
+  final String draftText;
+
+  /// The focused field or control label for stage presentations.
+  final String focusLabel;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// The focused review action when [stage] is review in rich interaction.
+  final DateInputReviewAction? reviewAction;
+
+  /// A stage message written before the stage re-presentation.
+  final DisplayText? preStageNotice;
+
+  /// A stage message written after the stage re-presentation.
+  final DisplayText? postStageNotice;
+
+  /// A submission validation failure or editing refusal.
+  final DisplayText? validation;
+
+  /// A valid-date review message written before review acceptance completes.
+  final DisplayText? review;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final DateInputSubmission? submission;
+}
+
 /// The workflow phase of secret entry.
 ///
 /// Secret entry first collects the hidden draft and then routes through the
