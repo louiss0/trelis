@@ -53,22 +53,18 @@ void main() {
         ).prompt(surface);
 
         expect((result as Accepted<String>).value, 'ok');
-        // The required-field validation survives keys the behavior does not
-        // use; it clears only once text is actually inserted.
-        final firstValidation = surface.projections.indexWhere(
-          (projection) => projection.validation != null,
+        // Validation is an event written once for the key that produced it,
+        // matching the legacy editor: keys the behavior does not use neither
+        // edit the draft nor re-write the validation message, and the
+        // required-field validation still rejects a later empty submission.
+        final validations = surface.projections
+            .where((projection) => projection.validation != null)
+            .toList();
+        expect(
+          validations,
+          hasLength(1),
+          reason: 'validation is written exactly once as an event',
         );
-        expect(firstValidation, isNonNegative);
-        for (final projection in surface.projections.sublist(
-          firstValidation,
-          firstValidation + 8,
-        )) {
-          expect(
-            projection.validation,
-            isNotNull,
-            reason: 'unused keys must not drop validation',
-          );
-        }
       },
     );
 
