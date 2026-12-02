@@ -11,165 +11,177 @@ import 'package:trelis/src/testing/compat_api.dart';
 /// open/dismiss/abort coordination. Family adapters supply only paint and
 /// help-content closures; every decision asserted here is owned centrally.
 void main() {
-  group('resize ownership', () {
-    test(
-      'a valid observation updates geometry and schedules repaint',
-      () async {
-        final resized = StreamController<void>();
-        final runtime = _runtime(resized.stream, () => (columns: 10, rows: 4));
-        var repaints = 0;
-        runtime.registerPromptRepaint(() => repaints++);
-        runtime.startRendering();
-        await pumpEventQueue();
+  group(
+    'supplemental internal rendering-session evidence: resize ownership',
+    () {
+      test(
+        'a valid observation updates geometry and schedules repaint',
+        () async {
+          final resized = StreamController<void>();
+          final runtime = _runtime(
+            resized.stream,
+            () => (columns: 10, rows: 4),
+          );
+          var repaints = 0;
+          runtime.registerPromptRepaint(() => repaints++);
+          runtime.startRendering();
+          await pumpEventQueue();
 
-        resized.add(null);
-        await pumpEventQueue();
-
-        expect(repaints, 1);
-        expect(runtime.profile?.geometry.columns, 10);
-        expect(runtime.profile?.geometry.rows, 4);
-
-        runtime.finishRendering();
-        await resized.close();
-      },
-    );
-
-    test(
-      'unchanged, unknown, zero, and failing observations do not repaint',
-      () async {
-        final resized = StreamController<void>();
-        var calls = 0;
-        final runtime = _runtime(resized.stream, () {
-          calls++;
-          return switch (calls) {
-            1 => (columns: 20, rows: 10), // unchanged
-            2 => null, // unknown
-            3 => (columns: 0, rows: 4), // invalid
-            _ => throw StateError('probe failed'),
-          };
-        });
-        var repaints = 0;
-        runtime.registerPromptRepaint(() => repaints++);
-        runtime.startRendering();
-        await pumpEventQueue();
-
-        resized.addError(StateError('watcher failed'));
-        for (var i = 0; i != 4; i++) {
           resized.add(null);
           await pumpEventQueue();
-        }
 
-        expect(repaints, 0);
-        expect(runtime.profile?.geometry.columns, 20);
+          expect(repaints, 1);
+          expect(runtime.profile?.geometry.columns, 10);
+          expect(runtime.profile?.geometry.rows, 4);
 
-        runtime.finishRendering();
-        await resized.close();
-      },
-    );
-
-    test('bounded fallback polling repaints without notifications', () async {
-      final runtime = _runtime(
-        const Stream<void>.empty(),
-        () => (columns: 10, rows: 4),
-        fallbackInterval: Duration.zero,
+          runtime.finishRendering();
+          await resized.close();
+        },
       );
-      var repaints = 0;
-      runtime.registerPromptRepaint(() => repaints++);
-      runtime.startRendering();
 
-      final wait = Stopwatch()..start();
-      while (repaints == 0 && wait.elapsed < const Duration(seconds: 1)) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
+      test(
+        'unchanged, unknown, zero, and failing observations do not repaint',
+        () async {
+          final resized = StreamController<void>();
+          var calls = 0;
+          final runtime = _runtime(resized.stream, () {
+            calls++;
+            return switch (calls) {
+              1 => (columns: 20, rows: 10), // unchanged
+              2 => null, // unknown
+              3 => (columns: 0, rows: 4), // invalid
+              _ => throw StateError('probe failed'),
+            };
+          });
+          var repaints = 0;
+          runtime.registerPromptRepaint(() => repaints++);
+          runtime.startRendering();
+          await pumpEventQueue();
 
-      expect(repaints, greaterThan(0));
+          resized.addError(StateError('watcher failed'));
+          for (var i = 0; i != 4; i++) {
+            resized.add(null);
+            await pumpEventQueue();
+          }
 
-      runtime.finishRendering();
-    });
+          expect(repaints, 0);
+          expect(runtime.profile?.geometry.columns, 20);
 
-    test('finishRendering cancels subscription and fallback polling', () async {
-      late final StreamController<void> resized;
-      var cancelled = false;
-      resized = StreamController<void>(onCancel: () => cancelled = true);
-      final runtime = _runtime(
-        resized.stream,
-        () => (columns: 10, rows: 4),
-        fallbackInterval: const Duration(milliseconds: 100),
+          runtime.finishRendering();
+          await resized.close();
+        },
       );
-      var repaints = 0;
-      runtime.registerPromptRepaint(() => repaints++);
-      runtime.startRendering();
-      await pumpEventQueue();
 
-      runtime.finishRendering();
-      await pumpEventQueue();
-      expect(cancelled, isTrue);
-
-      final afterFinish = repaints;
-      resized.add(null);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      expect(repaints, afterFinish);
-
-      await resized.close();
-    });
-
-    test(
-      'a failed repaint stops observation instead of writing again',
-      () async {
-        final resized = StreamController<void>();
-        final runtime = _runtime(resized.stream, () => (columns: 10, rows: 4));
-        var repaints = 0;
-        runtime.registerPromptRepaint(() {
-          repaints++;
-          throw StateError('writer failed');
-        });
-        runtime.startRendering();
-        await pumpEventQueue();
-
-        resized.add(null);
-        await pumpEventQueue();
-        resized.add(null);
-        await pumpEventQueue();
-
-        expect(repaints, 1);
-
-        runtime.finishRendering();
-        await resized.close();
-      },
-    );
-
-    test('resize does not paint into an open modal help frame', () async {
-      final resized = StreamController<void>();
-      final output = StringBuffer();
-      await _inRichSession(output, alternateScreen: true, (session) async {
+      test('bounded fallback polling repaints without notifications', () async {
         final runtime = _runtime(
-          resized.stream,
+          const Stream<void>.empty(),
           () => (columns: 10, rows: 4),
-          output: output,
-          session: session,
-          alternateScreen: CapabilitySupport.supported,
+          fallbackInterval: Duration.zero,
         );
         var repaints = 0;
         runtime.registerPromptRepaint(() => repaints++);
         runtime.startRendering();
-        await pumpEventQueue();
 
-        runtime.presentModalHelp(helpActive: true, writeHelp: () {});
-        resized.add(null);
-        await pumpEventQueue();
+        final wait = Stopwatch()..start();
+        while (repaints == 0 && wait.elapsed < const Duration(seconds: 1)) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
 
-        expect(repaints, 0);
-        // Geometry is still updated centrally; the paint is deferred to the
-        // dismissal repaint rather than written into the help frame.
-        expect(runtime.profile?.geometry.columns, 10);
+        expect(repaints, greaterThan(0));
 
         runtime.finishRendering();
       });
-      await resized.close();
-    });
-  });
 
-  group('modal-help ownership', () {
+      test(
+        'finishRendering cancels subscription and fallback polling',
+        () async {
+          late final StreamController<void> resized;
+          var cancelled = false;
+          resized = StreamController<void>(onCancel: () => cancelled = true);
+          final runtime = _runtime(
+            resized.stream,
+            () => (columns: 10, rows: 4),
+            fallbackInterval: const Duration(milliseconds: 100),
+          );
+          var repaints = 0;
+          runtime.registerPromptRepaint(() => repaints++);
+          runtime.startRendering();
+          await pumpEventQueue();
+
+          runtime.finishRendering();
+          await pumpEventQueue();
+          expect(cancelled, isTrue);
+
+          final afterFinish = repaints;
+          resized.add(null);
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          expect(repaints, afterFinish);
+
+          await resized.close();
+        },
+      );
+
+      test(
+        'a failed repaint stops observation instead of writing again',
+        () async {
+          final resized = StreamController<void>();
+          final runtime = _runtime(
+            resized.stream,
+            () => (columns: 10, rows: 4),
+          );
+          var repaints = 0;
+          runtime.registerPromptRepaint(() {
+            repaints++;
+            throw StateError('writer failed');
+          });
+          runtime.startRendering();
+          await pumpEventQueue();
+
+          resized.add(null);
+          await pumpEventQueue();
+          resized.add(null);
+          await pumpEventQueue();
+
+          expect(repaints, 1);
+
+          runtime.finishRendering();
+          await resized.close();
+        },
+      );
+
+      test('resize does not paint into an open modal help frame', () async {
+        final resized = StreamController<void>();
+        final output = StringBuffer();
+        await _inRichSession(output, alternateScreen: true, (session) async {
+          final runtime = _runtime(
+            resized.stream,
+            () => (columns: 10, rows: 4),
+            output: output,
+            session: session,
+            alternateScreen: CapabilitySupport.supported,
+          );
+          var repaints = 0;
+          runtime.registerPromptRepaint(() => repaints++);
+          runtime.startRendering();
+          await pumpEventQueue();
+
+          runtime.presentModalHelp(helpActive: true, writeHelp: () {});
+          resized.add(null);
+          await pumpEventQueue();
+
+          expect(repaints, 0);
+          // Geometry is still updated centrally; the paint is deferred to the
+          // dismissal repaint rather than written into the help frame.
+          expect(runtime.profile?.geometry.columns, 10);
+
+          runtime.finishRendering();
+        });
+        await resized.close();
+      });
+    },
+  );
+
+  group('supplemental internal rendering-session evidence: modal-help ownership', () {
     test(
       'rich alternate-screen help opens, dismisses, and repaints exactly once',
       () async {
