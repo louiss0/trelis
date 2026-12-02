@@ -4,7 +4,7 @@
 
 Type: task
 Status: ready-for-agent
-Blocked by: 04
+Blocked by: 04, 09
 
 **What to build:** Migrate date, time, duration and timezone prompt families to environment-agnostic projection behaviors, extracting output-profile and calendar rendering concerns into theme-owned rendering.
 

@@ -15,7 +15,7 @@ This index implements [the component/terminal ownership specification](spec.md).
 | [09: Migrate tree, ordering, search and autocomplete prompts to projections](issues/09-tree-search-order-projection-migration.md) | 08 |
 | [10: Migrate formatted text-like inputs to projections](issues/10-formatted-text-projection-migration.md) | 05 |
 | [11: Migrate Slider and RangeSlider to projections](issues/11-slider-range-projection-migration.md) | 04 |
-| [12: Migrate DateInput, TimeInput, DurationInput and TimezoneSelect to projections](issues/12-date-time-duration-projection-migration.md) | 04 |
+| [12: Migrate DateInput, TimeInput, DurationInput and TimezoneSelect to projections](issues/12-date-time-duration-projection-migration.md) | 04, 09 |
 | [13: Migrate CronInput to projections](issues/13-cron-projection-migration.md) | 04 |
 | [14: Migrate path entry and filesystem browsing to projections](issues/14-filesystem-projection-migration.md) | 08 |
 | [15: Migrate Keypress and Keybind capture to projections](issues/15-key-capture-projection-migration.md) | 01, 04 |
@@ -28,4 +28,4 @@ This index implements [the component/terminal ownership specification](spec.md).
 
 ## Frontier notes
 
-Tickets 01, 02, 03 and 20 form the initial frontier. Ticket 04 unlocks most interactive migrations; tickets 08 and 05 unlock their dependent families. Migrations may proceed in parallel when their files do not overlap, but each must preserve scripted parity evidence before becoming default and must merge the integration tip before completion. Tickets 17-19 are gates and must not start early.
+Tickets 01, 02, 03 and 20 form the initial frontier. Ticket 04 unlocks most interactive migrations; tickets 08 and 05 unlock their dependent families. Ticket 12 also depends on ticket 09 because TimezoneSelect is implemented through SearchSelect; duration/time work may be prepared early, but the ticket cannot close before the search/choice seam exists. Migrations may proceed in parallel when their files do not overlap, but each must preserve scripted parity evidence before becoming default and must merge the integration tip before completion. Tickets 17-19 are gates and must not start early.
