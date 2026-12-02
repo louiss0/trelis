@@ -237,6 +237,7 @@ void main() {
     expect(output.length, greaterThan(beforeResize));
     final tail = _visibleLines(output.toString().substring(beforeResize))
         .toList();
+    expect(tail.join(), contains('Value: 5'));
     expect(tail.join(), contains('Focus: Slider'));
     for (final line in tail) {
       expect(line.length, lessThanOrEqualTo(14), reason: line);

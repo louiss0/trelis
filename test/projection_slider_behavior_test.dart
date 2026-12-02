@@ -419,6 +419,44 @@ void main() {
       expect((result as Accepted<(String, String)>).value, ('3.0', '5.0'));
     });
 
+    test(
+      'cancellation interruption EOF and help are distinct logical outcomes',
+      () async {
+        ProjectionRangeSlider component() =>
+            ProjectionRangeSlider('R', minimum: '0', maximum: '2', step: '1');
+
+        final cancelled = await component().prompt(
+          _FakeSurface(const [PromptKeyEvent(PromptSurfaceKey.escape)]),
+        );
+        final interrupted = await component().prompt(
+          _FakeSurface(const [PromptKeyEvent(PromptSurfaceKey.interrupt)]),
+        );
+        final ended = await component().prompt(
+          _FakeSurface(const [PromptInputEndedEvent()]),
+        );
+
+        expect(cancelled, isA<Cancelled<(String, String)>>());
+        expect(interrupted, isA<Interrupted<(String, String)>>());
+        expect(ended, isA<InputEnded<(String, String)>>());
+
+        final help = _FakeSurface(const [
+          PromptKeyEvent(PromptSurfaceKey.help),
+          PromptKeyEvent(PromptSurfaceKey.escape),
+          PromptKeyEvent(PromptSurfaceKey.escape),
+        ]);
+        expect(
+          await component().prompt(help),
+          isA<Cancelled<(String, String)>>(),
+        );
+        expect(
+          help.projections.cast<RangeSliderProjection>().any(
+            (p) => p.helpActive,
+          ),
+          isTrue,
+        );
+      },
+    );
+
     test('pair validation preserves grid precision and gap exactly', () {
       final range = ProjectionRangeSlider(
         'Window',
