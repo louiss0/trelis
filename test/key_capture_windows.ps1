@@ -30,7 +30,7 @@ public static class NativeProbe {
  }
  public static void Key(char c, ushort vk, uint state) {
   var h=CreateFile("CONIN$",0xC0000000,3,IntPtr.Zero,3,0,IntPtr.Zero);
-  try { var a=new Input[3]; a[0]=new Input{Type=1,Down=1,Repeat=1,VK=vk,Char=c,State=state}; a[1]=a[0]; a[2]=a[0]; a[2].Down=0; uint n; if(!WriteConsoleInput(h,a,3,out n)||n!=3) throw new Exception("inject failed " + Marshal.GetLastWin32Error()); }
+  try { var a=new Input[2]; a[0]=new Input{Type=1,Down=1,Repeat=1,VK=vk,Char=c,State=state}; a[1]=a[0]; a[1].Down=0; uint n; if(!WriteConsoleInput(h,a,2,out n)||n!=2) throw new Exception("inject failed " + Marshal.GetLastWin32Error()); }
   finally { CloseHandle(h); }
  }
 }
@@ -77,6 +77,11 @@ try {
   [NativeProbe]::Key([char]27, 0x1b, 0)
  } elseif ($Scenario -eq "interrupt") {
   [NativeProbe]::Key([char]3, 0x43, 8)
+ } elseif ($Scenario -eq "keypress") {
+  # Arm capture, then inject one Ctrl+B console record and submit the review.
+  [NativeProbe]::Text('c')
+  [NativeProbe]::Key([char]2, 0x42, 8)
+  [NativeProbe]::Text("`r")
  } elseif ($Scenario -eq "linear") {
   [NativeProbe]::Text("Ctrl,B`r")
  } else {
@@ -96,7 +101,7 @@ try {
  if (!(Test-Path "$file.done")) { throw "probe process did not exit" }
  $actual=(Get-Content $file -Raw).Trim()
  $after=''; for($n=0;$n -lt 100;$n++){ $after=[NativeProbe]::State(); if($after -eq $before){break}; Start-Sleep -Milliseconds 100 }
- $expected = switch ($Scenario) { 'cancel' { 'Cancelled<List<String>>' } 'interrupt' { 'Interrupted<List<String>>' } default { 'Ctrl,B' } }
+ $expected = switch ($Scenario) { 'cancel' { 'Cancelled<List<String>>' } 'interrupt' { 'Interrupted<List<String>>' } 'keypress' { 'observed:control+B' } default { 'Ctrl,B' } }
  if($actual -ne $expected){throw "unexpected result: $actual"}
  if($before -ne $after){throw "console state changed: $before -> $after"}
  Set-Content $Report "key capture PASS result=$actual state=$before -> $during -> $after"

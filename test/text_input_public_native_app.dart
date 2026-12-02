@@ -34,6 +34,10 @@ Future<void> runPublicTextInputScenario(
   PlainTheme theme({Stdout? output}) => PlainTheme(
     io: IoRecipe.native(output: output ?? stderr),
     interaction: InteractionPreferences(mode: mode),
+    // Native lifecycle probes inject input as soon as acquisition is visible.
+    // Palette querying is unrelated to those probes; disabling it keeps an
+    // in-flight terminal colour reply from racing the ordered input fixture.
+    colors: const ColorPreferences(allowBackgroundQuery: false),
   );
 
   ThemePrompt<String> namePrompt(PlainTheme owner) =>
@@ -78,6 +82,34 @@ Future<void> runPublicTextInputScenario(
     }
     final result = await namePrompt(owner).prompt();
     print(result is Accepted<String> ? result.value : 'failed');
+    return;
+  }
+
+  if (scenario == 'concurrent') {
+    // Both themes select the same physical output object, so ownership
+    // coordination is observable through the public seam itself. The second
+    // prompt must be refused while the first public theme owns that terminal.
+    final output = NativeFixtureRecordingStdout(stderr);
+    final pending = namePrompt(theme(output: output)).prompt();
+    var outcome = 'overlap';
+    if (!await recordedPaintedTextWithin(
+      output,
+      'Name',
+      const Duration(seconds: 5),
+    )) {
+      outcome = 'no-console';
+    } else {
+      try {
+        final second = await namePrompt(theme(output: output))
+            .prompt()
+            .timeout(const Duration(seconds: 1));
+        outcome = second is Unavailable<String> ? 'busy' : 'overlap';
+      } on TimeoutException {
+        outcome = 'timeout';
+      }
+    }
+    final result = await pending;
+    print('$outcome,${result is Accepted<String> ? result.value : 'failed'}');
     return;
   }
 

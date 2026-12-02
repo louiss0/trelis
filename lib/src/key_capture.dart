@@ -1528,7 +1528,7 @@ Future<PromptResult<List<KeyGesture>>> _sequenceInteractive(
   OutputProfile? outputProfile,
   TerminalSession? session,
 }) async {
-  final capture = _CaptureControl();
+  final capture = NativeConsoleCaptureControl();
   Future<PromptResult<List<KeyGesture>>> run(
     ScriptedInput input,
     PromptMode selected, {

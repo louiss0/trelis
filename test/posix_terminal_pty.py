@@ -2,11 +2,11 @@
 """Exercise public TextInput native sessions through a real POSIX PTY.
 
 Every scenario in this harness launches the fixture through its explicit
-`public-` route, so a passing scenario is public theme-instance lifecycle
-evidence: the prompt is created through exported theme instances over
-`TerminalEnvironment.nativeThemeDefault`, never through the internal
-compatibility seam. Scenario output names identify both the route and the
-behavior, for example `public-route/resize: PASS`.
+`public-` compatibility prefix, but the fixture now routes every spelling
+through the same public theme-instance implementation: exported theme
+instances over `IoRecipe.native`, never direct component constructors or the
+internal compatibility seam. Scenario output names identify both the route
+and the behavior, for example `public-route/resize: PASS`.
 
 Failure diagnostics are phase-annotated and persisted to an artifact
 directory (env `PTY_ARTIFACT_DIR`, or a fresh temporary directory) so a CI
@@ -379,6 +379,9 @@ def main():
             [(b'Name', b'\r'), (b'Name', b'\r'), (b'Name', b'\r')],
             'alpha,alpha', None, False,
         ),
+        # A second exported theme over the same selected output is refused
+        # while the first public theme owns the terminal.
+        ('concurrent', [(b'Name', b'\r')], 'busy,alpha', None, False),
         # An idle prompt must reflow on a window change alone: no key is sent
         # between the resize and the repaint. The draft is wide enough to fit at
         # 80 columns and to need an overflow marker once the PTY is 30 wide.

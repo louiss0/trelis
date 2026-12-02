@@ -1,10 +1,17 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'dart:io';
+
+import 'package:trelis/trelis.dart';
 
 Future<void> main() async {
-  final result = await SortableSelect<String>('Pick', [
+  final theme = PlainTheme(
+    io: IoRecipe.native(output: stderr),
+    interaction: const InteractionPreferences(mode: PromptMode.rich),
+    colors: const ColorPreferences(allowBackgroundQuery: false),
+  );
+  final result = await theme.sortableSelect<String>('Pick', [
     Choice('a', 'A'),
     Choice('b', 'B'),
-  ]).prompt(mode: PromptMode.rich);
+  ]).prompt();
   print(switch (result) {
     Accepted<List<String>>(:final value) => value.join(','),
     Cancelled<List<String>>() => 'cancel',

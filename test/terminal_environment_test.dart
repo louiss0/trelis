@@ -389,6 +389,34 @@ void main() {
 
     expect(output.toString(), 'Ready\n');
   });
+
+  test(
+    'the native input relay buffers and accepts sequential readers',
+    () async {
+      final relay = NativeConsoleInputRelay();
+
+      final firstInput = StreamController<String>();
+      relay.attach(firstInput.stream);
+      firstInput.add('early');
+      await pumpEventQueue();
+      final firstValues = <String>[];
+      final first = relay.stream.listen(firstValues.add);
+      await pumpEventQueue();
+      expect(firstValues, ['early']);
+      await first.cancel();
+      await firstInput.close();
+
+      final secondInput = StreamController<String>();
+      final secondValues = <String>[];
+      final second = relay.stream.listen(secondValues.add);
+      relay.attach(secondInput.stream);
+      secondInput.add('late');
+      await pumpEventQueue();
+      expect(secondValues, ['late']);
+      await second.cancel();
+      await secondInput.close();
+    },
+  );
 }
 
 final class FailingTerminalIo implements TerminalIo, TerminalOwnershipIdentity {

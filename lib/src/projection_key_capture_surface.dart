@@ -39,7 +39,7 @@ final class _ProjectionKeypressSessionAdapter implements PromptSurface {
   final PromptSurfaceInteraction interaction;
   final String label;
   final bool requireObservation;
-  final _CaptureControl? capture;
+  final NativeConsoleCaptureControl? capture;
   final TextInputTranscript? transcript;
 
   OutputProfile? get profile => runtime.profile;
@@ -348,7 +348,7 @@ Future<PromptResult<KeyGesture>> promptProjectionKeypressWithSession(
   required ColorTheme colors,
   required PromptStructure structure,
 }) {
-  final capture = _CaptureControl();
+  final capture = NativeConsoleCaptureControl();
   return session._promptRunner<KeyGesture>((
     source,
     mode, {

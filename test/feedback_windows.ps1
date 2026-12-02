@@ -63,7 +63,7 @@ try {
  $during = [FeedbackConsoleProbe]::Mode('CONIN$')
  if ([FeedbackConsoleProbe]::Width() -ne 30) {throw "console was not narrow"}
  $screen = [FeedbackConsoleProbe]::Screen() -replace '\s+', ' '
- foreach ($part in @('Warning: literal\u001b[31m', 'failed:', 'network', 'unavailable', 'Connection: skipped', 'Summary:', 'build: completed', 'test: failed:', 'application result')) {
+ foreach ($part in @('Warning: literal\u{001B}[31m', 'failed:', 'network', 'unavailable', 'Connection: skipped', 'Summary:', 'build: completed', 'test: failed:', 'application result')) {
    if (!$screen.Contains($part)) {throw "missing [$part] from screen: $screen"}
  }
  if ($before -ne $during) {throw "input mode changed: $before -> $during"}

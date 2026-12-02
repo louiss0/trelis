@@ -14,13 +14,15 @@ void main() {
       expect(process.stderr, isEmpty);
       final out = process.stdout as String;
       expect(out, contains('application result\n'));
-      expect(out, contains(r'Warning: literal\u001b[31m'));
+      expect(out, contains(r'Warning: literal\u{001B}[31m'));
       expect(out, contains('running, 20%'));
       expect(out, contains('failed: network unavailable'));
       expect(out, contains('Connection: skipped'));
       expect(
         out,
-        contains('Summary:\n+ build: completed\nx test: failed: test failure'),
+        contains(
+          'Summary:\n+ Success: build: completed\nx Error: test: failed: test failure',
+        ),
       );
       expect(out, isNot(contains('\x1b')));
       expect(out, isNot(contains('\r')));
