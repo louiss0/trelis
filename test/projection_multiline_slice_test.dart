@@ -351,6 +351,19 @@ void main() {
         reason: 'screen reader two lines',
       );
       await parity(
+        input: '/help\rok\r/done\r',
+        interaction: screenReader,
+        reason: 'screen reader help command',
+      );
+      String? validate(String value) =>
+          value.contains('good') ? null : 'not good';
+      await parity(
+        input: 'bad\r/done\rgood\r/done\r',
+        interaction: screenReader,
+        validate: validate,
+        reason: 'screen reader validation recovery',
+      );
+      await parity(
         input: 'one\n',
         interaction: const InteractionPreferences(),
         profile: richProfile,
@@ -360,6 +373,14 @@ void main() {
         input: 'one\rtwo\r/done\r',
         interaction: const InteractionPreferences(),
         reason: 'automatic falls back to linear',
+      );
+    });
+
+    test('explicit rich unavailability matches legacy', () async {
+      await parity(
+        input: '',
+        interaction: rich,
+        reason: 'rich unavailable without cursor and geometry',
       );
     });
   });
