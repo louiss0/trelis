@@ -2,14 +2,20 @@ import 'dart:io';
 import 'dart:async';
 
 import 'color_theme.dart';
+import 'feedback_surface.dart';
 import 'output_profile.dart';
 import 'prompt_structure.dart';
 import 'terminal_io.dart';
 import 'text_input.dart'
     show PromptMode, TerminalSession, TerminalSessionFeedbackRegion;
 
-/// Semantic meaning that remains readable without color.
-enum TextKind { ordinary, hint, success, warning, error }
+export 'feedback_surface.dart'
+    show
+        FeedbackOutcome,
+        FeedbackState,
+        TaskActivity,
+        TextKind,
+        feedbackFrameWaiting;
 
 String _safe(String value) => value.runes.map((c) {
   if (c < 32 ||
@@ -86,20 +92,6 @@ TerminalSessionFeedbackRegion _startInSession(
   return session.startFeedbackRegion();
 }
 
-/// The semantic state of one feedback line before presentation.
-///
-/// These values describe what happened, not which glyph or colour renders it;
-/// the theme renderer chooses display-safe indicators from the owned period.
-enum FeedbackState {
-  information,
-  hint,
-  running,
-  progress,
-  success,
-  warning,
-  failure,
-}
-
 /// One display-safe feedback line awaiting theme-owned rendering.
 final class FeedbackLine {
   const FeedbackLine(this.message, {required this.state, this.frame = -1});
@@ -115,9 +107,6 @@ final class FeedbackLine {
   /// -1 leaves the state's ordinary label.
   final int frame;
 }
-
-/// [FeedbackLine.frame] value for a task that has not started working.
-const int feedbackFrameWaiting = -2;
 
 /// The marker a spinner line carries before its message.
 ///
@@ -300,9 +289,6 @@ String structureFeedbackLine(
   if (!usesStructurePrefix(structure)) return line;
   return frameStructureLines(structure, ascii: ascii, lines: [line]).single;
 }
-
-/// The operation's reported outcome; reaching a value never implies one.
-enum FeedbackOutcome { completed, failed, skipped, cancelled, interrupted }
 
 /// A cancellable feedback cadence callback.
 abstract interface class FeedbackTimer {
@@ -963,9 +949,6 @@ final class Spinner {
     onClosed?.call();
   }
 }
-
-/// A task's nonterminal activity, reported by the application.
-enum TaskActivity { waiting, running }
 
 final class _GroupTask {
   TaskActivity activity = TaskActivity.waiting;

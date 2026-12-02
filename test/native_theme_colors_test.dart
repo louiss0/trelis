@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 import 'package:trelis/trelis.dart';
 
 void main() {
-  final themes = <String, StructuralTheme Function(TerminalEnvironment)>{
+  final themes = <String, StructuralTheme Function(IoRecipe)>{
     'ascii': (io) => AsciiTheme(io: io),
     'block': (io) => BlockTheme(io: io),
     'box': (io) => BoxTheme(io: io),
@@ -25,7 +25,7 @@ void main() {
   for (final entry in themes.entries) {
     test('${entry.key} emits colour with an observed native profile', () async {
       final output = StringBuffer();
-      final io = TerminalEnvironment.scripted(
+      final io = IoRecipe.scripted(
         input: Stream.value('Ada\r'),
         output: output,
         profile: TerminalEnvironment.nativeProfile(
@@ -65,7 +65,7 @@ void main() {
           windowsTerminal: restricted != 'unknown',
           colorDisabled: restricted == 'NO_COLOR',
         );
-        final io = TerminalEnvironment.scripted(
+        final io = IoRecipe.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: profile,

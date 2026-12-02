@@ -82,8 +82,11 @@ export 'src/hint_observations.dart'
         RemoteSessionObservation;
 
 // Public result, choice and component-value types stay available. Concrete
-// component classes, their direct constructors and PromptSource variants are
-// intentionally absent from the public barrel.
+// component classes, their direct constructors, PromptSource variants and the
+// TextInput presentation-transcript recording types are intentionally absent
+// from the public barrel: transcript recording is internal migration evidence
+// observed through the contributor-only scripted-input seam documented in
+// docs/internal-component-compatibility.md, not a public observation API.
 export 'src/text_input.dart'
     show
         Accepted,
@@ -122,10 +125,6 @@ export 'src/text_input.dart'
         PromptMode,
         PromptResult,
         TagStyle,
-        TextInputCurrentView,
-        TextInputPresentationEvent,
-        TextInputPresentationEventKind,
-        TextInputTranscript,
         TreeNode,
         Unavailable;
 export 'src/feedback.dart'

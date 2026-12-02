@@ -105,7 +105,13 @@ for evidence and limitations.
 ## Recording presentation events (internal seam)
 
 `ScriptedInput(..., transcript: TextInputTranscript())` records one presentation
-run at the internal scripted-input seam. `currentView` is the latest editable view (draft text,
+run at the internal scripted-input seam. `TextInputTranscript`,
+`TextInputPresentationEvent`, `TextInputPresentationEventKind` and
+`TextInputCurrentView` are internal-only types: they are deliberately not
+exported from the public barrel because no public composition mechanism can
+attach a recorder, and the component/terminal ownership migration treats
+transcript recording as supplemental internal evidence rather than a public
+observation API. `currentView` is the latest editable view (draft text,
 caret and paste provenance), and `events` is the ordered history of meaningful
 occurrences with stable run-local ids. Repaints, resizes and no-op keys add no
 history, while repeated identical help or validation requests stay separate

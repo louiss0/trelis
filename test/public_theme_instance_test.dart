@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:trelis/trelis.dart';
 import 'package:test/test.dart';
 
-final class _CountingAdapter implements TerminalIo, TerminalOwnershipIdentity {
+final class _CountingAdapter implements IoAdapter, IoAdapterOwnershipIdentity {
   _CountingAdapter(this._sink, {Stream<String>? input})
     : _input = input ?? const Stream<String>.empty();
 
@@ -103,7 +103,7 @@ void main() {
     test('a theme instance creates reusable parameterless prompts', () async {
       final output = StringBuffer();
       final theme = RailTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.fromIterable(['Ada\n']),
           output: output,
         ),
@@ -121,7 +121,7 @@ void main() {
     });
 
     test('all themes construct through instance methods', () {
-      final io = TerminalEnvironment.scripted(
+      final io = IoRecipe.scripted(
         input: const Stream<String>.empty(),
         output: StringBuffer(),
       );
@@ -162,7 +162,7 @@ void main() {
         ) async {
           final output = StringBuffer();
           final theme = PlainTheme(
-            io: TerminalEnvironment.scripted(
+            io: IoRecipe.scripted(
               input: Stream.value('Ada\r'),
               output: output,
               profile: profile,
@@ -197,7 +197,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.value('bad\r\x7f\x7f\x7fok\r'),
             output: output,
           ),
@@ -221,7 +221,7 @@ void main() {
       'EOF returns InputEnded and concurrent prompts are rejected',
       () async {
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: const Stream<String>.empty(),
             output: StringBuffer(),
           ),
@@ -239,7 +239,7 @@ void main() {
     test('live controls update their own feedback component', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: const Stream<String>.empty(),
           output: output,
         ),
@@ -267,7 +267,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.fromIterable(['/done\r', '/done\r']),
             output: output,
           ),
@@ -308,7 +308,7 @@ void main() {
     test('maskedInput keeps the templates supplied at creation', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.fromIterable(['5\r', '/done\r']),
           output: output,
         ),
@@ -330,7 +330,7 @@ void main() {
     test('supplementary help is captured at prompt creation', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.fromIterable(['/help\r', 'Ada\r']),
           output: output,
         ),
@@ -351,7 +351,7 @@ void main() {
     test('multiSpinner keeps the task names supplied at creation', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: const Stream<String>.empty(),
           output: output,
         ),
@@ -394,7 +394,7 @@ void main() {
       }) async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: const Stream<String>.empty(),
             output: output,
             profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -460,7 +460,7 @@ void main() {
     test('locked choices are focusable and show a readable reason', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.value('2\r'),
           output: output,
           profile: const OutputProfile(
@@ -484,7 +484,7 @@ void main() {
     test('a live feedback component can outlive its prompt', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.fromIterable(['Ada\n']),
           output: output,
           ownershipIdentity: const Object(),
@@ -504,7 +504,7 @@ void main() {
         final sink = StringBuffer();
         final adapter = _CountingAdapter(sink);
         final theme = PlainTheme(
-          io: TerminalEnvironment.custom(adapter: adapter),
+          io: IoRecipe.custom(createAdapter: () => adapter),
         );
         expect(
           await theme.textInput('First').prompt(),
@@ -527,7 +527,7 @@ void main() {
       final entered = Completer<void>();
       final callback = Completer<void>();
       theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: const Stream<String>.empty(),
           output: StringBuffer(),
         ),
@@ -556,7 +556,7 @@ void main() {
         final clock = _RecordingClock();
         var resolutions = 0;
         final theme = PlainTheme(
-          io: TerminalEnvironment.custom(adapter: adapter),
+          io: IoRecipe.custom(createAdapter: () => adapter),
           onResolved: (_) => resolutions++,
         );
         final progress = await theme
@@ -603,7 +603,7 @@ void main() {
       final adapter = _CountingAdapter(sink, input: input.stream);
       final resolved = Completer<void>();
       final theme = PlainTheme(
-        io: TerminalEnvironment.custom(adapter: adapter),
+        io: IoRecipe.custom(createAdapter: () => adapter),
         onResolved: (_) {
           if (!resolved.isCompleted) resolved.complete();
         },
@@ -650,7 +650,7 @@ void main() {
         final sink = _SwitchableSink();
         final adapter = _CountingAdapter(sink);
         final theme = PlainTheme(
-          io: TerminalEnvironment.custom(adapter: adapter),
+          io: IoRecipe.custom(createAdapter: () => adapter),
         );
         final spinner = await theme.spinner('Scan').start();
 
@@ -689,7 +689,7 @@ void main() {
 
     test('the resolution callback runs once per active period', () async {
       final resolutions = <ResolvedInteraction>[];
-      final io = TerminalEnvironment.scripted(
+      final io = IoRecipe.scripted(
         input: const Stream<String>.empty(),
         output: StringBuffer(),
         ownershipIdentity: const Object(),
