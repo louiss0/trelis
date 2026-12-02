@@ -136,7 +136,7 @@ Future<(PromptResult<(String, String)>, String)> _projectionRange(
 }
 
 void main() {
-  group('scripted slider parity oracle', () {
+  group('temporary scripted slider parity oracle', () {
     test('rich slider adjustment and submission match byte-for-byte', () async {
       const keys = '\x1b[C\t\t\r';
       final legacy = await _legacySlider(keys);

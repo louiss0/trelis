@@ -72,13 +72,13 @@ import 'theme_session.dart'
         ThemeSession,
         ThemeSessionHandle;
 
-/// Which real component a [ThemeFormattedPrompt] delegates to.
 /// Migration switch for the exact-decimal slider family.
 ///
-/// Scripted parity is captured while this remains false; the ticket-completion
-/// commit enables the projection implementation as the theme-owned default.
+/// Scripted parity was captured before this default enabled the projection
+/// implementation; the legacy path remains temporarily available for comparison.
 bool projectionSliderSliceEnabled = true;
 
+/// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
   slider,
   rangeSlider,
