@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 08
 
 **What to build:** Migrate PathInput, FilePicker and DirectoryPicker to immutable projection behaviors, including browsing/list state and path completion semantics.
