@@ -29,6 +29,8 @@ import 'text_input.dart'
         Password,
         PromptResult,
         TextInput,
+        promptProjectionMultilineWithSession,
+        promptProjectionSecretInputWithSession,
         promptProjectionTextInputWithSession;
 import 'theme_session.dart';
 
@@ -41,6 +43,21 @@ enum ThemeTextComponentKind { text, secret, multiline }
 /// it to compare the legacy implementation while the compatibility seam remains
 /// available during migration.
 bool projectionTextInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection secret-entry
+/// migration.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests
+/// use it to compare the legacy implementation while the compatibility seam
+/// remains available during migration.
+bool projectionSecretInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection Multiline slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionMultilineSliceEnabled = true;
 
 /// A reusable prompt from the text, secret and multiline family.
 final class ThemeTextPrompt {
@@ -212,9 +229,38 @@ final class ThemeTextPrompt {
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essentialBefore(mode));
     }
+    if (projectionSecretInputSliceEnabled &&
+        kind == ThemeTextComponentKind.secret) {
+      return promptProjectionSecretInputWithSession(
+        handle.session,
+        label: label,
+        initialValue: initialValue,
+        mask: mask,
+        required: required,
+        validate: validate,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      );
+    }
     if (projectionTextInputSliceEnabled &&
         kind == ThemeTextComponentKind.text) {
       return promptProjectionTextInputWithSession(
+        handle.session,
+        label: label,
+        initialValue: initialValue,
+        required: required,
+        validate: validate,
+        maxLength: maxLength,
+        instructions: instructions,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      );
+    }
+    if (projectionMultilineSliceEnabled &&
+        kind == ThemeTextComponentKind.multiline) {
+      return promptProjectionMultilineWithSession(
         handle.session,
         label: label,
         initialValue: initialValue,

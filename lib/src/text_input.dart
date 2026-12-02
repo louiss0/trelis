@@ -20,6 +20,9 @@ import 'native_resize.dart';
 import 'presentation.dart';
 import 'projection_boolean.dart';
 import 'projection_duration_input.dart';
+import 'projection_multiline.dart';
+import 'projection_secret_input.dart';
+import 'projection_slider.dart';
 import 'projection_time_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
@@ -60,8 +63,11 @@ part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
+part 'projection_multiline_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_duration_input_surface.dart';
+part 'projection_secret_input_surface.dart';
+part 'projection_slider_surface.dart';
 part 'projection_time_input_surface.dart';
 
 part 'key_capture.dart';
@@ -918,6 +924,16 @@ final class TerminalSession {
     _liveFeedbackText = painted;
   }
 
+  /// Applies the rich transcript status tag to every row of feedback text.
+  ///
+  /// Projection feedback can commit one semantic occurrence containing several
+  /// task rows. The tag is transcript vocabulary rather than part of the
+  /// semantic projection, so every physical row receives it just as the legacy
+  /// row-by-row writer did.
+  String _tagFeedbackTranscript(String text) => !_feedbackRich
+      ? text
+      : text.split('\n').map((row) => '[status] $row').join('\n');
+
   /// Writes one committed transcript line above any painted live block.
   ///
   /// When [region] owns the live block the write ends it: the block is erased
@@ -935,7 +951,7 @@ final class TerminalSession {
         final repaintRegion = _liveFeedbackRegion;
         _eraseLiveFeedbackRows();
         _dropLiveFeedback();
-        _transcriptWriteln('${_feedbackRich ? '[status] ' : ''}$line');
+        _transcriptWriteln(_tagFeedbackTranscript(line));
         if (repaint.isNotEmpty) {
           _paintLiveFeedback(repaintRegion!, repaint);
         }
@@ -943,7 +959,7 @@ final class TerminalSession {
         if (_promptRepaint != null && _feedbackRich) {
           _output.write('\r\x1b[2K');
         }
-        _transcriptWriteln('${_feedbackRich ? '[status] ' : ''}$line');
+        _transcriptWriteln(_tagFeedbackTranscript(line));
       }
     });
   }
@@ -977,7 +993,7 @@ final class TerminalSession {
           if (_promptRepaint != null && _feedbackRich) {
             _output.write('\r\x1b[2K');
           }
-          _transcriptWriteln('${_feedbackRich ? '[status] ' : ''}$line');
+          _transcriptWriteln(_tagFeedbackTranscript(line));
         });
       }
       _paintCompactFeedback();
@@ -1077,9 +1093,7 @@ final class TerminalSession {
             _output.write('\r\x1b[2K');
           }
           for (final notice in notices) {
-            _transcriptWriteln(
-              '${_feedbackRich ? '[status] ' : ''}${notice.line}',
-            );
+            _transcriptWriteln(_tagFeedbackTranscript(notice.line));
           }
         });
       }
@@ -1089,9 +1103,7 @@ final class TerminalSession {
     if (restore.isEmpty) return;
     _writeShared(() {
       for (final deferred in restore) {
-        _transcriptWriteln(
-          '${_feedbackRich ? '[status] ' : ''}${deferred.line}',
-        );
+        _transcriptWriteln(_tagFeedbackTranscript(deferred.line));
       }
     });
   }

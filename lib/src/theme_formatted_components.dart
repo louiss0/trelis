@@ -54,6 +54,8 @@ import 'text_input.dart'
         NumberInput,
         PortInput,
         PromptResult,
+        promptProjectionRangeSliderWithSession,
+        promptProjectionSliderWithSession,
         RangeSlider,
         Slider,
         TagInput,
@@ -81,6 +83,12 @@ bool projectionDurationInputSliceEnabled = true;
 
 /// Temporary migrate-phase switch for the internal projection time slice.
 bool projectionTimeInputSliceEnabled = true;
+
+/// Migration switch for the exact-decimal slider family.
+///
+/// Scripted parity was captured before this default enabled the projection
+/// implementation; the legacy path remains temporarily available for comparison.
+bool projectionSliderSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -155,19 +163,34 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label exact decimal: minimum $minimum, maximum $maximum, '
         'step $step${units == null ? '' : ', units $units'}.',
-    create: (palette, session, help) => Slider(
-      label,
-      minimum: minimum,
-      maximum: maximum,
-      step: step,
-      initialValue: initialValue,
-      precision: precision,
-      units: units,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionSliderSliceEnabled
+        ? promptProjectionSliderWithSession(
+            session,
+            label: label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            initialValue: initialValue,
+            precision: precision,
+            units: units,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : Slider(
+            label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            initialValue: initialValue,
+            precision: precision,
+            units: units,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -207,21 +230,38 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label lower and upper exact decimals: minimum $minimum, '
         'maximum $maximum, step $step, minimum gap $minimumGap.',
-    create: (palette, session, help) => RangeSlider(
-      label,
-      minimum: minimum,
-      maximum: maximum,
-      step: step,
-      minimumGap: minimumGap,
-      initialLower: initialLower,
-      initialUpper: initialUpper,
-      precision: precision,
-      units: units,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionSliderSliceEnabled
+        ? promptProjectionRangeSliderWithSession(
+            session,
+            label: label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            minimumGap: minimumGap,
+            initialLower: initialLower,
+            initialUpper: initialUpper,
+            precision: precision,
+            units: units,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : RangeSlider(
+            label,
+            minimum: minimum,
+            maximum: maximum,
+            step: step,
+            minimumGap: minimumGap,
+            initialLower: initialLower,
+            initialUpper: initialUpper,
+            precision: precision,
+            units: units,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

@@ -40,9 +40,12 @@ void main() {
     await feedback.text('Careful\x1b[31m!', kind: TextKind.warning);
     await feedback.text('Broken', kind: TextKind.error);
 
+    // Projection display safety uses the architecture-wide visible escape
+    // spelling (`\u{001B}`) rather than the legacy `\u001b` spelling; both
+    // are non-executing visible representations of the same control byte.
     expect(
       output.toString(),
-      '! Warning: Careful\\u001b[31m!\nx Error: Broken\n',
+      '! Warning: Careful\\u{001B}[31m!\nx Error: Broken\n',
     );
     expect(output.toString(), isNot(contains('\x1b[')));
   });

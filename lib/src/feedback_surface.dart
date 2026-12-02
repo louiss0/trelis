@@ -293,8 +293,10 @@ final class FeedbackTaskState {
 
 /// A live snapshot of the nonterminal tasks in one feedback group.
 final class FeedbackTaskGroupProjection extends FeedbackProjection {
-  FeedbackTaskGroupProjection(Iterable<FeedbackTaskState> tasks)
-    : tasks = List.unmodifiable(tasks) {
+  FeedbackTaskGroupProjection(
+    Iterable<FeedbackTaskState> tasks, {
+    this.repaintOnly = false,
+  }) : tasks = List.unmodifiable(tasks) {
     if (this.tasks.isEmpty) {
       throw ArgumentError('At least one task is required');
     }
@@ -302,6 +304,17 @@ final class FeedbackTaskGroupProjection extends FeedbackProjection {
   }
 
   final List<FeedbackTaskState> tasks;
+
+  /// Whether this snapshot only repaints current live state.
+  ///
+  /// Repaint snapshots are not transcript occurrences. Theme-owned rendering
+  /// may use them where a live region can repaint, and must suppress them
+  /// where output is linear, deferred, screen-reader speech, or otherwise
+  /// unable to repaint; committing them would make animation cadence look
+  /// like new semantic feedback. Update and batch snapshots keep the default
+  /// `false` because they are real cadence occurrences even without a live
+  /// region.
+  final bool repaintOnly;
 }
 
 /// One committed task outcome in a feedback group.
