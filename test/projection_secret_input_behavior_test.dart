@@ -6,15 +6,13 @@ import 'package:trelis/src/prompt_surface.dart';
 /// A scripted prompt surface feeding decoded events and recording every
 /// projection the behavior submits.
 final class _FakeSurface implements PromptSurface {
-  _FakeSurface(this.events, [this.interactionOverride]);
+  _FakeSurface(this.events);
 
   final List<PromptInputEvent> events;
-  final PromptSurfaceInteraction? interactionOverride;
   final projections = <SecretInputProjection>[];
 
   @override
-  PromptSurfaceInteraction get interaction =>
-      interactionOverride ?? PromptSurfaceInteraction.linear;
+  PromptSurfaceInteraction get interaction => PromptSurfaceInteraction.linear;
 
   @override
   Future<PromptInputEvent> nextEvent() async {
