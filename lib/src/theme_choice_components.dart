@@ -29,6 +29,7 @@ import 'state_help_presentation.dart'
         compactHint,
         composePromptPresentation;
 import 'terminal_io.dart';
+import 'prompt_surface.dart' show BooleanProjectionKind;
 import 'text_input.dart'
     show
         Checkbox,
@@ -40,11 +41,19 @@ import 'text_input.dart'
         PromptResult,
         Radio,
         Select,
-        Toggle;
+        Toggle,
+        promptProjectionBooleanWithSession;
 import 'theme_session.dart';
 
 /// Which real boolean component a [ThemeBooleanPrompt] delegates to.
 enum ThemeBooleanComponent { confirm, checkbox, toggle }
+
+/// Temporary migrate-phase switch for the internal projection boolean slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionBooleanSliceEnabled = true;
 
 /// Which real single-choice component a [ThemeSingleChoicePrompt] delegates to.
 enum ThemeSingleChoiceComponent { select, radio }
@@ -233,6 +242,21 @@ final class ThemeBooleanPrompt {
       handle.session.presentText(_essential(mode));
     }
     final palette = _componentPalette(handle, colors).palette;
+    if (projectionBooleanSliceEnabled) {
+      return promptProjectionBooleanWithSession(
+        handle.session,
+        label: label,
+        kind: switch (kind) {
+          ThemeBooleanComponent.confirm => BooleanProjectionKind.confirm,
+          ThemeBooleanComponent.checkbox => BooleanProjectionKind.checkbox,
+          ThemeBooleanComponent.toggle => BooleanProjectionKind.toggle,
+        },
+        initialValue: initialValue,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      );
+    }
     return switch (kind) {
       ThemeBooleanComponent.confirm => Confirm(
         label,

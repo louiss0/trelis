@@ -337,6 +337,85 @@ final class MultilineProjection extends PresentationProjection {
   final MultilineSubmission? submission;
 }
 
+/// Which boolean family component a projection describes.
+enum BooleanProjectionKind { confirm, checkbox, toggle }
+
+/// Submission-attempt evidence carried with a boolean projection.
+///
+/// Linear entry submits entered text that parses to a boolean or is rejected;
+/// rich interaction submits the current draft directly. [value] is the parsed
+/// outcome when one exists, [entry] the submitted text after command quoting
+/// was resolved, and [accepted] whether the attempt completes the prompt.
+final class BooleanSubmission {
+  const BooleanSubmission({
+    required this.value,
+    required this.entry,
+    required this.isLiteral,
+    required this.containsPaste,
+    required this.accepted,
+  });
+
+  final bool? value;
+  final String entry;
+  final bool isLiteral;
+  final bool containsPaste;
+  final bool accepted;
+}
+
+/// The current state of a boolean family prompt.
+///
+/// Rich interaction derives its draft announcements from [draft]; linear and
+/// screen-reader interaction additionally edit [entry] as a text line whose
+/// submitted text parses to the answer. One behavioral state drives every
+/// interaction form; interpretation is rendering machinery's concern.
+final class BooleanProjection extends PresentationProjection {
+  const BooleanProjection({
+    required this.label,
+    required this.kind,
+    required this.defaultValue,
+    required this.draft,
+    this.entry,
+    this.caret = 0,
+    this.entryLength = 0,
+    this.containsPaste = false,
+    this.validation,
+    this.validationIsNotice = false,
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final BooleanProjectionKind kind;
+  final bool defaultValue;
+  final bool draft;
+
+  /// The linear editable entry, present only in linear and screen-reader
+  /// interaction. Rich interaction has no text entry.
+  final TextInputEditableRegion? entry;
+  final int caret;
+  final int entryLength;
+  final bool containsPaste;
+
+  /// A validation or refusal message for the current state.
+  final DisplayText? validation;
+
+  /// Whether [validation] is a transient editing notice rather than a
+  /// submission warning. Rendering uses this to choose the notice or the
+  /// warning presentation owned by the theme.
+  final bool validationIsNotice;
+
+  /// Modal help lines while [helpActive]; rendering owns their presentation.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// One-shot transcript help lines for the exact `/help` linear command.
+  final List<DisplayText>? transcriptHelp;
+
+  final BooleanSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
