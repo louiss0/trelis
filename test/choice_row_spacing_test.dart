@@ -4,16 +4,15 @@ import 'package:test/test.dart';
 import 'package:trelis/trelis.dart';
 
 void main() {
-  TerminalEnvironment environment(String input, StringBuffer output) =>
-      TerminalEnvironment.scripted(
-        input: Stream.value(input),
-        output: output,
-        profile: OutputProfile(
-          cursor: CapabilitySupport.supported,
-          glyphs: GlyphSet.unicode,
-          geometry: OutputGeometry.fixed(columns: 80, rows: 24),
-        ),
-      );
+  IoRecipe environment(String input, StringBuffer output) => IoRecipe.scripted(
+    input: Stream.value(input),
+    output: output,
+    profile: OutputProfile(
+      cursor: CapabilitySupport.supported,
+      glyphs: GlyphSet.unicode,
+      geometry: OutputGeometry.fixed(columns: 80, rows: 24),
+    ),
+  );
 
   test('Select uses the compact gutter through the public theme API', () async {
     final output = StringBuffer();

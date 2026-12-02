@@ -31,8 +31,11 @@ void main() => print($name);
   {'UNDEFINED_IDENTIFIER'},
 );
 
-/// The 34 legacy interactive component classes plus the 4 legacy feedback
-/// components: none may be reachable through the public barrel.
+/// The 33 legacy interactive component classes plus the 4 legacy feedback
+/// components (37 total): none may be reachable through the public barrel.
+/// `joinedKeybind` is a public method facade over the `Keybind`
+/// implementation rather than a separate concrete class, so it does not add
+/// a 34th interactive entry.
 const _legacyComponents = <String>[
   'TextInput',
   'Password',
@@ -114,6 +117,45 @@ const _internalNames = <String>[
   'FeedbackTaskOutcomeProjection',
   'FeedbackSummaryProjection',
   'ThemeFeedbackProjectionSurface',
+];
+
+/// The projection execution architecture is internal machinery: the prompt
+/// surface, its input events, the typed projections and submission metadata,
+/// the behavior implementation, the session adapter and its entry point must
+/// never become public authoring API.
+const _projectionMachinery = <String>[
+  'PromptSurface',
+  'PromptSurfaceInteraction',
+  'PromptSurfaceKey',
+  'PromptInputEvent',
+  'PromptTextEvent',
+  'PromptKeyEvent',
+  'PromptInputEndedEvent',
+  'PromptIgnoredInputEvent',
+  'PromptRejectedInputEvent',
+  'PromptInputFailureEvent',
+  'PresentationProjection',
+  'TextInputProjection',
+  'TextInputSubmission',
+  'ProjectionTextInput',
+  'ProjectionTextInputSessionAdapter',
+  'promptProjectionTextInputWithSession',
+  'PromptGestureEvent',
+  'PromptKeyModifier',
+  'PromptGestureProvenance',
+  'PromptInputDecoding',
+  'ProjectionSessionRuntime',
+  'ProjectionInteractionResolution',
+  'ProjectionResizeObservation',
+];
+
+/// Presentation-transcript recording is internal migration evidence observed
+/// through the contributor-only scripted-input seam, not public API.
+const _transcriptMachinery = <String>[
+  'TextInputTranscript',
+  'TextInputPresentationEvent',
+  'TextInputPresentationEventKind',
+  'TextInputCurrentView',
 ];
 
 /// Resolver functions stay internal; hints arrive through theme parameters.
@@ -200,6 +242,8 @@ void main() => print(SuppliedTags(['tag']));
   'theme_close': _snippet("  theme.close();", {'UNDEFINED_METHOD'}),
   for (final name in _legacyComponents) 'hidden_$name': _hidden(name),
   for (final name in _internalNames) 'hidden_$name': _hidden(name),
+  for (final name in _projectionMachinery) 'hidden_$name': _hidden(name),
+  for (final name in _transcriptMachinery) 'hidden_$name': _hidden(name),
   for (final name in _resolverFunctions) 'hidden_resolver_$name': _hidden(name),
   for (final name in _legacyInputSources) 'hidden_$name': _hidden(name),
 };

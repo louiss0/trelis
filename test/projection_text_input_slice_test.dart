@@ -23,7 +23,7 @@ void main() {
       projectionTextInputSliceEnabled = projection;
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.value(input),
           output: output,
           profile: profile,
@@ -388,13 +388,13 @@ void main() {
         );
 
         Future<String> structuralTranscript(
-          StructuralTheme Function(TerminalEnvironment) create,
+          StructuralTheme Function(IoRecipe) create,
           bool projection,
         ) async {
           projectionTextInputSliceEnabled = projection;
           final output = StringBuffer();
           final theme = create(
-            TerminalEnvironment.scripted(
+            IoRecipe.scripted(
               input: Stream.value('Ada\r'),
               output: output,
               profile: profile,
@@ -405,7 +405,7 @@ void main() {
           return output.toString();
         }
 
-        final createThemes = <StructuralTheme Function(TerminalEnvironment)>[
+        final createThemes = <StructuralTheme Function(IoRecipe)>[
           (io) => RailTheme(io: io, interaction: rich),
           (io) => BoxTheme(io: io, interaction: rich),
           (io) => BranchTheme(io: io, interaction: rich),
@@ -450,7 +450,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.value('bad\r\x7f\x7f\x7fok\r'),
             output: output,
           ),
@@ -475,10 +475,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
-            input: Stream.value('Ada\r'),
-            output: output,
-          ),
+          io: IoRecipe.scripted(input: Stream.value('Ada\r'), output: output),
           interaction: const InteractionPreferences(mode: PromptMode.linear),
         );
 
@@ -506,7 +503,7 @@ void main() {
     test('rich input accepts through repainting', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: OutputProfile(
@@ -528,7 +525,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.value('bad\r\x7f\x7f\x7fok\r'),
             output: output,
             profile: OutputProfile(
@@ -554,7 +551,7 @@ void main() {
     test('linear help is presented and dismissed before continuing', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.value('/help\r\x7f\x7f\x7f\x7f\x7fok\r'),
           output: output,
         ),
@@ -570,7 +567,7 @@ void main() {
     test('rich help uses the owning session modal coordination', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.value('\x1bOP\x1bAda\r'),
           output: output,
           profile: OutputProfile(
@@ -593,7 +590,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.value('\x1b[Aok\r'),
             output: output,
           ),
@@ -634,7 +631,7 @@ void main() {
         projectionTextInputSliceEnabled = projection;
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.value(input),
             output: output,
             profile: profile,
@@ -656,7 +653,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final theme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: Stream.fromIterable(const ['Ada\r']),
             output: output,
           ),
@@ -672,7 +669,7 @@ void main() {
         );
 
         final eofTheme = PlainTheme(
-          io: TerminalEnvironment.scripted(
+          io: IoRecipe.scripted(
             input: const Stream<String>.empty(),
             output: StringBuffer(),
           ),
@@ -692,10 +689,7 @@ void main() {
     test('live feedback remains coordinated with an active prompt', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
-          input: Stream.value('Ada\r'),
-          output: output,
-        ),
+        io: IoRecipe.scripted(input: Stream.value('Ada\r'), output: output),
         interaction: const InteractionPreferences(mode: PromptMode.linear),
       );
       final feedback = await theme.spinner('Working').start();
@@ -711,10 +705,7 @@ void main() {
     test('screen-reader input uses linear essential presentation', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
-          input: Stream.value('Ada\r'),
-          output: output,
-        ),
+        io: IoRecipe.scripted(input: Stream.value('Ada\r'), output: output),
         interaction: const InteractionPreferences(
           screenReader: ScreenReaderPreference.on,
         ),

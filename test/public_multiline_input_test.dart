@@ -98,7 +98,7 @@ void main() {
 }
 
 AsciiTheme _theme(Stream<String> input, StringSink output) => AsciiTheme(
-  io: TerminalEnvironment.scripted(
+  io: IoRecipe.scripted(
     input: input,
     output: output,
     profile: _richProfile,
