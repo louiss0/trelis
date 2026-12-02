@@ -18,6 +18,7 @@ import 'presentation_preferences.dart';
 import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
+import 'projection_multiline.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
@@ -54,6 +55,7 @@ part 'search_select.dart';
 part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
+part 'projection_multiline_surface.dart';
 part 'projection_text_input_surface.dart';
 
 part 'key_capture.dart';

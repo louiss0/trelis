@@ -164,6 +164,179 @@ final class TextInputProjection extends PresentationProjection {
   final TextInputSubmission? submission;
 }
 
+/// The linear workflow stage a multiline editing session is presenting.
+///
+/// Rich interaction edits one multi-line draft directly and stays in
+/// [MultilineEditStage.line]. Linear interaction enters lines one at a time
+/// and may prompt for a line number, a removal confirmation or replacement
+/// line content as part of its command workflow.
+enum MultilineEditStage { line, lineNumber, removeConfirmation, lineEdit }
+
+/// One ordered presentation occurrence a multiline projection carries.
+///
+/// These are semantic workflow facts — a command prompt, a refusal, a
+/// validation notice or a listed line — never rendering instructions. How
+/// they are written (or whether they are written at all) belongs to the
+/// interpreting session adapter and differs between rich and linear
+/// interaction.
+sealed class MultilinePresentationEvent {
+  const MultilinePresentationEvent();
+}
+
+/// One line of the accumulated answer reported by the `/list` command.
+final class MultilineListEntryEvent extends MultilinePresentationEvent {
+  const MultilineListEntryEvent(this.index, this.text, {this.closes = false});
+
+  /// The one-based line number within the accumulated answer.
+  final int index;
+  final String text;
+
+  /// Whether this is the final listed line.
+  final bool closes;
+}
+
+/// The command workflow asks which line to edit, insert before or remove.
+final class MultilineLineNumberPromptEvent extends MultilinePresentationEvent {
+  const MultilineLineNumberPromptEvent();
+}
+
+/// The entered line number was not a valid target for the command.
+final class MultilineInvalidLineNumberEvent extends MultilinePresentationEvent {
+  const MultilineInvalidLineNumberEvent();
+}
+
+/// The command workflow asks for removal confirmation of [line].
+final class MultilineRemoveConfirmationEvent
+    extends MultilinePresentationEvent {
+  const MultilineRemoveConfirmationEvent(this.line);
+
+  /// The one-based line number whose removal is being confirmed.
+  final int line;
+}
+
+/// The command workflow asks for replacement line content.
+final class MultilineEditLinePromptEvent extends MultilinePresentationEvent {
+  const MultilineEditLinePromptEvent();
+}
+
+/// A command was entered where line content was expected.
+final class MultilineQuoteCommandsEvent extends MultilinePresentationEvent {
+  const MultilineQuoteCommandsEvent();
+}
+
+/// Validation refused the finished answer; the draft survives.
+final class MultilineValidationEvent extends MultilinePresentationEvent {
+  const MultilineValidationEvent(this.message);
+
+  final String message;
+}
+
+/// A submitted line exceeded the length budget; the draft survives.
+final class MultilineValueRejectionEvent extends MultilinePresentationEvent {
+  const MultilineValueRejectionEvent(this.message);
+
+  final String message;
+}
+
+/// Insertion would have exceeded the length budget.
+final class MultilineInsertionRejectionEvent
+    extends MultilinePresentationEvent {
+  const MultilineInsertionRejectionEvent(this.message);
+
+  final String message;
+}
+
+/// Pasted data was rejected before editing.
+final class MultilinePasteRejectionEvent extends MultilinePresentationEvent {
+  const MultilinePasteRejectionEvent(this.message);
+
+  final String message;
+}
+
+/// Linear `/help` output presented as one committed stage event rather than
+/// modal help.
+final class MultilineLinearHelpEvent extends MultilinePresentationEvent {
+  const MultilineLinearHelpEvent(this.text);
+
+  final String text;
+}
+
+/// Submission-attempt evidence carried with the current multiline projection.
+final class MultilineSubmission {
+  const MultilineSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a multiline input.
+///
+/// In rich interaction [draft] is the whole multi-line answer. In linear
+/// interaction it is the current line or command-stage entry, while the
+/// accumulated lines remain component workflow state. The projection carries
+/// no geometry, ownership or terminal facts.
+final class MultilineProjection extends PresentationProjection {
+  const MultilineProjection({
+    required this.label,
+    required this.draft,
+    required this.caret,
+    required this.length,
+    this.stage = MultilineEditStage.line,
+    this.events = const [],
+    this.validation,
+    this.help,
+    this.helpActive = false,
+    this.action = 0,
+    this.announceAction = false,
+    this.presentsView = true,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The current draft text. Newlines are draft data in rich interaction,
+  /// so this is the raw draft rather than a display-safe single line: the
+  /// interpreting renderer performs line splitting and display escaping.
+  final String draft;
+
+  /// Caret position within the draft, in grapheme clusters.
+  final int caret;
+
+  /// Draft length in grapheme clusters.
+  final int length;
+
+  /// The linear workflow stage this view belongs to.
+  final MultilineEditStage stage;
+
+  /// Ordered presentation occurrences to commit before this view.
+  final List<MultilinePresentationEvent> events;
+
+  /// Caller validation or constraint text currently presented, if any.
+  final DisplayText? validation;
+
+  /// Help content currently presented, if any.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The rich tab-selected action: 0 edit, 1 finish, 2 insert tab.
+  final int action;
+
+  /// Whether this emission announces the current action selection.
+  final bool announceAction;
+
+  /// Whether this emission re-presents the editable view. Validation-only
+  /// emissions commit their events without repainting the draft.
+  final bool presentsView;
+  final bool containsPaste;
+  final MultilineSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
