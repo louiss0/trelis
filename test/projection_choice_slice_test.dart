@@ -373,6 +373,11 @@ void main() {
       () async {
         await expectParity(input: '2\r', screenReader: true);
         await expectParity(
+          input: '/help\r2\r',
+          screenReader: true,
+          supplementaryHelp: const ['Screen-reader application guidance.'],
+        );
+        await expectParity(
           family: 'multi',
           input: '1\r/done\r',
           screenReader: true,
