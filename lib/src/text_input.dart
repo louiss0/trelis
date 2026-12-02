@@ -22,6 +22,7 @@ import 'presentation.dart';
 import 'projection_boolean.dart';
 import 'projection_formatted_inputs.dart';
 import 'projection_secret_input.dart';
+import 'projection_tag_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
@@ -35,7 +36,14 @@ export 'formatted_values.dart'
         IPAddressValue,
         NumericAnswer,
         NumericConvention,
-        NumericNegativePattern;
+        NumericNegativePattern,
+        MaskElement,
+        MaskInterpretation,
+        MaskLiteral,
+        MaskSlot,
+        MaskTemplate,
+        MaskedValue,
+        TagStyle;
 import 'state_help_presentation.dart'
     show
         ChoicePresentation,
@@ -66,6 +74,7 @@ part 'tree_order.dart';
 part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
 part 'projection_formatted_input_surface.dart';
+part 'projection_tag_input_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_secret_input_surface.dart';
 
@@ -7515,8 +7524,6 @@ final class TimeInput {
     }
   }
 }
-
-enum TagStyle { kebabCase, snakeCase }
 
 final class TagInput {
   TagInput(

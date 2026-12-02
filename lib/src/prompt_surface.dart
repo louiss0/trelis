@@ -167,6 +167,7 @@ final class TextInputProjection extends PresentationProjection {
     this.submission,
     this.preview,
     this.previewFresh = false,
+    this.entryEnd = false,
   });
 
   final DisplayText label;
@@ -189,6 +190,12 @@ final class TextInputProjection extends PresentationProjection {
   /// preview output is a transcript event tied to change, never to caret
   /// movement or key echo.
   final bool previewFresh;
+
+  /// Whether the key this projection answers ended the editable row before
+  /// the behavior resolved the entry. Rendering owns the line ending because
+  /// command and interception semantics decide whether Enter is editor input
+  /// at all; transport decoding never writes it as a side effect.
+  final bool entryEnd;
 }
 
 /// Which boolean family component a projection describes.
@@ -422,6 +429,80 @@ final class URLInputProjection extends PresentationProjection {
   final List<DisplayText>? help;
   final bool helpActive;
   final URLInputSubmission? submission;
+}
+
+/// The kind of one immutable tag-input presentation fact.
+enum TagInputProjectionKind {
+  /// The stage opening: task title plus interaction guidance.
+  opening,
+
+  /// A semantic collection or workflow notice.
+  notice,
+
+  /// One numbered accepted-tag listing row.
+  listEntry,
+}
+
+/// The semantic kind of a tag-input notice. Rendering owns placement,
+/// structure, colour and width; behavior reports only what happened.
+enum TagInputNoticeKind {
+  finishFocused,
+  finishBlocked,
+  focused,
+  editing,
+  removed,
+  draftDiscarded,
+  invalidSelection,
+  emptyTag,
+  unsupportedPunctuation,
+  invalidCombiningMark,
+  tooLong,
+  validationFailure,
+  duplicate,
+  added,
+  selectionPrompt,
+}
+
+/// One tag-input notice submitted with a projection.
+final class TagInputNotice {
+  const TagInputNotice(this.kind, this.text);
+
+  final TagInputNoticeKind kind;
+  final DisplayText text;
+}
+
+/// The current collection state and one presentation fact of tag input.
+///
+/// The mutable draft itself is presented by the composed line editor's
+/// [TextInputProjection]; this projection carries the accepted-tag collection
+/// and the semantic row produced by the current behavior step. It is immutable
+/// and contains no geometry, colour, glyph or terminal ownership facts.
+final class TagInputProjection extends PresentationProjection {
+  TagInputProjection({
+    required this.label,
+    required this.kind,
+    required List<String> tags,
+    this.title,
+    this.guidance,
+    this.notice,
+    this.tagIndex,
+  }) : tags = List.unmodifiable(tags);
+
+  final DisplayText label;
+  final TagInputProjectionKind kind;
+  final List<String> tags;
+
+  /// Opening title and guidance when [kind] is
+  /// [TagInputProjectionKind.opening].
+  final DisplayText? title;
+  final DisplayText? guidance;
+
+  /// The semantic notice when [kind] is [TagInputProjectionKind.notice].
+  final TagInputNotice? notice;
+
+  /// The zero-based accepted tag index when [kind] is
+  /// [TagInputProjectionKind.listEntry].
+  final int? tagIndex;
 }
 
 /// The narrow surface available to component behavior for one active period.

@@ -13,6 +13,58 @@ import 'dart:io' show InternetAddress;
 
 import 'color_names.dart';
 
+/// One element of a mask template.
+sealed class MaskElement {}
+
+/// An editable grapheme and its caller-declared rule.
+final class MaskSlot extends MaskElement {
+  MaskSlot(this.description, this.accepts, {this.required = true});
+  final String description;
+  final bool Function(String) accepts;
+  final bool required;
+}
+
+/// Literal presentation, not editable data.
+final class MaskLiteral extends MaskElement {
+  MaskLiteral(this.text);
+  final String text;
+}
+
+/// A named finite arrangement of editable slots and literals.
+final class MaskTemplate {
+  MaskTemplate(this.name, List<MaskElement> elements)
+    : elements = List.unmodifiable(elements) {
+    if (name.trim().isEmpty ||
+        name.runes.any((c) => c < 32 || c == 127) ||
+        elements.whereType<MaskSlot>().isEmpty) {
+      throw ArgumentError('Invalid template.');
+    }
+  }
+  final String name;
+  final List<MaskElement> elements;
+}
+
+/// Declares whether external text is raw slot data or formatted text.
+enum MaskInterpretation { automatic, raw, formatted }
+
+/// The selected template, raw slot data, and formatted representation.
+final class MaskedValue {
+  MaskedValue(
+    this.template,
+    List<String> slots,
+    this.formatted, {
+    this.interpretation = MaskInterpretation.automatic,
+  }) : slots = List.unmodifiable(slots);
+  final String template;
+  final List<String> slots;
+  final String formatted;
+  final MaskInterpretation interpretation;
+  String get raw => slots.join();
+}
+
+/// Canonical tag casing style.
+enum TagStyle { kebabCase, snakeCase }
+
 /// Supported noncurrency negative number layouts.
 enum NumericNegativePattern {
   leading,
@@ -287,8 +339,12 @@ ColorValue? parseSRGBColor(String value) {
                 : 1)) %
         360;
     if (!parts[1].endsWith('%') || !parts[2].endsWith('%')) return null;
-    final saturation = _colorNumberInternal(parts[1].substring(0, parts[1].length - 1));
-    final lightness = _colorNumberInternal(parts[2].substring(0, parts[2].length - 1));
+    final saturation = _colorNumberInternal(
+      parts[1].substring(0, parts[1].length - 1),
+    );
+    final lightness = _colorNumberInternal(
+      parts[2].substring(0, parts[2].length - 1),
+    );
     if (saturation == null ||
         lightness == null ||
         saturation < 0 ||

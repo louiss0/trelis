@@ -23,6 +23,9 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     required this.maxLength,
     required this.instructions,
     this.transcript,
+    this.deferredEntryEnd = false,
+    this.decoding = PromptInputDecoding.singleLine,
+    this.showRichGuidance = true,
   }) : runtime = ProjectionSessionRuntime(
          output: output,
          keys: keys,
@@ -44,6 +47,20 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
   final int? maxLength;
   final InstructionDisplay instructions;
   final TextInputTranscript? transcript;
+
+  /// Whether Enter's editable-row ending is presented by behavior projections
+  /// instead of written as an input-decoding side effect. Composed editors
+  /// need this because interception can consume Enter before it is editor
+  /// input; ordinary one-shot text entry keeps the historic default.
+  final bool deferredEntryEnd;
+
+  /// The family-specific input decoding profile.
+  final PromptInputDecoding decoding;
+
+  /// Whether the rich editable region includes the standard instruction
+  /// guidance rows. Composed legacy editors supplied no bottom hint, so their
+  /// adapters disable this while ordinary TextInput keeps it enabled.
+  final bool showRichGuidance;
 
   OutputProfile? get profile => runtime.profile;
 
@@ -78,8 +95,10 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       if (key == null) {
         return const PromptInputEndedEvent();
       }
-      final event = decodePromptInputKey(key);
-      if (event is PromptKeyEvent && event.key == PromptSurfaceKey.enter) {
+      final event = decodePromptInputKey(key, decoding);
+      if (!deferredEntryEnd &&
+          event is PromptKeyEvent &&
+          event.key == PromptSurfaceKey.enter) {
         if (interaction == PromptSurfaceInteraction.rich) {
           runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
           _richLiveRowsDrawn = false;
@@ -103,6 +122,12 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       );
     }
     _projection = projection;
+    if (deferredEntryEnd && !projection.entryEnd) {
+      // A non-entry projection belongs to a later editing event or a new
+      // composed editing invocation, so any previous accepted-entry boundary
+      // is no longer pending.
+      _enterLineEndingPending = false;
+    }
     transcript?._view(
       TextInputCurrentView(
         text:
@@ -130,7 +155,29 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
     if (projection.help != null) {
       transcript?._event(TextInputPresentationEventKind.help);
     }
-    if (submission != null && projection.validation == null) return;
+    if (deferredEntryEnd && projection.entryEnd) {
+      if (interaction == PromptSurfaceInteraction.rich) {
+        runtime.write(() => runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u'));
+        _richLiveRowsDrawn = false;
+      }
+      runtime.write(() => runtime.output.writeln());
+      _enterLineEndingPending = true;
+    }
+    if (submission != null && projection.validation == null) {
+      if (deferredEntryEnd && projection.entryEnd) {
+        runtime.unregisterPromptRepaint();
+      }
+      return;
+    }
+    // A command or cancellation end has no validation/help presentation and
+    // does not reopen an editable view: the invocation is already finished.
+    if (projection.entryEnd &&
+        submission == null &&
+        projection.validation == null &&
+        projection.help == null) {
+      if (deferredEntryEnd) runtime.unregisterPromptRepaint();
+      return;
+    }
     if (interaction == PromptSurfaceInteraction.rich) {
       _presentRich(projection);
     } else {
@@ -349,13 +396,13 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
         ? null
         : ((headingHint?.width ?? width) - (headingHint?.cells ?? liveCells))
               .clamp(1, headingHint?.width ?? width);
-    final guidance = _textInputGuidance(
-      linear: false,
-      instructions: instructions,
-    );
+    final guidance = showRichGuidance
+        ? _textInputGuidance(linear: false, instructions: instructions)
+        : null;
     final rows = <String>[
-      for (final row in _wrapText(guidance, hintWidth, prose: true))
-        if (row.isNotEmpty) row,
+      if (guidance != null)
+        for (final row in _wrapText(guidance, hintWidth, prose: true))
+          if (row.isNotEmpty) row,
     ];
     output.write('\x1b[s');
     // Live preview rows belong to the same rewritten region, before
@@ -394,7 +441,13 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       );
     }
     output.write('\x1b[J\x1b[u');
-    _richLiveRowsDrawn = rows.isNotEmpty;
+    _richLiveRowsDrawn = rows.isNotEmpty || previewRows.isNotEmpty;
+  }
+
+  /// Marks the start of another composed editing invocation after a prior
+  /// submission or command ended its editable row.
+  void beginEntry() {
+    _enterLineEndingPending = false;
   }
 
   void finish() {

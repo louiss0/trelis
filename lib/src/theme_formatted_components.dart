@@ -64,6 +64,7 @@ import 'text_input.dart'
         promptProjectionIPAddressInputWithSession,
         promptProjectionNumberInputWithSession,
         promptProjectionPortInputWithSession,
+        promptProjectionTagInputWithSession,
         promptProjectionURLInputWithSession,
         TimeInput,
         TimezoneSelect,
@@ -107,6 +108,7 @@ bool projectionIPAddressInputSliceEnabled = true;
 bool projectionEmailInputSliceEnabled = true;
 bool projectionURLInputSliceEnabled = true;
 bool projectionColorInputSliceEnabled = true;
+bool projectionTagInputSliceEnabled = true;
 
 /// A reusable prompt from the formatted-value family.
 final class ThemeFormattedPrompt<T> {
@@ -725,16 +727,28 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${style == TagStyle.snakeCase ? 'snake_case' : 'kebab-case'} tag '
         'collection; draft tags are not accepted until added.',
-    create: (palette, session, help) => TagInput(
-      label,
-      style: style,
-      maxLength: maxLength,
-      validate: validate,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionTagInputSliceEnabled
+        ? promptProjectionTagInputWithSession(
+            session,
+            label: label,
+            style: style,
+            maxLength: maxLength,
+            validate: validate,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : TagInput(
+            label,
+            style: style,
+            maxLength: maxLength,
+            validate: validate,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

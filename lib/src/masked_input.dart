@@ -1,54 +1,5 @@
 part of 'text_input.dart';
 
-/// One element of a mask template.
-sealed class MaskElement {}
-
-/// An editable grapheme and its caller-declared rule.
-final class MaskSlot extends MaskElement {
-  MaskSlot(this.description, this.accepts, {this.required = true});
-  final String description;
-  final bool Function(String) accepts;
-  final bool required;
-}
-
-/// Literal presentation, not editable data.
-final class MaskLiteral extends MaskElement {
-  MaskLiteral(this.text);
-  final String text;
-}
-
-/// A named finite arrangement of editable slots and literals.
-final class MaskTemplate {
-  MaskTemplate(this.name, List<MaskElement> elements)
-    : elements = List.unmodifiable(elements) {
-    if (name.trim().isEmpty ||
-        name.runes.any((c) => c < 32 || c == 127) ||
-        elements.whereType<MaskSlot>().isEmpty) {
-      throw ArgumentError('Invalid template.');
-    }
-  }
-  final String name;
-  final List<MaskElement> elements;
-}
-
-/// Declares whether external text is raw slot data or formatted text.
-enum MaskInterpretation { automatic, raw, formatted }
-
-/// The selected template, raw slot data, and formatted representation.
-final class MaskedValue {
-  MaskedValue(
-    this.template,
-    List<String> slots,
-    this.formatted, {
-    this.interpretation = MaskInterpretation.automatic,
-  }) : slots = List.unmodifiable(slots);
-  final String template;
-  final List<String> slots;
-  final String formatted;
-  final MaskInterpretation interpretation;
-  String get raw => slots.join();
-}
-
 final class _MaskWorkLimit implements Exception {}
 
 /// The interaction stage that requested component help from [MaskedInput].
