@@ -19,7 +19,7 @@ Blocked by: 01
 
 ## Answer
 
-Implemented on branch `component-ownership/04-rendering-session` (work commit `a0089d8`, on integration tip `eab5d62`), verified on Windows x64 with Dart SDK 3.13.2.
+Implemented on branch `component-ownership/04-rendering-session` (work commit `a0089d8`, merge commit `afcfcb5` integrating integration tip `6f676b1`), verified on Windows x64 with Dart SDK 3.13.2. Post-merge verification: `dart analyze` no issues, `dart format` clean, focused projection/resize/modal/session/multiline suites all green.
 
 **What was built.**
 
