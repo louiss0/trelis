@@ -62,7 +62,8 @@ import 'text_input.dart'
         TimeInput,
         TimezoneSelect,
         URLInput,
-        promptProjectionDurationInputWithSession;
+        promptProjectionDurationInputWithSession,
+        promptProjectionTimeInputWithSession;
 import 'theme_session.dart'
     show
         ThemeFeedbackHandle,
@@ -77,6 +78,9 @@ import 'theme_session.dart'
 /// it to compare the legacy implementation while the compatibility seam remains
 /// available during migration.
 bool projectionDurationInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection time slice.
+bool projectionTimeInputSliceEnabled = false;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -747,16 +751,28 @@ final class ThemeFormattedPrompt<T> {
         '$label time of day, not a date or timezone'
         '${seconds ? ', with seconds' : ''}'
         '${twelveHour ? ', 12-hour clock' : ''}.',
-    create: (palette, session, help) => TimeInput(
-      label,
-      twelveHour: twelveHour,
-      seconds: seconds,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionTimeInputSliceEnabled
+        ? promptProjectionTimeInputWithSession(
+            session,
+            label: label,
+            twelveHour: twelveHour,
+            seconds: seconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : TimeInput(
+            label,
+            twelveHour: twelveHour,
+            seconds: seconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

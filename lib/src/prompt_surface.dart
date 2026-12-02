@@ -232,6 +232,101 @@ final class DurationInputProjection extends PresentationProjection {
   final DurationInputSubmission? submission;
 }
 
+/// What one time-input projection cycle stages.
+///
+/// The cycle is a behavioral fact about what happened since the previous
+/// projection: how the editable line, stage presentation and notices are
+/// ordered into output is rendering machinery's concern, but which cycle
+/// occurred is component semantics.
+enum TimeInputCycle {
+  /// A keystroke edited or repainted the active field without staging.
+  fieldEdit,
+
+  /// The editable line ended, then the stage re-presented: focus movement,
+  /// adjustment, submission failure or a completed entry advance.
+  stageTransition,
+
+  /// An editing-time notice wrote inside the active edit without ending the
+  /// editable line, such as a paste-scope rejection.
+  inEditNotice,
+
+  /// The editor refused input with its own notice: the editable line ends,
+  /// the refusal writes as a compact warning, and editing continues.
+  editRefusal,
+
+  /// The stage re-presented without ending the editable line first: the
+  /// formatted-time edit was abandoned with Escape.
+  stageContinuation,
+}
+
+/// Submission-attempt evidence carried with a time-input projection.
+final class TimeInputSubmission {
+  const TimeInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a time input.
+final class TimeInputProjection extends PresentationProjection {
+  const TimeInputProjection({
+    required this.label,
+    required this.formatDescription,
+    required this.cycle,
+    required this.draftText,
+    required this.focusLabel,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    this.preStageNotice,
+    this.postStageNotice,
+    this.validation,
+    this.review,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The accepted-format description used in stage presentations.
+  final String formatDescription;
+  final TimeInputCycle cycle;
+
+  /// The whole current time draft as the workflow composes it.
+  final String draftText;
+
+  /// The focused control label for stage presentations.
+  final String focusLabel;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// A stage message written before the stage re-presentation, such as an
+  /// adjustment or submission rejection.
+  final DisplayText? preStageNotice;
+
+  /// A stage message written after the stage re-presentation, such as the
+  /// formatted-time editing cue.
+  final DisplayText? postStageNotice;
+
+  /// A linear submission validation failure with the retained draft.
+  final DisplayText? validation;
+
+  /// A linear accepted-review message written before acceptance completes.
+  final DisplayText? review;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final TimeInputSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
