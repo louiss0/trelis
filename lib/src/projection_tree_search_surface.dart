@@ -514,7 +514,7 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
         foreground: colors.foreground,
         rawWhenUnframed: true,
         includeGuidance: interaction == PromptSurfaceInteraction.rich
-            ? component == 'SearchSelect'
+            ? component == 'SearchSelect' || component == 'TimezoneSelect'
             : true,
       );
     });
@@ -808,11 +808,15 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
       }
     }
     final output = runtime.output;
+    // The reference query-family editor never threaded the component palette
+    // into its editable row. Preserve that public color behavior while the
+    // compatibility seam exists; the adapter, not behavior, owns the choice.
+    const editorColors = ColorThemes.terminalDefault;
     output.write(
       '\r\x1b[2K$livePrefix${start > 0 ? '<' : ''}'
-      '${_colorText(displayMap.displayBetween(start, caret), colors.foreground, colors.background, profile)}'
+      '${_colorText(displayMap.displayBetween(start, caret), editorColors.foreground, editorColors.background, profile)}'
       '\x1b[s'
-      '${_colorText(displayMap.displayBetween(caret, end), colors.foreground, colors.background, profile)}'
+      '${_colorText(displayMap.displayBetween(caret, end), editorColors.foreground, editorColors.background, profile)}'
       '${end < chars.length ? '>' : ''}\x1b[u',
     );
     // The compact guidance lives below the editable row as live rows: drawn
@@ -852,7 +856,12 @@ final class ProjectionQuerySessionAdapter implements PromptSurface {
           : livePrefix;
       output.write('\n\r\x1b[2K');
       output.write(
-        _colorText('$hintPrefix$row', colors.muted, colors.background, profile),
+        _colorText(
+          '$hintPrefix$row',
+          editorColors.muted,
+          editorColors.background,
+          profile,
+        ),
       );
     }
     if (hintRows.isEmpty) {
