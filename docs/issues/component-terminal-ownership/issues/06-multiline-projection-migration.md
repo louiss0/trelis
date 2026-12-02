@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 04
 
 **What to build:** Migrate multiline input to immutable projection behavior, including multi-row editing, finish gestures, paste containing newlines, validation, help, transcript evidence and resize behavior.
