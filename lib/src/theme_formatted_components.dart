@@ -64,7 +64,10 @@ import 'text_input.dart'
         TerminalSession,
         TimeInput,
         TimezoneSelect,
-        URLInput;
+        URLInput,
+        promptProjectionDateInputWithSession,
+        promptProjectionDurationInputWithSession,
+        promptProjectionTimeInputWithSession;
 import 'theme_session.dart'
     show
         ThemeFeedbackHandle,
@@ -72,6 +75,19 @@ import 'theme_session.dart'
         ThemeResolvedCallback,
         ThemeSession,
         ThemeSessionHandle;
+
+/// Temporary migrate-phase switch for the internal projection duration slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionDurationInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection time slice.
+bool projectionTimeInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection date slice.
+bool projectionDateInputSliceEnabled = true;
 
 /// Migration switch for the exact-decimal slider family.
 ///
@@ -548,18 +564,32 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${durationMode == DurationInputMode.elapsed ? 'elapsed' : 'calendar-relative'} '
         'duration entry with a textual interpretation.',
-    create: (palette, session, help) => DurationInput(
-      label,
-      durationMode: durationMode,
-      signed: signed,
-      allowZero: allowZero,
-      minimumMicroseconds: minimumMicroseconds,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionDurationInputSliceEnabled
+        ? promptProjectionDurationInputWithSession(
+            session,
+            label: label,
+            durationMode: durationMode,
+            signed: signed,
+            allowZero: allowZero,
+            minimumMicroseconds: minimumMicroseconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : DurationInput(
+            label,
+            durationMode: durationMode,
+            signed: signed,
+            allowZero: allowZero,
+            minimumMicroseconds: minimumMicroseconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -739,17 +769,30 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.date,
     label: label,
     essential: '$label civil date entry in ${order?.name ?? 'system'} order.',
-    create: (palette, session, help) => DateInput(
-      label,
-      order: order,
-      calendar: calendar,
-      digits: digits,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionDateInputSliceEnabled
+        ? promptProjectionDateInputWithSession(
+            session,
+            label: label,
+            order: order,
+            calendar: calendar,
+            digits: digits,
+            initialValue: initialValue,
+            instructions: instructions,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : DateInput(
+            label,
+            order: order,
+            calendar: calendar,
+            digits: digits,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -785,16 +828,28 @@ final class ThemeFormattedPrompt<T> {
         '$label time of day, not a date or timezone'
         '${seconds ? ', with seconds' : ''}'
         '${twelveHour ? ', 12-hour clock' : ''}.',
-    create: (palette, session, help) => TimeInput(
-      label,
-      twelveHour: twelveHour,
-      seconds: seconds,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionTimeInputSliceEnabled
+        ? promptProjectionTimeInputWithSession(
+            session,
+            label: label,
+            twelveHour: twelveHour,
+            seconds: seconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : TimeInput(
+            label,
+            twelveHour: twelveHour,
+            seconds: seconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
