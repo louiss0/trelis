@@ -29,6 +29,7 @@ import 'text_input.dart'
         Password,
         PromptResult,
         TextInput,
+        promptProjectionSecretInputWithSession,
         promptProjectionTextInputWithSession;
 import 'theme_session.dart';
 
@@ -41,6 +42,14 @@ enum ThemeTextComponentKind { text, secret, multiline }
 /// it to compare the legacy implementation while the compatibility seam remains
 /// available during migration.
 bool projectionTextInputSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection secret-entry
+/// migration.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests
+/// use it to compare the legacy implementation while the compatibility seam
+/// remains available during migration.
+bool projectionSecretInputSliceEnabled = true;
 
 /// A reusable prompt from the text, secret and multiline family.
 final class ThemeTextPrompt {
@@ -211,6 +220,20 @@ final class ThemeTextPrompt {
     final mode = handle.presentationMode;
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essentialBefore(mode));
+    }
+    if (projectionSecretInputSliceEnabled &&
+        kind == ThemeTextComponentKind.secret) {
+      return promptProjectionSecretInputWithSession(
+        handle.session,
+        label: label,
+        initialValue: initialValue,
+        mask: mask,
+        required: required,
+        validate: validate,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      );
     }
     if (projectionTextInputSliceEnabled &&
         kind == ThemeTextComponentKind.text) {
