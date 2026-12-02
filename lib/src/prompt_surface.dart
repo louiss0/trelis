@@ -1464,6 +1464,470 @@ final class SecretInputProjection extends PresentationProjection {
   final SecretInputSubmission? submission;
 }
 
+/// The semantic tone of one presentation line a tree, ordering or query
+/// projection commits.
+///
+/// Behavior reports what the line is in task language; rendering owns the
+/// colour, glyph and placement each tone receives.
+enum ProjectionLineTone {
+  /// Ordinary body or guidance content.
+  body,
+
+  /// Compact state or guidance reporting.
+  muted,
+
+  /// A refusal, validation failure or rejection.
+  warning,
+
+  /// An acceptance or successful mutation report.
+  success,
+}
+
+/// The presentation classification of one committed line.
+enum ProjectionLineEvent {
+  /// Ordinary body content.
+  body,
+
+  /// A refusal or validation notice.
+  warning,
+
+  /// An outcome line.
+  result,
+
+  /// A state report.
+  state,
+}
+
+/// One ordered presentation line a tree, ordering or query behavior commits
+/// before or instead of repainting its frame.
+///
+/// These are semantic workflow facts — a stage prompt, a refusal, a move
+/// report or an acceptance — never rendering instructions. How the line is
+/// written belongs to the interpreting session adapter and differs between
+/// rich and linear interaction exactly as the legacy implementations differ.
+final class ProjectionLineOccurrence {
+  const ProjectionLineOccurrence(
+    this.text, {
+    this.tone = ProjectionLineTone.body,
+    this.event = ProjectionLineEvent.body,
+    this.closes = false,
+    this.compact = false,
+  });
+
+  final String text;
+  final ProjectionLineTone tone;
+  final ProjectionLineEvent event;
+  final bool closes;
+  final bool compact;
+}
+
+/// The expansion facts of one tree row the renderer needs.
+enum TreeRowDisclosure { leaf, expanded, collapsed, childrenUnavailable }
+
+/// The presentation facts of one visible tree row.
+///
+/// The reference is the preorder position assigned once when the behavior
+/// opens; it stays stable while branches open and close. Expansion never
+/// implies selectability, and every fact stays separate so rendering can
+/// choose markers, glyphs and placement.
+final class TreeProjectionRow {
+  const TreeProjectionRow({
+    required this.reference,
+    required this.pathLabels,
+    required this.disclosure,
+    required this.selectable,
+    required this.current,
+    this.childrenUnavailableReason,
+    this.disabledReason,
+    this.isDefault = false,
+    this.focused = false,
+  });
+
+  /// The source-stable preorder reference of this node.
+  final int reference;
+
+  /// The node labels from the root to this node, in order.
+  final List<DisplayText> pathLabels;
+
+  final TreeRowDisclosure disclosure;
+  final bool selectable;
+
+  /// Whether every node in the path still satisfies the currentness check.
+  final bool current;
+  final DisplayText? childrenUnavailableReason;
+  final DisplayText? disabledReason;
+  final bool isDefault;
+  final bool focused;
+
+  /// The full path rendered as one label.
+  String get pathText => pathLabels.map((label) => label.value).join(' / ');
+}
+
+/// The workflow stage a tree projection presents.
+enum TreeProjectionStage { navigating, referenceEntry }
+
+/// Submission-attempt evidence carried with a tree projection.
+final class TreeSubmission<T> {
+  const TreeSubmission({
+    required this.reference,
+    required this.value,
+    required this.accepted,
+  });
+
+  /// The source-stable reference of the attempted node.
+  final int reference;
+  final T value;
+  final bool accepted;
+}
+
+/// The current behavior state of a TreeSelect prompt.
+///
+/// The projection carries semantic tree facts only — source-stable references,
+/// disclosure state, selectability, staleness, the current path, focus, entry
+/// editing state, help and submission evidence — and no geometry, glyph,
+/// colour or terminal placement facts.
+final class TreeProjection<T> extends PresentationProjection {
+  const TreeProjection({
+    required this.label,
+    required this.rows,
+    required this.nodeCount,
+    required this.focusReference,
+    required this.currentPathLabels,
+    required this.stage,
+    this.defaultReference = 0,
+    this.defaultPathLabels = const [],
+    this.defaultSelectable = true,
+    this.defaultAvailable = true,
+    this.defaultCurrent = true,
+    this.entry,
+    this.caret = 0,
+    this.entryLength = 0,
+    this.containsPaste = false,
+    this.entryVisible = true,
+    this.redrawFrame = false,
+    this.occurrences = const [],
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The rows the current interaction form displays, already scoped: the
+  /// expanded visible rows in rich interaction, the current-path rows in
+  /// linear interaction.
+  final List<TreeProjectionRow> rows;
+
+  /// The total preorder node count, including rows not currently displayed.
+  final int nodeCount;
+
+  /// The source-stable reference of the focused node, or zero.
+  final int focusReference;
+
+  /// The labels of the current linear path, empty at the root.
+  final List<DisplayText> currentPathLabels;
+
+  final TreeProjectionStage stage;
+
+  /// Default-node facts for linear presentation; zero reference means none.
+  final int defaultReference;
+  final List<DisplayText> defaultPathLabels;
+  final bool defaultSelectable;
+  final bool defaultAvailable;
+  final bool defaultCurrent;
+
+  /// The linear editable entry, present only in interaction forms that edit.
+  final TextInputEditableRegion? entry;
+  final int caret;
+  final int entryLength;
+  final bool containsPaste;
+  final bool entryVisible;
+
+  /// Whether the frame should be painted again after the occurrences.
+  final bool redrawFrame;
+
+  /// Ordered presentation lines to commit for this emission.
+  final List<ProjectionLineOccurrence> occurrences;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final List<DisplayText>? transcriptHelp;
+  final TreeSubmission<T>? submission;
+}
+
+/// The presentation facts of one ordering row.
+///
+/// The reference is the source position of the identity and never changes
+/// when positions do; [position] is the current one-based ordering position.
+final class OrderProjectionRow {
+  const OrderProjectionRow({
+    required this.reference,
+    required this.label,
+    required this.position,
+    this.lockedReason,
+    this.moving = false,
+    this.focused = false,
+  });
+
+  final int reference;
+  final DisplayText label;
+  final int position;
+  final DisplayText? lockedReason;
+  final bool moving;
+  final bool focused;
+}
+
+/// The workflow stage an ordering projection presents.
+enum OrderProjectionStage { ordering, referenceEntry, destinationEntry }
+
+/// Submission-attempt evidence carried with an ordering projection.
+final class OrderSubmission<T> {
+  const OrderSubmission({required this.values, required this.accepted});
+
+  /// The ordered values the attempt would accept.
+  final List<T> values;
+  final bool accepted;
+}
+
+/// The current behavior state of a SortableSelect prompt.
+final class OrderProjection<T> extends PresentationProjection {
+  const OrderProjection({
+    required this.label,
+    required this.rows,
+    required this.positionCount,
+    required this.focusPosition,
+    required this.moving,
+    required this.stage,
+    this.entry,
+    this.caret = 0,
+    this.entryLength = 0,
+    this.containsPaste = false,
+    this.entryVisible = true,
+    this.redrawFrame = false,
+    this.occurrences = const [],
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// The rows in current position order.
+  final List<OrderProjectionRow> rows;
+  final int positionCount;
+
+  /// The focused one-based position.
+  final int focusPosition;
+
+  /// Whether the focused identity is currently picked up.
+  final bool moving;
+  final OrderProjectionStage stage;
+
+  final TextInputEditableRegion? entry;
+  final int caret;
+  final int entryLength;
+  final bool containsPaste;
+  final bool entryVisible;
+  final bool redrawFrame;
+  final List<ProjectionLineOccurrence> occurrences;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final List<DisplayText>? transcriptHelp;
+  final OrderSubmission<T>? submission;
+}
+
+/// The result phase of a query/results projection.
+enum QueryProjectionPhase { idle, loading, failure, empty, ready }
+
+/// The workflow stage a query projection presents.
+enum QueryProjectionStage { query, results }
+
+/// The presentation facts of one result row.
+///
+/// [reference] is the source-stable choice reference for source-stable
+/// components and stays null for response-local candidate lists: a
+/// response-local ordinal identifies a position in the current response only
+/// and can never be accepted across responses.
+final class QueryProjectionRow {
+  const QueryProjectionRow({
+    required this.label,
+    required this.position,
+    this.reference,
+    this.focused = false,
+    this.isDefault = false,
+    this.unavailableReason,
+  });
+
+  final DisplayText label;
+
+  /// The one-based ordinal inside the current response.
+  final int position;
+
+  /// The source-stable reference, or null for response-local candidates.
+  final int? reference;
+  final bool focused;
+  final bool isDefault;
+  final DisplayText? unavailableReason;
+}
+
+/// Submission-attempt evidence carried with a query projection.
+final class QuerySubmission<T> {
+  const QuerySubmission({
+    required this.entry,
+    this.reference,
+    this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+    required this.accepted,
+  });
+
+  /// The submitted entry text for command-style interaction, or empty for a
+  /// direct rich acceptance gesture.
+  final String entry;
+
+  /// The source-stable reference the attempt named, when one exists.
+  final int? reference;
+
+  /// The value the attempt would accept, when one exists. For free-text
+  /// components this is the submitted text itself.
+  final T? value;
+  final bool isLiteral;
+  final bool containsPaste;
+  final bool accepted;
+}
+
+/// Candidate-acceptance evidence: a response-local or source-stable result
+/// was copied into the pending answer, which is not the prompt's outcome.
+final class QueryCandidateAcceptance {
+  const QueryCandidateAcceptance({required this.text, this.reference});
+
+  final String text;
+
+  /// The source-stable reference when the component has one; null for
+  /// response-local candidates.
+  final int? reference;
+}
+
+/// The current behavior state of a SearchSelect or Autocomplete prompt.
+///
+/// The projection carries asynchronous query/result state — the phase,
+/// source-stable or response-local rows, focus, paging and invalid-focus or
+/// invalid-identity evidence — beside the editable query state, occurrences,
+/// help and submission evidence. It carries no geometry, glyph, colour or
+/// terminal placement facts.
+final class QueryProjection<T> extends PresentationProjection {
+  const QueryProjection({
+    required this.label,
+    required this.component,
+    required this.query,
+    required this.stage,
+    required this.phase,
+    required this.rows,
+    required this.totalResults,
+    this.focusReference = 0,
+    this.focusPosition = 0,
+    this.page = 0,
+    this.pageCount,
+    this.invalidIdentities = false,
+    this.invalidFocus = false,
+    this.resultsFocused = false,
+    this.actionFocused = false,
+    this.suggestionsOpen = true,
+    this.entry,
+    this.caret = 0,
+    this.entryLength = 0,
+    this.containsPaste = false,
+    this.entryVisible = true,
+    this.redrawFrame = false,
+    this.paintRows = false,
+    this.pendingAnswer,
+    this.occurrences = const [],
+    this.validation,
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+    this.candidateAcceptance,
+    this.rejectionReference,
+    this.rejectionText,
+    this.rejectionRecorded = false,
+    this.resultsRecordable = false,
+    this.commitsInput = false,
+  });
+
+  final DisplayText label;
+
+  /// The component identity the presentation announces (`SearchSelect`,
+  /// `TimezoneSelect` or `Autocomplete`).
+  final String component;
+
+  /// The current query text.
+  final DisplayText query;
+  final QueryProjectionStage stage;
+  final QueryProjectionPhase phase;
+
+  /// The rows of the current page or frame.
+  final List<QueryProjectionRow> rows;
+  final int totalResults;
+
+  /// The focused source-stable reference, or zero when unfocused.
+  final int focusReference;
+
+  /// The focused response-local ordinal, or zero when unfocused.
+  final int focusPosition;
+  final int page;
+  final int? pageCount;
+  final bool invalidIdentities;
+  final bool invalidFocus;
+
+  /// Whether this emission is the transition into the results stage.
+  final bool resultsFocused;
+
+  /// Whether the rich Cancel action rather than the results has focus.
+  final bool actionFocused;
+
+  /// Whether the rich suggestion list is currently open.
+  final bool suggestionsOpen;
+
+  final TextInputEditableRegion? entry;
+  final int caret;
+  final int entryLength;
+  final bool containsPaste;
+  final bool entryVisible;
+  final bool redrawFrame;
+
+  /// Whether this emission repaints the candidate rows below its notices.
+  final bool paintRows;
+
+  /// The pending answer of a free-text component, when it has one.
+  final DisplayText? pendingAnswer;
+  final List<ProjectionLineOccurrence> occurrences;
+
+  /// A validation or refusal message for this emission.
+  final DisplayText? validation;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final List<DisplayText>? transcriptHelp;
+  final QuerySubmission<T>? submission;
+  final QueryCandidateAcceptance? candidateAcceptance;
+
+  /// Rejection evidence for transcript recording.
+  final int? rejectionReference;
+  final String? rejectionText;
+  final bool rejectionRecorded;
+
+  /// Whether this emission should record a results presentation event when
+  /// its signature differs from the previously recorded one.
+  final bool resultsRecordable;
+
+  /// Whether this emission follows an editing keystroke in rich interaction,
+  /// so the renderer ends the live editable row before writing any committed
+  /// lines exactly as the reference editor's per-keystroke newline did.
+  final bool commitsInput;
+}
+
 /// Which filesystem-family component a projection describes.
 enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker }
 
