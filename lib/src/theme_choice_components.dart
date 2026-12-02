@@ -29,7 +29,7 @@ import 'state_help_presentation.dart'
         compactHint,
         composePromptPresentation;
 import 'terminal_io.dart';
-import 'prompt_surface.dart' show BooleanProjectionKind;
+import 'prompt_surface.dart' show BooleanProjectionKind, ChoiceProjectionKind;
 import 'text_input.dart'
     show
         Checkbox,
@@ -42,7 +42,9 @@ import 'text_input.dart'
         Radio,
         Select,
         Toggle,
-        promptProjectionBooleanWithSession;
+        promptProjectionBooleanWithSession,
+        promptProjectionMultiSelectWithSession,
+        promptProjectionSingleChoiceWithSession;
 import 'theme_session.dart';
 
 /// Which real boolean component a [ThemeBooleanPrompt] delegates to.
@@ -54,6 +56,13 @@ enum ThemeBooleanComponent { confirm, checkbox, toggle }
 /// it to compare the legacy implementation while the compatibility seam remains
 /// available during migration.
 bool projectionBooleanSliceEnabled = true;
+
+/// Temporary migrate-phase switch for the internal projection choice slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionChoiceSliceEnabled = true;
 
 /// Which real single-choice component a [ThemeSingleChoicePrompt] delegates to.
 enum ThemeSingleChoiceComponent { select, radio }
@@ -465,6 +474,22 @@ final class ThemeSingleChoicePrompt<T> {
     }
     final palette = _componentPalette(handle, colors).palette;
     final presentation = _outputConfig(handle, _config);
+    if (projectionChoiceSliceEnabled) {
+      return promptProjectionSingleChoiceWithSession<T>(
+        handle.session,
+        label: label,
+        kind: switch (kind) {
+          ThemeSingleChoiceComponent.select => ChoiceProjectionKind.select,
+          ThemeSingleChoiceComponent.radio => ChoiceProjectionKind.radio,
+        },
+        choices: choices,
+        defaultValue: defaultValue,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+        presentation: presentation,
+      );
+    }
     return switch (kind) {
       ThemeSingleChoiceComponent.select => Select<T>(
         label,
@@ -614,6 +639,22 @@ final class ThemeMultiSelectPrompt<T> {
       handle.session.presentText(_essential(mode));
     }
     final palette = _componentPalette(handle, colors).palette;
+    final presentation = _outputConfig(handle, _config);
+    if (projectionChoiceSliceEnabled) {
+      return promptProjectionMultiSelectWithSession<T>(
+        handle.session,
+        label: label,
+        choices: choices,
+        defaultValues: _defaults,
+        initialSelection: _initialSelection,
+        min: min,
+        max: max,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+        presentation: presentation,
+      );
+    }
     return MultiSelect<T>(
       label,
       choices,
@@ -625,7 +666,7 @@ final class ThemeMultiSelectPrompt<T> {
       supplementaryHelp: supplementaryHelp,
       colors: palette,
       structure: structure,
-      presentation: _outputConfig(handle, _config),
+      presentation: presentation,
     ).prompt(session: handle.session);
   });
 

@@ -243,6 +243,153 @@ final class BooleanProjection extends PresentationProjection {
   final BooleanSubmission? submission;
 }
 
+/// Which choice family component a projection describes.
+enum ChoiceProjectionKind { select, radio, multiSelect }
+
+/// Which editing stage choice behavior currently occupies.
+enum ChoiceProjectionStage { choices, filter }
+
+/// One immutable choice declaration visible to choice behavior.
+///
+/// The reference of a choice is its one-based position in the source list;
+/// identity stability is behavioral semantics, while glyphs, measurement and
+/// placement remain renderer concerns.
+final class ChoiceProjectionOption<T> {
+  const ChoiceProjectionOption({
+    required this.value,
+    required this.label,
+    this.disabledReason,
+  });
+
+  final T value;
+  final DisplayText label;
+  final DisplayText? disabledReason;
+}
+
+/// Submission-attempt evidence carried with a choice projection.
+final class ChoiceSubmission<T> {
+  const ChoiceSubmission({
+    required this.entry,
+    required this.references,
+    required this.values,
+    required this.isLiteral,
+    required this.containsPaste,
+    required this.accepted,
+  });
+
+  /// The submitted entry text for command-style interaction, or empty for a
+  /// direct rich acceptance/submission gesture.
+  final String entry;
+
+  /// One-based source-stable references in source order.
+  final List<int> references;
+  final List<T> values;
+  final bool isLiteral;
+  final bool containsPaste;
+  final bool accepted;
+}
+
+/// A selection-state change owned by multi-choice behavior.
+final class ChoiceProjectionStateChange {
+  const ChoiceProjectionStateChange({
+    required this.reference,
+    required this.label,
+    required this.checked,
+  });
+
+  final int reference;
+  final DisplayText label;
+  final bool checked;
+}
+
+/// The current behavior state of a Select, Radio or MultiSelect prompt.
+///
+/// This projection deliberately carries semantic choice facts — source-stable
+/// references, focus, filtering, paging, selection, editing state, validation,
+/// help and submission evidence — and no geometry, glyph, colour or terminal
+/// placement facts. Rendering machinery derives every interaction form from
+/// those facts.
+final class ChoiceProjection<T> extends PresentationProjection {
+  const ChoiceProjection({
+    required this.label,
+    required this.kind,
+    required this.options,
+    required this.visibleReferences,
+    required this.focusReference,
+    required this.defaultReferences,
+    required this.selectedReferences,
+    required this.page,
+    required this.pageSize,
+    required this.filter,
+    required this.stage,
+    this.entry,
+    this.entryVisible = true,
+    this.caret = 0,
+    this.entryLength = 0,
+    this.containsPaste = false,
+    this.redrawFrame = false,
+    this.validation,
+    this.validationIsNotice = false,
+    this.validationIsPlain = false,
+    this.stateChange,
+    this.reviewRequested = false,
+    this.filterPrompt = false,
+    this.help,
+    this.helpActive = false,
+    this.transcriptHelp,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final ChoiceProjectionKind kind;
+  final List<ChoiceProjectionOption<T>> options;
+
+  /// Source-stable one-based references passing the current filter.
+  final List<int> visibleReferences;
+
+  /// The focused source-stable reference, or zero when no choice has focus.
+  final int focusReference;
+  final Set<int> defaultReferences;
+  final Set<int> selectedReferences;
+  final int page;
+  final int pageSize;
+  final String filter;
+  final ChoiceProjectionStage stage;
+
+  /// The editable command/filter entry in interaction forms that have one.
+  final TextInputEditableRegion? entry;
+
+  /// Whether this emission should paint the entry view. Terminal submissions
+  /// still carry their final editable state as evidence without repainting it.
+  final bool entryVisible;
+  final int caret;
+  final int entryLength;
+  final bool containsPaste;
+
+  /// Whether the visible choice frame changed and should be painted again.
+  final bool redrawFrame;
+
+  /// A validation, refusal or transient editing notice for this emission.
+  final DisplayText? validation;
+  final bool validationIsNotice;
+
+  /// Whether linear rendering uses the legacy plain invalid-reference line.
+  final bool validationIsPlain;
+
+  final ChoiceProjectionStateChange? stateChange;
+  final bool reviewRequested;
+  final bool filterPrompt;
+
+  /// Modal help lines while [helpActive]; rendering owns their presentation.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// One-shot transcript help lines for the exact `/help` linear command.
+  final List<DisplayText>? transcriptHelp;
+
+  final ChoiceSubmission<T>? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
