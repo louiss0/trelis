@@ -15,6 +15,7 @@ import 'presentation_preferences.dart';
 import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
+import 'projection_boolean.dart';
 import 'projection_cron_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
@@ -60,6 +61,7 @@ part 'search_select.dart';
 part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
+part 'projection_boolean_surface.dart';
 part 'projection_text_input_surface.dart';
 part 'projection_cron_input_surface.dart';
 

@@ -30,7 +30,7 @@ final class _FakeSurface implements PromptSurface {
 }
 
 void main() {
-  group('extended key vocabulary in behavior', () {
+  group('supplemental internal prompt-surface evidence: extended key vocabulary in behavior', () {
     test(
       'keys a component does not use are ignored without dropping validation',
       () async {
@@ -129,11 +129,11 @@ void main() {
     );
   });
 
-  group('session adapter decoding', () {
+  group('public recipe evidence: session adapter decoding', () {
     test('fragmented paste frames reassemble across stream chunks', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.fromIterable(const [
             '\x1b',
             '[2',
@@ -155,7 +155,7 @@ void main() {
     test('fragmented arrow sequences do not corrupt typed text', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.fromIterable(const ['\x1b', '[A', 'ok', '\r']),
           output: output,
         ),
@@ -170,7 +170,7 @@ void main() {
     test('vertical navigation keys reach behavior without editing', () async {
       final output = StringBuffer();
       final theme = PlainTheme(
-        io: TerminalEnvironment.scripted(
+        io: IoRecipe.scripted(
           input: Stream.value('\x1b[A\x1b[B\x1b[5~\x1b[6~\t\x1b[Zok\r'),
           output: output,
         ),
