@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 08
 
 **What to build:** Migrate TreeSelect, SortableSelect, SearchSelect and Autocomplete to projection behavior, including asynchronous suggestion/search state and source-stable references.
