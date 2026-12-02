@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 05
 
 **What to build:** Migrate MaskedInput, TagInput, NumberInput, PortInput, IPAddressInput, URLInput, EmailInput and ColorInput to environment-agnostic projection behaviors.
