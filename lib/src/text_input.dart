@@ -12,18 +12,22 @@ import 'package:timezone/data/latest_all.dart' as timezone_data;
 import 'package:timezone/timezone.dart' as timezone;
 
 import 'background_query.dart';
+import 'key_capture_behavior.dart';
 import 'output_profile.dart';
 import 'posix_errno.dart';
 import 'presentation_preferences.dart';
 import 'color_theme.dart';
 import 'native_resize.dart';
 import 'presentation.dart';
+import 'projection_keybind.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
 import 'prompt_structure.dart';
 
+export 'key_capture_behavior.dart'
+    show KeyGesture, KeyGestureProvenance, KeyModifier;
 export 'prompt_result.dart';
 import 'state_help_presentation.dart'
     show
@@ -55,6 +59,7 @@ part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
 part 'projection_text_input_surface.dart';
+part 'projection_key_capture_surface.dart';
 
 part 'key_capture.dart';
 

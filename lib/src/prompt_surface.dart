@@ -72,6 +72,11 @@ enum PromptGestureProvenance {
   /// Legacy byte-stream input cannot identify all modifiers: control bytes
   /// conflate shift states and terminals differ in what they encode.
   ambiguous,
+
+  /// The gesture was spelled out as a declaration rather than captured from
+  /// input. Transport decoding never produces this provenance; only capture
+  /// behavior assembling a declaration carries it in a projection.
+  declared,
 }
 
 /// One decoded logical gesture: a key plus the modifiers held with it.
@@ -162,6 +167,205 @@ final class TextInputProjection extends PresentationProjection {
   final bool helpActive;
   final bool containsPaste;
   final TextInputSubmission? submission;
+}
+
+/// One logical gesture in a key-capture review state, with the provenance
+/// the capture or declaration established.
+final class KeyCaptureGestureFact {
+  const KeyCaptureGestureFact(
+    this.key, {
+    this.modifiers = const {},
+    required this.provenance,
+  });
+
+  final String key;
+  final Set<PromptKeyModifier> modifiers;
+  final PromptGestureProvenance provenance;
+}
+
+/// What one key-capture interaction step just did, carried on the projection
+/// submitted immediately after it happened.
+///
+/// Capture workflows are eventful: arming a capture, cancelling it, capturing
+/// or rejecting a gesture, editing the review and refusing a submission each
+/// produce distinct presentation output. The occurrence records the semantic
+/// step so session rendering can present it without guessing from state
+/// diffs; the workflow state itself is carried alongside it.
+sealed class KeyCaptureOccurrence {
+  const KeyCaptureOccurrence();
+}
+
+/// Capture was armed for exactly one candidate gesture.
+final class KeyCaptureArmedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureArmedOccurrence();
+}
+
+/// An armed capture was cancelled and the review kept its state.
+final class KeyCaptureCancelledOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureCancelledOccurrence();
+}
+
+/// A candidate gesture was captured into the review. [ambiguous] records
+/// whether the capture stream could not identify all modifiers.
+final class KeyCaptureCapturedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureCapturedOccurrence({this.ambiguous = false});
+
+  final bool ambiguous;
+}
+
+/// A candidate input could not be represented as a logical gesture.
+final class KeyCaptureUnavailableOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureUnavailableOccurrence();
+}
+
+/// The reviewed gestures were edited without a new capture (remove/clear).
+final class KeyCaptureReviewEditedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureReviewEditedOccurrence();
+}
+
+/// Declaration entry opened; the declaration editing round follows.
+final class KeyCaptureDeclarationPromptOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationPromptOccurrence();
+}
+
+/// Declaration entry finished. [error] is the rejection reason when the
+/// declaration could not be accepted; null means the declaration entered
+/// the review.
+final class KeyCaptureDeclarationResolvedOccurrence
+    extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationResolvedOccurrence(this.error);
+
+  final String? error;
+}
+
+/// Declaration entry backed out without changing the review.
+final class KeyCaptureDeclarationCancelledOccurrence
+    extends KeyCaptureOccurrence {
+  const KeyCaptureDeclarationCancelledOccurrence();
+}
+
+/// Submission was refused because the review is empty.
+final class KeyCaptureSubmitEmptyOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureSubmitEmptyOccurrence();
+}
+
+/// Submission was refused because observation is required and at least one
+/// reviewed gesture is not observed.
+final class KeyCaptureSubmitObservationOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureSubmitObservationOccurrence();
+}
+
+/// Linear input submitted text that is not an action command.
+final class KeyCaptureNotACommandOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureNotACommandOccurrence();
+}
+
+/// The current editable state of one linear command or declaration entry
+/// inside a capture workflow. Null when no editing round is active.
+final class KeyCaptureEditorState {
+  const KeyCaptureEditorState({
+    required this.beforeCaret,
+    required this.afterCaret,
+    required this.caret,
+    required this.length,
+    this.containsPaste = false,
+  });
+
+  final DisplayText beforeCaret;
+  final DisplayText afterCaret;
+  final int caret;
+  final int length;
+  final bool containsPaste;
+}
+
+/// The current state of a keypress capture workflow.
+final class KeyCaptureProjection extends PresentationProjection {
+  const KeyCaptureProjection({
+    required this.label,
+    required this.gestures,
+    this.armed = false,
+    this.editor,
+    this.help,
+    this.helpActive = false,
+    this.occurrence,
+  });
+
+  final DisplayText label;
+
+  /// The reviewed gestures in order. Keypress keeps at most one.
+  final List<KeyCaptureGestureFact> gestures;
+
+  /// Whether exactly one raw capture is armed.
+  final bool armed;
+
+  /// The active linear editing round's state, when one is open.
+  final KeyCaptureEditorState? editor;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// What the step that produced this projection did, when presentation
+  /// output depends on the step rather than only the state.
+  final KeyCaptureOccurrence? occurrence;
+}
+
+/// One edge-triggered keybind notice: a refusal or rejection written below
+/// the editable region before the region repaints.
+final class KeybindNotice {
+  const KeybindNotice(this.message);
+
+  final String message;
+}
+
+/// The current state of a keybind symbol-cell workflow.
+final class KeybindProjection extends PresentationProjection {
+  const KeybindProjection({
+    required this.label,
+    required this.cells,
+    required this.focus,
+    required this.modifierCells,
+    this.help,
+    this.helpActive = false,
+    this.notice,
+  });
+
+  final DisplayText label;
+
+  /// The ordered cell selections; null marks an unset cell.
+  final List<String?> cells;
+
+  /// The focused cell index.
+  final int focus;
+
+  /// The size of the leading modifier-cell region.
+  final int modifierCells;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// The notice this step produced, when presentation output depends on the
+  /// step rather than only the state.
+  final KeybindNotice? notice;
+}
+
+/// Editor-round `/help` output: exact command-aware component help printed
+/// inline while the round keeps editing.
+final class KeyCaptureEditorHelpOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureEditorHelpOccurrence(this.text);
+
+  final String text;
+}
+
+/// One editing-round notice such as a paste rejection.
+final class KeyCaptureEditorNoticeOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureEditorNoticeOccurrence(this.message);
+
+  final String message;
+}
+
+/// Modal help in the rich action stage was dismissed.
+final class KeyCaptureHelpDismissedOccurrence extends KeyCaptureOccurrence {
+  const KeyCaptureHelpDismissedOccurrence();
 }
 
 /// The narrow surface available to component behavior for one active period.
