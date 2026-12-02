@@ -2822,82 +2822,39 @@ Future<T> _restoreAfter<T>(
 /// it so the notification subscription and fallback timer are released.
 void Function() _watchIdleResize({
   required TerminalResizeObserver? observer,
-  required OutputProfile Function() profile,
+  required OutputProfile? Function() profile,
   required void Function(OutputProfile) onGeometry,
   required void Function() repaint,
   required _Keys keys,
   required bool Function() helpOpen,
 }) {
   if (observer == null) return () {};
-  StreamSubscription<void>? subscription;
-  Timer? fallback;
-  var stopped = false;
-
-  void stop() {
-    if (stopped) return;
-    stopped = true;
-    fallback?.cancel();
-    fallback = null;
-    final active = subscription;
-    subscription = null;
-    if (active != null) unawaited(active.cancel());
-  }
-
-  void observe() {
-    if (stopped) return;
-    final ({int columns, int rows})? dimensions;
-    try {
-      dimensions = observer.readDimensions();
-    } catch (_) {
-      // Reading geometry is best-effort; keep the last known layout.
-      return;
-    }
-    if (dimensions == null || dimensions.columns <= 0 || dimensions.rows <= 0) {
-      return;
-    }
-    final current = profile();
-    final old = current.geometry;
-    if (!old.isAutomatic &&
-        old.columns == dimensions.columns &&
-        old.rows == dimensions.rows) {
-      return;
-    }
-    onGeometry(
-      OutputProfile(
-        cursor: current.cursor,
-        alternateScreen: current.alternateScreen,
-        styles: current.styles,
-        colorDepth: current.colorDepth,
-        glyphs: current.glyphs,
-        geometry: OutputGeometry.fixed(
-          columns: dimensions.columns,
-          rows: dimensions.rows,
+  final observation = _ProjectionResizeObservation.start(
+    observer: observer,
+    currentGeometry: () => profile()?.geometry,
+    applyResize: (dimensions) {
+      final current = profile();
+      if (current == null) return;
+      onGeometry(
+        OutputProfile(
+          cursor: current.cursor,
+          alternateScreen: current.alternateScreen,
+          styles: current.styles,
+          colorDepth: current.colorDepth,
+          glyphs: current.glyphs,
+          geometry: OutputGeometry.fixed(
+            columns: dimensions.columns,
+            rows: dimensions.rows,
+          ),
+          ambiguousWidth: current.ambiguousWidth,
         ),
-        ambiguousWidth: current.ambiguousWidth,
-      ),
-    );
-    if (helpOpen()) return;
-    try {
+      );
+      if (helpOpen()) return;
       repaint();
-    } catch (error, stackTrace) {
-      stop();
-      keys.fail(error, stackTrace);
-    }
-  }
-
-  subscription = observer.notifications.listen(
-    (_) => observe(),
-    onError: (_, _) {},
+    },
+    failInput: keys.fail,
   );
-  final milliseconds = observer.fallbackInterval.inMilliseconds.clamp(
-    100,
-    30000,
-  );
-  fallback = Timer.periodic(
-    Duration(milliseconds: milliseconds),
-    (_) => observe(),
-  );
-  return stop;
+  return () => observation?.stop();
 }
 
 final class TextInput {
@@ -3701,80 +3658,14 @@ Future<({String action, String value})> _edit(
   display();
   session?._setPromptRepaint(display);
   var help = false;
-  StreamSubscription<void>? resizeSubscription;
-  Timer? resizeFallback;
-  if (resizeObserver != null) {
-    void stopResizeObservation() {
-      resizeFallback?.cancel();
-      resizeFallback = null;
-      final subscription = resizeSubscription;
-      resizeSubscription = null;
-      if (subscription != null) unawaited(subscription.cancel());
-    }
-
-    void observeResize() {
-      final ({int columns, int rows})? dimensions;
-      try {
-        dimensions = resizeObserver.readDimensions();
-      } catch (_) {
-        // Reading geometry is best-effort; retain the last known layout.
-        return;
-      }
-      if (dimensions == null ||
-          dimensions.columns <= 0 ||
-          dimensions.rows <= 0) {
-        return;
-      }
-      final old = activeProfile?.geometry;
-      if (old != null &&
-          !old.isAutomatic &&
-          old.columns == dimensions.columns &&
-          old.rows == dimensions.rows) {
-        return;
-      }
-      final profile = activeProfile;
-      if (profile == null) {
-        return;
-      }
-      activeProfile = OutputProfile(
-        cursor: profile.cursor,
-        alternateScreen: profile.alternateScreen,
-        styles: profile.styles,
-        colorDepth: profile.colorDepth,
-        glyphs: profile.glyphs,
-        geometry: OutputGeometry.fixed(
-          columns: dimensions.columns,
-          rows: dimensions.rows,
-        ),
-        ambiguousWidth: profile.ambiguousWidth,
-      );
-      // A resize is a repaint only: it neither edits the draft nor records
-      // a presentation occurrence. Help owns the screen until dismissed.
-      if (help) return;
-      try {
-        display();
-      } catch (error, stackTrace) {
-        // A failed repaint is not a geometry observation fault: the session
-        // has retired its shared writer. Stop watching and end the prompt with
-        // the original failure instead of retrying a dead writer on every
-        // notification or poll.
-        stopResizeObservation();
-        keys.fail(error, stackTrace);
-      }
-    }
-
-    resizeSubscription = resizeObserver.notifications.listen(
-      (_) => observeResize(),
-      onError: (_, _) {},
-    );
-    final milliseconds = resizeObserver.fallbackInterval.inMilliseconds.clamp(
-      100,
-      30000,
-    );
-    resizeFallback = Timer.periodic(Duration(milliseconds: milliseconds), (_) {
-      observeResize();
-    });
-  }
+  final stopResizeObservation = _watchIdleResize(
+    observer: resizeObserver,
+    profile: () => activeProfile,
+    onGeometry: (geometry) => activeProfile = geometry,
+    repaint: display,
+    keys: keys,
+    helpOpen: () => help,
+  );
   try {
     while (true) {
       final key = await keys.next();
@@ -4011,8 +3902,7 @@ Future<({String action, String value})> _edit(
     }
   } finally {
     if (session != null) session._setPromptRepaint(null);
-    resizeFallback?.cancel();
-    await resizeSubscription?.cancel();
+    stopResizeObservation();
     if (help) {
       if (session != null) {
         session._abortModalHelp();
@@ -5641,73 +5531,14 @@ final class Multiline {
 
     display();
     session?._setPromptRepaint(display);
-    StreamSubscription<void>? resizeSubscription;
-    Timer? resizeFallback;
-    final resizeObserver = scripted.resizeObserver;
-    if (resizeObserver != null) {
-      void stopResizeObservation() {
-        resizeFallback?.cancel();
-        resizeFallback = null;
-        final subscription = resizeSubscription;
-        resizeSubscription = null;
-        if (subscription != null) unawaited(subscription.cancel());
-      }
-
-      void observeResize() {
-        final ({int columns, int rows})? dimensions;
-        try {
-          dimensions = resizeObserver.readDimensions();
-        } catch (_) {
-          return;
-        }
-        if (dimensions == null ||
-            dimensions.columns <= 0 ||
-            dimensions.rows <= 0) {
-          return;
-        }
-        final old = activeProfile.geometry;
-        if (!old.isAutomatic &&
-            old.columns == dimensions.columns &&
-            old.rows == dimensions.rows) {
-          return;
-        }
-        final profile = activeProfile;
-        activeProfile = OutputProfile(
-          cursor: profile.cursor,
-          alternateScreen: profile.alternateScreen,
-          styles: profile.styles,
-          colorDepth: profile.colorDepth,
-          glyphs: profile.glyphs,
-          geometry: OutputGeometry.fixed(
-            columns: dimensions.columns,
-            rows: dimensions.rows,
-          ),
-          ambiguousWidth: profile.ambiguousWidth,
-        );
-        // A resize is a repaint only, and help owns the screen until it is
-        // dismissed.
-        if (help) return;
-        try {
-          display();
-        } catch (error, stackTrace) {
-          stopResizeObservation();
-          inputKeys.fail(error, stackTrace);
-        }
-      }
-
-      resizeSubscription = resizeObserver.notifications.listen(
-        (_) => observeResize(),
-        onError: (_, _) {},
-      );
-      final milliseconds = resizeObserver.fallbackInterval.inMilliseconds.clamp(
-        100,
-        30000,
-      );
-      resizeFallback = Timer.periodic(
-        Duration(milliseconds: milliseconds),
-        (_) => observeResize(),
-      );
-    }
+    final stopResizeObservation = _watchIdleResize(
+      observer: scripted.resizeObserver,
+      profile: () => activeProfile,
+      onGeometry: (geometry) => activeProfile = geometry,
+      repaint: display,
+      keys: inputKeys,
+      helpOpen: () => help,
+    );
     try {
       while (true) {
         final key = await inputKeys.next();
@@ -5867,8 +5698,7 @@ final class Multiline {
       }
       finishGuidance();
       session?._setPromptRepaint(null);
-      resizeFallback?.cancel();
-      await resizeSubscription?.cancel();
+      stopResizeObservation();
       if (keys == null) await inputKeys.close();
     }
   }

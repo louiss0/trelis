@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart' as public_api;
 
 void main() {
   test('projection rich input repaints at observed resize geometry', () async {
@@ -42,6 +43,87 @@ void main() {
     expect((await result as Accepted<String>).value, 'abcdefgh');
     await keys.close();
     await resized.close();
+  });
+
+  test(
+    'public themed rich input repaints at observed resize geometry',
+    () async {
+      final keys = StreamController<String>();
+      final resized = StreamController<void>();
+      final output = StringBuffer();
+      final observer = _ResizeObserver(
+        resized.stream,
+        () => (columns: 10, rows: 4),
+      );
+      final theme = public_api.PlainTheme(
+        io: public_api.IoRecipe.scripted(
+          input: keys.stream,
+          output: output,
+          profile: public_api.OutputProfile(
+            cursor: public_api.CapabilitySupport.supported,
+            geometry: public_api.OutputGeometry.fixed(columns: 30, rows: 10),
+          ),
+          resizeObserver: observer,
+        ),
+        interaction: const public_api.InteractionPreferences(
+          mode: public_api.PromptMode.rich,
+        ),
+      );
+
+      final result = theme
+          .textInput('A long label', initialValue: 'abcdefgh')
+          .prompt();
+      await pumpEventQueue();
+      resized.add(null);
+      await pumpEventQueue();
+
+      expect(output.toString(), contains('> <cdefgh'));
+
+      keys.add('\r');
+      expect((await result as public_api.Accepted<String>).value, 'abcdefgh');
+      await keys.close();
+      await resized.close();
+    },
+  );
+
+  test('fallback polling repaints a public themed rich input', () async {
+    final keys = StreamController<String>();
+    final output = StringBuffer();
+    final observer = _ResizeObserver(
+      const Stream<void>.empty(),
+      () => (columns: 10, rows: 4),
+      fallbackInterval: const Duration(milliseconds: 100),
+    );
+    final theme = public_api.PlainTheme(
+      io: public_api.IoRecipe.scripted(
+        input: keys.stream,
+        output: output,
+        profile: public_api.OutputProfile(
+          cursor: public_api.CapabilitySupport.supported,
+          geometry: public_api.OutputGeometry.fixed(columns: 30, rows: 10),
+        ),
+        resizeObserver: observer,
+      ),
+      interaction: const public_api.InteractionPreferences(
+        mode: public_api.PromptMode.rich,
+      ),
+    );
+
+    final result = theme
+        .textInput('A long label', initialValue: 'abcdefgh')
+        .prompt();
+    await pumpEventQueue();
+    final wait = Stopwatch()..start();
+    while (!output.toString().contains('> <cdefgh') &&
+        wait.elapsed < const Duration(seconds: 1)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect(output.toString(), contains('> <cdefgh'));
+
+    keys.add('\r');
+    expect((await result as public_api.Accepted<String>).value, 'abcdefgh');
+    await keys.close();
   });
 
   test('invalid or unchanged resize observations do not repaint', () async {
@@ -94,6 +176,46 @@ void main() {
     await resized.close();
   });
 
+  test(
+    'writer failure during resize repaint fails the active prompt',
+    () async {
+      final keys = StreamController<String>();
+      final resized = StreamController<void>();
+      final output = _ControlledFailingSink();
+      final observer = _ResizeObserver(
+        resized.stream,
+        () => (columns: 10, rows: 4),
+      );
+
+      final result = TerminalSession.run(
+        (session) => promptProjectionTextInputWithSession(
+          session,
+          label: 'Name',
+          initialValue: 'abcdefgh',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        ),
+        source: ScriptedInput(
+          keys.stream,
+          output,
+          outputProfile: OutputProfile(
+            cursor: CapabilitySupport.supported,
+            geometry: OutputGeometry.fixed(columns: 30, rows: 10),
+          ),
+          resizeObserver: observer,
+        ),
+        mode: PromptMode.rich,
+      );
+      await pumpEventQueue();
+      output.fail = true;
+      resized.add(null);
+
+      await expectLater(result, throwsA(isStateError));
+      await keys.close();
+      await resized.close();
+    },
+  );
+
   test('resize observation is cancelled when the prompt exits', () async {
     final keys = StreamController<String>();
     late final _ResizeObserver observer;
@@ -131,18 +253,50 @@ void main() {
   });
 }
 
+final class _ControlledFailingSink implements StringSink {
+  final StringBuffer buffer = StringBuffer();
+  var fail = false;
+
+  void _writeObject(Object? object) {
+    if (fail) throw StateError('writer failed');
+    buffer.write(object);
+  }
+
+  @override
+  void write(Object? object) => _writeObject(object);
+
+  @override
+  void writeAll(Iterable objects, [String separator = '']) {
+    if (fail) throw StateError('writer failed');
+    buffer.writeAll(objects, separator);
+  }
+
+  @override
+  void writeCharCode(int charCode) {
+    if (fail) throw StateError('writer failed');
+    buffer.writeCharCode(charCode);
+  }
+
+  @override
+  void writeln([Object? object = '']) => _writeObject('$object\n');
+}
+
 final class _ResizeObserver implements TerminalResizeObserver {
-  _ResizeObserver(this.notifications, this._read);
+  _ResizeObserver(
+    this.notifications,
+    this._read, {
+    this.fallbackInterval = const Duration(days: 1),
+  });
 
   var cancelled = false;
 
   @override
   final Stream<void> notifications;
 
-  final ({int columns, int rows})? Function() _read;
-
   @override
-  Duration get fallbackInterval => const Duration(days: 1);
+  final Duration fallbackInterval;
+
+  final ({int columns, int rows})? Function() _read;
 
   @override
   ({int columns, int rows})? readDimensions() => _read();
