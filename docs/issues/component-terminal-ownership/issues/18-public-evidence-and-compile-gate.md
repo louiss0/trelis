@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 17
 
 **What to build:** Re-establish behavioral evidence at the public seams before compatibility contraction. Extend external positive/negative compile fixtures and native/public behavior evidence so hidden machinery cannot become accidental API.
