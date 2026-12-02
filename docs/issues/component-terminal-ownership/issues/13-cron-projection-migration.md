@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 04
 
 **What to build:** Migrate cron entry, preview and review workflow to projection behavior while preserving the field-cell model and command-aware editing semantics.
