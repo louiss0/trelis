@@ -1,5 +1,10 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'dart:io';
 
+import 'package:trelis/trelis.dart';
+
+/// Public native fixture route for the interactive cron console probe: an
+/// exported structural theme composed with the native recipe, invoked
+/// through the parameterless prompt seam.
 Future<void> main(List<String> args) async {
   final cancelling = args[0].endsWith('-cancel');
   final mode = args[0].startsWith('linear')
@@ -14,11 +19,14 @@ Future<void> main(List<String> args) async {
     count: 1,
     budget: cancelling ? 100000000 : 3,
   );
-  final result = await CronInput(
-    'Schedule',
-    profile: CronProfile.unix,
-    preview: config,
-  ).prompt(mode: mode);
+  final theme = PlainTheme(
+    io: IoRecipe.native(output: stderr),
+    interaction: InteractionPreferences(mode: mode),
+    colors: const ColorPreferences(allowBackgroundQuery: false),
+  );
+  final result = await theme
+      .cronInput('Schedule', profile: CronProfile.unix, preview: config)
+      .prompt();
   if (result is Accepted<CronExpression>) {
     print(result.value.expression);
   } else if (result is Cancelled<CronExpression>) {

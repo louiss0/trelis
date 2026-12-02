@@ -62,7 +62,8 @@ try {
  $before=[NativeProbe]::State()
  Set-Content -Path "$file.ready" -Value ready
  $ready=$false
- for($n=0;$n -lt 150 -and !$ready;$n++){ Start-Sleep -Milliseconds 100; $ready=[NativeProbe]::Screen().Contains('Enter an expression, then /preview') }
+ $readyText = if ($Scenario.StartsWith('rich')) { 'Tab/Shift-Tab move; Enter reviews' } else { 'Enter an expression, then /preview' }
+ for($n=0;$n -lt 150 -and !$ready;$n++){ Start-Sleep -Milliseconds 100; $ready=[NativeProbe]::Screen().Contains($readyText) }
  if(!$ready){throw 'native cron prompt did not become ready'}
  $during=[NativeProbe]::State()
  $parts=$during.Split(':')
@@ -72,7 +73,18 @@ try {
  $cancelling = $Scenario.EndsWith('-cancel')
  $expression = if ($cancelling) { '0 0 31 2 *' } else { '* * * * *' }
  $expected = if ($cancelling) { 'cancelled' } else { $expression }
- [NativeProbe]::Text("$expression`r")
+ if ($Scenario.StartsWith('rich')) {
+  # Rich entry is the field-cell editor: type each field into its cell and
+  # move between cells with Tab; spaces never enter a cell.
+  $cellValues = $expression.Split(' ')
+  for($cellIndex=0;$cellIndex -lt $cellValues.Length;$cellIndex++){
+    if($cellValues[$cellIndex] -ne ''){ [NativeProbe]::Text($cellValues[$cellIndex]) }
+    if($cellIndex -lt $cellValues.Length - 1){ [NativeProbe]::Key([char]9, 9, 0) }
+  }
+  [NativeProbe]::Key([char]13, 13, 0)
+ } else {
+  [NativeProbe]::Text("$expression`r")
+ }
  $found=$false
  for($n=0;$n -lt 100 -and !$found;$n++){ Start-Sleep -Milliseconds 100; $found=[NativeProbe]::Screen().Contains("Review: $expression") }
  if(!$found){throw 'native cron review missing'}

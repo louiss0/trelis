@@ -16,7 +16,11 @@ void main() {
   final fixtureFiles = Directory('test')
       .listSync()
       .whereType<File>()
-      .where((file) => file.path.endsWith('_native_app.dart'))
+      .where(
+        (file) =>
+            file.path.endsWith('_native_app.dart') ||
+            file.path.endsWith('_console_app.dart'),
+      )
       .toList();
 
   // The voiceover probe is a macOS screen-reader hint observation probe, not

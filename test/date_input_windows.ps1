@@ -62,7 +62,8 @@ try {
  $before=[NativeProbe]::State()
  Set-Content -Path "$file.ready" -Value ready
  $ready=$false
- for($n=0;$n -lt 150 -and !$ready;$n++){ Start-Sleep -Milliseconds 100; $ready=[NativeProbe]::Screen().Contains('Enter a date, then review.') }
+ $readyText = if ($Scenario -eq 'rich') { 'Enter one field at a time' } else { 'Enter a date, then review.' }
+ for($n=0;$n -lt 150 -and !$ready;$n++){ Start-Sleep -Milliseconds 100; $ready=[NativeProbe]::Screen().Contains($readyText) }
  if(!$ready){throw 'native date prompt did not become ready'}
  $during=[NativeProbe]::State()
  $parts=$during.Split(':')
