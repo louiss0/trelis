@@ -334,6 +334,69 @@ final class SecretInputProjection extends PresentationProjection {
   final SecretInputSubmission? submission;
 }
 
+/// The semantic kind of one protected-URL-entry presentation notice.
+///
+/// Behavior reports what happened in task language; rendering owns how the
+/// kind is styled, coloured and sequenced. Neither kind ever carries draft
+/// content.
+enum URLInputNoticeKind {
+  /// A protected-channel rejection before editing, such as an unpasteable
+  /// frame.
+  editorWarning,
+
+  /// Submission validation failed; editing may recover with the draft
+  /// retained.
+  validationFailure,
+}
+
+/// Submission-attempt evidence for protected URL entry.
+///
+/// Intentionally carries no value, no length, no caret and no paste
+/// provenance: the draft is protected to avoid disclosing embedded
+/// credentials, so submission evidence records only that an attempt happened.
+final class URLInputSubmission {
+  const URLInputSubmission();
+}
+
+/// One protected-URL presentation notice submitted with a projection.
+final class URLInputNotice {
+  const URLInputNotice(this.kind, this.text);
+
+  final URLInputNoticeKind kind;
+  final DisplayText text;
+}
+
+/// The current presentation state of protected URL entry.
+///
+/// URL projections are disclosure-safe by construction: they never carry the
+/// draft, its length, its caret or its paste provenance, because the draft
+/// may embed credentials.
+final class URLInputProjection extends PresentationProjection {
+  const URLInputProjection({
+    required this.label,
+    this.echoEntry = false,
+    this.notice,
+    this.help,
+    this.helpActive = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+
+  /// Whether this presentation is an entry echo point. Hidden entry echoes
+  /// no content; the fact matters only to transcript evidence of the current
+  /// view.
+  final bool echoEntry;
+
+  /// A one-shot presentation notice produced by the event this projection
+  /// answers, such as a paste rejection or a validation failure.
+  final URLInputNotice? notice;
+
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final URLInputSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;

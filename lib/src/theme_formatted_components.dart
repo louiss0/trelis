@@ -63,6 +63,7 @@ import 'text_input.dart'
         promptProjectionIPAddressInputWithSession,
         promptProjectionNumberInputWithSession,
         promptProjectionPortInputWithSession,
+        promptProjectionURLInputWithSession,
         TimeInput,
         TimezoneSelect,
         URLInput;
@@ -103,6 +104,7 @@ bool projectionNumberInputSliceEnabled = true;
 bool projectionPortInputSliceEnabled = true;
 bool projectionIPAddressInputSliceEnabled = true;
 bool projectionEmailInputSliceEnabled = true;
+bool projectionURLInputSliceEnabled = true;
 
 /// A reusable prompt from the formatted-value family.
 final class ThemeFormattedPrompt<T> {
@@ -430,14 +432,23 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label absolute URL; allowed schemes '
         '${allowedSchemes.join(', ')}.',
-    create: (palette, session, help) => URLInput(
-      label,
-      allowedSchemes: allowedSchemes,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionURLInputSliceEnabled
+        ? promptProjectionURLInputWithSession(
+            session,
+            label: label,
+            allowedSchemes: allowedSchemes,
+            supplementaryHelp: help,
+            colors: palette,
+            structure: structure,
+          )
+        : URLInput(
+            label,
+            allowedSchemes: allowedSchemes,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

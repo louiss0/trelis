@@ -15,7 +15,10 @@ library;
 
 import 'dart:io' show InternetAddress, InternetAddressType;
 
+import 'package:characters/characters.dart';
+
 import 'formatted_values.dart';
+import 'presentation.dart';
 import 'projection_text_input.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -456,5 +459,258 @@ final class ProjectionNumberInput {
       return Future.value(Unavailable<NumericAnswer?>(unavailableReason));
     }
     return promptWithConvention(surface, resolved);
+  }
+}
+
+/// Immutable protected-URL entry configuration.
+///
+/// The draft is hidden throughout editing because it may embed credentials:
+/// no projection ever carries the draft, its length, its caret or its paste
+/// provenance. Application-supplied supplementary help is retained as
+/// immutable configuration for contract compatibility and intentionally not
+/// presented, exactly as the pre-migration component never presented it.
+final class ProjectionURLInput {
+  ProjectionURLInput(
+    this.label, {
+    required Set<String> allowedSchemes,
+    List<String> supplementaryHelp = const [],
+  }) : allowedSchemes = Set.unmodifiable(allowedSchemes),
+       supplementaryHelp = List.unmodifiable(supplementaryHelp) {
+    if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
+      throw ArgumentError.value(label, 'label');
+    }
+    if (allowedSchemes.isEmpty ||
+        allowedSchemes.any((s) => s != 'http' && s != 'https')) {
+      throw ArgumentError.value(allowedSchemes, 'allowedSchemes');
+    }
+  }
+
+  final String label;
+  final Set<String> allowedSchemes;
+  final List<String> supplementaryHelp;
+
+  static const _help =
+      'Help: Enter validates an absolute URL with an allowed scheme. Drafts are hidden; accepted output may describe the host interpretation but makes no availability or reachability claim.';
+
+  String? validate(String value) {
+    const error =
+        'Enter a valid absolute URL with an allowed scheme and no user information.';
+    final match = RegExp(
+      r'^([A-Za-z][A-Za-z0-9+.-]*):\/\/([^\/?#]*)(.*)$',
+      dotAll: true,
+    ).firstMatch(value);
+    if (match == null || !allowedSchemes.contains(match[1]!.toLowerCase())) {
+      return error;
+    }
+    final authority = match[2]!;
+    final tail = match[3]!;
+    if (tail.indexOf('#') != tail.lastIndexOf('#') ||
+        tail.runes.any(
+          (r) =>
+              r < 128 &&
+              !RegExp(r"^[A-Za-z0-9\-._~!$&'()*+,;=:@/?#%]$")
+                  .hasMatch(String.fromCharCode(r)),
+        )) {
+      return error;
+    }
+    if (authority.isEmpty ||
+        authority.contains('@') ||
+        value.runes.any((r) => r <= 32 || (r >= 127 && r <= 159) || r == 92) ||
+        RegExp(r'%(?![0-9A-Fa-f]{2})').hasMatch(value)) {
+      return error;
+    }
+    String host;
+    String rest;
+    if (authority.startsWith('[')) {
+      final end = authority.indexOf(']');
+      if (end < 0) return error;
+      host = authority.substring(1, end);
+      rest = authority.substring(end + 1);
+      final address = InternetAddress.tryParse(host);
+      if (address == null ||
+          address.type != InternetAddressType.IPv6 ||
+          host.contains('%')) {
+        return error;
+      }
+    } else {
+      final colon = authority.indexOf(':');
+      host = colon < 0 ? authority : authority.substring(0, colon);
+      rest = colon < 0 ? '' : authority.substring(colon);
+      if (host.isEmpty || host.contains('%')) return error;
+      if (RegExp(r'^[0-9.]+$').hasMatch(host) && !strictIpv4(host)) {
+        return error;
+      }
+      try {
+        const Uts46().toAscii(host);
+      } on FormatException {
+        return error;
+      }
+    }
+    if (rest.isNotEmpty) {
+      if (!RegExp(r'^:[0-9]+$').hasMatch(rest)) return error;
+      final port = int.tryParse(rest.substring(1));
+      if (port == null || port > 65535) return error;
+    }
+    return null;
+  }
+
+  /// The post-acceptance host interpretation line for a validated value, or
+  /// null when the host is a bracketed literal the contract does not
+  /// describe. Fixed task content derived from the accepted answer;
+  /// rendering owns how and where the line is written.
+  static String? interpretationOf(String value) {
+    final authority = value
+        .substring(value.indexOf('//') + 2)
+        .split(RegExp(r'[/\?#]'))
+        .first;
+    if (authority.startsWith('[')) return null;
+    final host = authority.split(':').first;
+    const idna = Uts46();
+    return 'Host interpretation -- Unicode: ${idna.toUnicode(host)}; ASCII: ${idna.toAscii(host)}.';
+  }
+
+  Future<PromptResult<String>> prompt(PromptSurface surface) async {
+    // The hidden draft. Editing is defined over grapheme clusters; neither
+    // value nor caret ever enters a projection.
+    var chars = <String>[];
+    var caret = 0;
+    var helpVisible = false;
+
+    void emit({
+      bool echoEntry = false,
+      URLInputNotice? notice,
+      URLInputSubmission? submission,
+    }) {
+      surface.present(
+        URLInputProjection(
+          label: DisplayText.from(label),
+          echoEntry: echoEntry,
+          notice: notice,
+          help: helpVisible
+              ? [for (final line in _help.split('\n')) DisplayText.from(line)]
+              : null,
+          helpActive: helpVisible,
+          submission: submission,
+        ),
+      );
+    }
+
+    /// Inserts [text] into the hidden draft, resegmenting grapheme clusters
+    /// so fragmented input joins the cluster it completes. Returns the
+    /// notice a rejection produces, or null when the insertion happened.
+    URLInputNotice? insert(String text, bool paste) {
+      if (paste && text.runes.any((rune) => rune < 32 || rune == 127)) {
+        return URLInputNotice(
+          URLInputNoticeKind.editorWarning,
+          DisplayText.from('Paste rejected: single-line printable text only.'),
+        );
+      }
+      final added = text.characters.toList();
+      chars.insertAll(caret, added);
+      final caretOffset = chars.take(caret + added.length).join().length;
+      final joined = chars.join().characters.toList();
+      var offset = 0;
+      var newCaret = 0;
+      for (var index = 0; index < joined.length; index++) {
+        final end = offset + joined[index].length;
+        if (offset < caretOffset) newCaret = index + 1;
+        offset = end;
+      }
+      chars = joined;
+      caret = newCaret;
+      return null;
+    }
+
+    emit(echoEntry: true);
+    while (true) {
+      final event = await surface.nextEvent();
+      if (event is PromptInputFailureEvent) {
+        Error.throwWithStackTrace(event.error, event.stackTrace);
+      }
+      if (event is PromptInputEndedEvent) return InputEnded<String>();
+      if (event is PromptRejectedInputEvent) {
+        emit(
+          echoEntry: true,
+          notice: URLInputNotice(
+            URLInputNoticeKind.editorWarning,
+            DisplayText.from(event.reason),
+          ),
+        );
+        continue;
+      }
+      if (event is PromptTextEvent) {
+        if (!helpVisible) {
+          final rejection = insert(event.text, event.paste);
+          emit(echoEntry: true, notice: rejection);
+        }
+        continue;
+      }
+      if (event is PromptIgnoredInputEvent) {
+        emit(echoEntry: true);
+        continue;
+      }
+      if (event is! PromptKeyEvent) continue;
+
+      final key = event.key;
+      if (key == PromptSurfaceKey.interrupt) return Interrupted<String>();
+      if (key == PromptSurfaceKey.escape) {
+        if (helpVisible) {
+          helpVisible = false;
+          emit();
+          continue;
+        }
+        return Cancelled<String>();
+      }
+      if (key == PromptSurfaceKey.help) {
+        if (!helpVisible) {
+          helpVisible = true;
+          emit();
+        }
+        continue;
+      }
+      if (helpVisible) continue;
+
+      if (key == PromptSurfaceKey.enter) {
+        final value = chars.join();
+        const submission = URLInputSubmission();
+        final error = validate(value);
+        if (error != null) {
+          // Editing recovers with the draft retained; the re-entered editing
+          // session places the caret at the end exactly as the pre-migration
+          // editor did when validation returned the draft for repair.
+          caret = chars.length;
+          emit(
+            submission: submission,
+            notice: URLInputNotice(
+              URLInputNoticeKind.validationFailure,
+              DisplayText.from(error),
+            ),
+          );
+          continue;
+        }
+        emit(submission: submission);
+        return Accepted<String>(value);
+      }
+
+      if (key == PromptSurfaceKey.arrowLeft) {
+        if (caret > 0) caret--;
+      } else if (key == PromptSurfaceKey.arrowRight) {
+        if (caret < chars.length) caret++;
+      } else if (key == PromptSurfaceKey.home) {
+        caret = 0;
+      } else if (key == PromptSurfaceKey.end) {
+        caret = chars.length;
+      } else if (key == PromptSurfaceKey.backspace) {
+        if (caret > 0) {
+          caret--;
+          chars.removeAt(caret);
+        }
+      } else if (key == PromptSurfaceKey.delete) {
+        if (caret < chars.length) chars.removeAt(caret);
+      }
+      // Keys this component does not use are ignored input: they neither
+      // edit the draft nor suppress the echo point every key produces.
+      emit(echoEntry: true);
+    }
   }
 }

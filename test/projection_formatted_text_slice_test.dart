@@ -4,7 +4,8 @@ import 'package:trelis/src/theme_formatted_components.dart'
         projectionEmailInputSliceEnabled,
         projectionIPAddressInputSliceEnabled,
         projectionNumberInputSliceEnabled,
-        projectionPortInputSliceEnabled;
+        projectionPortInputSliceEnabled,
+        projectionURLInputSliceEnabled;
 import 'package:trelis/trelis.dart';
 
 void main() {
@@ -14,12 +15,14 @@ void main() {
       projectionPortInputSliceEnabled = true;
       projectionIPAddressInputSliceEnabled = true;
       projectionEmailInputSliceEnabled = true;
+      projectionURLInputSliceEnabled = true;
     });
     tearDown(() {
       projectionNumberInputSliceEnabled = true;
       projectionPortInputSliceEnabled = true;
       projectionIPAddressInputSliceEnabled = true;
       projectionEmailInputSliceEnabled = true;
+      projectionURLInputSliceEnabled = true;
     });
 
     final richProfile = OutputProfile(
@@ -44,6 +47,7 @@ void main() {
       projectionPortInputSliceEnabled = projection;
       projectionIPAddressInputSliceEnabled = projection;
       projectionEmailInputSliceEnabled = projection;
+      projectionURLInputSliceEnabled = projection;
       final output = StringBuffer();
       final io = IoRecipe.scripted(
         input: Stream.value(input),
@@ -475,6 +479,160 @@ void main() {
           input: '',
           invoke: (t) => invoke(t),
           reason: 'number input end',
+        );
+      });
+    });
+
+    group('url input', () {
+      Future<PromptResult<Object?>> invoke(StructuralTheme theme) =>
+          theme.urlInput('URL', allowedSchemes: const {'https'}).prompt();
+
+      test(
+        'acceptance with host interpretation matches in every form',
+        () async {
+          for (final interaction in [linear, rich, automatic, screenReader]) {
+            await expectParity(
+              interaction: interaction,
+              profile: interaction == rich || interaction == automatic
+                  ? richProfile
+                  : const OutputProfile(),
+              input: 'https://example.com/\r',
+              invoke: invoke,
+              reason: 'url accept',
+            );
+          }
+        },
+      );
+
+      test('IDNA host interpretation matches', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'https://faß.de/\r',
+          invoke: invoke,
+          reason: 'url idna',
+        );
+      });
+
+      test('bracketed literal host writes no interpretation', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'https://[::1]/\r',
+          invoke: invoke,
+          reason: 'url bracketed',
+        );
+      });
+
+      test('credential rejection never discloses the draft', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'https://user:sensitive@example.com/\r\x03',
+          invoke: invoke,
+          reason: 'url credentials',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: 'https://user:sensitive@example.com/\r\x03',
+          invoke: invoke,
+          reason: 'url credentials rich',
+        );
+      });
+
+      test('validation failure retains the hidden draft for repair', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'https://example.com\x1b[D\x1b[D@\r\x7f\x1b\x03',
+          invoke: invoke,
+          reason: 'url repair',
+        );
+      });
+
+      test('paste provenance and rejection match', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\x1b[200~https://example.com/\x1b[201~\r',
+          invoke: invoke,
+          reason: 'url paste accept',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\x1b[200~https://a\nb\x1b[201~\x03',
+          invoke: invoke,
+          reason: 'url paste newline rejection',
+        );
+      });
+
+      test('help in rich and linear forms matches', () async {
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1bOP\x1bhttps://example.com/\r',
+          invoke: invoke,
+          reason: 'url rich help',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\x1bOP\x1bhttps://example.com/\r',
+          invoke: invoke,
+          reason: 'url linear help key',
+        );
+      });
+
+      test('slash text is ordinary hidden input, never a command', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '/cancel\r\x03',
+          invoke: invoke,
+          reason: 'url slash not command',
+        );
+      });
+
+      test('cancellation, interruption and input end match', () async {
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: '\x1b',
+          invoke: invoke,
+          reason: 'url escape cancel',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '\x1b',
+          invoke: invoke,
+          reason: 'url linear escape cancel',
+        );
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: '',
+          invoke: invoke,
+          reason: 'url input end',
+        );
+      });
+
+      test('editing keys produce no disclosure in either form', () async {
+        await expectParity(
+          interaction: linear,
+          profile: const OutputProfile(),
+          input: 'abc\x1b[D\x7f\x03',
+          invoke: invoke,
+          reason: 'url linear editing keys',
+        );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          input: 'abc\x1b[D\x7f\x03',
+          invoke: invoke,
+          reason: 'url rich editing keys',
         );
       });
     });

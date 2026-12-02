@@ -241,3 +241,292 @@ Future<PromptResult<NumericAnswer?>> promptProjectionNumberInputWithSession(
     structure: structure,
   );
 }
+
+/// Session-backed adapter implementing the prompt-surface seam for protected
+/// URL entry.
+///
+/// Hidden URL entry echoes no draft content in any interaction form, so this
+/// adapter owns a small presentation surface: the structural opening, the
+/// line ending each submission produces, validation and editor notices,
+/// modal help, and the post-acceptance host interpretation. The draft, its
+/// length, its caret and its paste provenance never reach output or
+/// transcript history.
+final class ProjectionURLInputSessionAdapter implements PromptSurface {
+  ProjectionURLInputSessionAdapter({
+    required StringSink output,
+    required SharedTerminalReader keys,
+    required TerminalSession? session,
+    required OutputProfile? profile,
+    required TerminalResizeObserver? resizeObserver,
+    required this.colors,
+    required this.structure,
+    required this.interaction,
+    required this.label,
+    this.transcript,
+  }) : runtime = ProjectionSessionRuntime(
+         output: output,
+         keys: keys,
+         session: session,
+         profile: profile,
+         interaction: interaction,
+         resizeObserver: resizeObserver,
+       );
+
+  /// The shared runtime seam: session-coordinated writing, modal help,
+  /// resize repaint and writer-failure propagation.
+  final ProjectionSessionRuntime runtime;
+  final ColorTheme colors;
+  final PromptStructure structure;
+  @override
+  final PromptSurfaceInteraction interaction;
+  final String label;
+  final TextInputTranscript? transcript;
+
+  OutputProfile? get profile => runtime.profile;
+
+  bool _helpActive = false;
+
+  /// The persistent workflow spine, mirroring the pre-migration component's
+  /// single spine for the opening, validation lines and the host
+  /// interpretation. Editor notices and help content use fresh spines
+  /// exactly as the legacy editor's event writes did.
+  _StructureSpine? _workflowSpine;
+
+  _StructureSpine _spine() => _structureSpine(
+    profile,
+    structure: structure,
+    width: switch (profile) {
+      null => null,
+      final value => _textInputWidth(value),
+    },
+    background: colors.background,
+    border: colors.border,
+    session: runtime.session,
+  );
+
+  /// A fresh spine for editor events, mirroring the legacy editor's
+  /// per-event spine construction: no session, so screen-reader suppression
+  /// never applies to editor notices or help content.
+  _StructureSpine _eventSpine() => _StructureSpine(
+    structure: structure,
+    ascii: _structureAscii(profile),
+    width: switch (profile) {
+      null => null,
+      final value => _textInputWidth(value),
+    },
+    background: colors.background,
+    border: colors.border,
+    outputProfile: profile,
+  );
+
+  void open() {
+    void writeOpening() {
+      final spine = _workflowSpine = _spine();
+      _writeStructureIntro(
+        spine,
+        runtime.output,
+        parts: (
+          title: '$label.',
+          guidance: 'Enter an absolute URL. Draft is hidden to avoid disclosing embedded credentials. F1 opens help. No network check is performed.',
+        ),
+        foreground: colors.foreground,
+      );
+    }
+
+    runtime.write(writeOpening);
+    transcript?._event(TextInputPresentationEventKind.opened, text: label);
+  }
+
+  @override
+  Future<PromptInputEvent> nextEvent() async {
+    try {
+      final key = await runtime.keys.next();
+      if (key == null) {
+        return const PromptInputEndedEvent();
+      }
+      final event = decodePromptInputKey(key);
+      if (event is PromptKeyEvent &&
+          event.key == PromptSurfaceKey.enter &&
+          !_helpActive) {
+        // Hidden entry ends its line on submission exactly like the legacy
+        // editor did; while modal help owns input the gesture is swallowed
+        // before reaching the editor and no line ending is written.
+        runtime.write(() => runtime.output.writeln());
+      }
+      return event;
+    } catch (error, stackTrace) {
+      return PromptInputFailureEvent(error, stackTrace);
+    }
+  }
+
+  @override
+  void present(PresentationProjection projection) {
+    if (projection is! URLInputProjection) {
+      throw ArgumentError.value(
+        projection,
+        'projection',
+        'URL input behavior submitted an unknown projection.',
+      );
+    }
+    _helpActive = projection.helpActive;
+    // Protected entries never cross the recording boundary as their draft,
+    // length, caret or paste provenance; the transcript keeps only the safe
+    // marker.
+    transcript?._view(
+      const TextInputCurrentView(
+        text: '<private entry>',
+        caret: 0,
+        containsPaste: false,
+      ),
+    );
+    if (projection.submission != null) {
+      transcript?._event(
+        TextInputPresentationEventKind.submitted,
+        text: null,
+        isLiteral: false,
+        containsPaste: false,
+      );
+    }
+    final notice = projection.notice;
+    if (notice != null && notice.kind == URLInputNoticeKind.validationFailure) {
+      transcript?._event(
+        TextInputPresentationEventKind.validation,
+        text: notice.text.value,
+      );
+    }
+    if (projection.help != null) {
+      transcript?._event(TextInputPresentationEventKind.help);
+    }
+
+    final modalHelp = runtime.presentModalHelp(
+      helpActive: projection.helpActive,
+      writeHelp: () {
+        runtime.write(() {
+          _eventSpine().write(
+            runtime.output,
+            projection.help?.map((line) => line.value).join('\n') ?? '',
+            foreground: colors.muted,
+            closes: true,
+            prose: true,
+          );
+        });
+      },
+      repaintPrompt: () {},
+    );
+    if (modalHelp != ProjectionModalHelpPresentation.notModal) return;
+
+    if (notice == null) return;
+    runtime.write(() {
+      switch (notice.kind) {
+        case URLInputNoticeKind.editorWarning:
+          _eventSpine().write(
+            runtime.output,
+            notice.text.value,
+            foreground: colors.muted,
+            closes: true,
+            compact: true,
+            event: StageEvent.warning,
+            prose: true,
+          );
+        case URLInputNoticeKind.validationFailure:
+          _workflowSpine?.write(
+            runtime.output,
+            notice.text.value,
+            foreground: colors.error,
+            closes: true,
+            event: StageEvent.warning,
+          );
+      }
+    });
+  }
+
+  /// Writes the post-acceptance host interpretation through the workflow
+  /// spine, exactly as the pre-migration component wrote it after its hidden
+  /// editing session returned. Bracketed literal hosts produce no line.
+  void writeAcceptanceInterpretation(String value) {
+    final text = ProjectionURLInput.interpretationOf(value);
+    if (text == null) return;
+    runtime.write(() {
+      _workflowSpine?.write(
+        runtime.output,
+        text,
+        foreground: colors.success,
+        closes: true,
+        event: StageEvent.state,
+      );
+    });
+  }
+
+  void finish() {
+    runtime.finishRendering();
+  }
+}
+
+/// Runs the projection-based protected URL entry behavior through the owned
+/// session.
+Future<PromptResult<String>> promptProjectionURLInputWithSession(
+  TerminalSession session, {
+  required String label,
+  required Set<String> allowedSchemes,
+  List<String> supplementaryHelp = const [],
+  required ColorTheme colors,
+  required PromptStructure structure,
+}) => session._promptRunner<String>((
+  source,
+  mode, {
+  outputProfile,
+  keys,
+  session,
+}) async {
+  final scripted = source as ScriptedInput;
+  final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
+  final resolution = resolveProjectionInteraction(
+    profile: effectiveProfile,
+    mode: mode,
+    screenReader: session?._screenReader == true,
+  );
+  final interaction = resolution.interaction;
+  if (interaction == null) {
+    return Unavailable<String>(resolution.unavailableReason!);
+  }
+  final adapter = ProjectionURLInputSessionAdapter(
+    output: scripted.output,
+    keys: keys!,
+    session: session,
+    profile: effectiveProfile,
+    resizeObserver: interaction == PromptSurfaceInteraction.rich
+        ? scripted.resizeObserver
+        : null,
+    colors: colors,
+    structure: structure,
+    interaction: interaction,
+    label: label,
+    transcript: scripted.transcript,
+  );
+  adapter.open();
+  adapter.runtime.startRendering();
+  final PromptResult<String> result;
+  try {
+    result = await ProjectionURLInput(
+      label,
+      allowedSchemes: allowedSchemes,
+      supplementaryHelp: supplementaryHelp,
+    ).prompt(adapter);
+    final transcript = scripted.transcript;
+    if (transcript != null) {
+      if (result is Cancelled<String>) {
+        transcript._event(TextInputPresentationEventKind.cancelled);
+      } else if (result is Interrupted<String>) {
+        transcript._event(TextInputPresentationEventKind.interrupted);
+      } else if (result is InputEnded<String>) {
+        transcript._event(TextInputPresentationEventKind.inputEnded);
+      }
+    }
+  } finally {
+    adapter.finish();
+  }
+  if (result is Accepted<String>) {
+    adapter.writeAcceptanceInterpretation(result.value);
+  }
+  return result;
+});
