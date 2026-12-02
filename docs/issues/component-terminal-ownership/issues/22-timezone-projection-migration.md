@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 09
 
 **What to build:** Migrate TimezoneSelect to environment-agnostic projection behavior on top of the migrated search/choice seam, preserving canonical timezone identity and candidate/filtering behavior while rendering owns geometry, glyphs, colour and placement.
