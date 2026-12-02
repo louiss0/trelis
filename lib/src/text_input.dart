@@ -20,9 +20,12 @@ import 'projection_keybind.dart';
 import 'projection_boolean.dart';
 import 'projection_choice.dart';
 import 'projection_cron_input.dart';
+import 'projection_date_input.dart';
+import 'projection_duration_input.dart';
 import 'projection_multiline.dart';
 import 'projection_secret_input.dart';
 import 'projection_slider.dart';
+import 'projection_time_input.dart';
 import 'projection_text_input.dart';
 import 'prompt_input_decoding.dart';
 import 'prompt_result.dart';
@@ -39,6 +42,9 @@ export 'cron_domain.dart'
         CronPreviewConfig,
         CronPreviewStatus,
         CronProfile;
+export 'date_value.dart'
+    show CivilDate, DateCalendar, DateDigits, DateFieldOrder;
+export 'duration_value.dart';
 import 'state_help_presentation.dart'
     show
         ChoicePresentation,
@@ -48,6 +54,8 @@ import 'state_help_presentation.dart'
         renderChoiceRow;
 import 'cron_domain.dart';
 import 'cron_field_cells.dart';
+import 'date_value.dart';
+import 'duration_value.dart';
 import 'shared_terminal.dart';
 import 'terminal_io.dart';
 import 'text_measurement.dart';
@@ -71,12 +79,15 @@ part 'tree_order.dart';
 part 'projection_session_runtime.dart';
 part 'projection_boolean_surface.dart';
 part 'projection_choice_surface.dart';
+part 'projection_date_input_surface.dart';
 part 'projection_multiline_surface.dart';
 part 'projection_text_input_surface.dart';
+part 'projection_duration_input_surface.dart';
 part 'projection_secret_input_surface.dart';
 part 'projection_slider_surface.dart';
 part 'projection_key_capture_surface.dart';
 part 'projection_cron_input_surface.dart';
+part 'projection_time_input_surface.dart';
 
 part 'key_capture.dart';
 
