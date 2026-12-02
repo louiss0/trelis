@@ -1,7 +1,5 @@
 part of 'text_input.dart';
 
-final class _MaskWorkLimit implements Exception {}
-
 /// The interaction stage that requested component help from [MaskedInput].
 ///
 /// Help leads with the stage so slot editing, submission, interpretation and
@@ -229,7 +227,7 @@ final class MaskedInput {
           terminal: terminal,
           outputProfile: outputProfile,
         );
-      } on _MaskWorkLimit {
+      } on MaskDecodingWorkLimit {
         return Unavailable('Mask decoding work limit exceeded.');
       }
     }
@@ -281,7 +279,7 @@ final class MaskedInput {
       } finally {
         _terminalActive = false;
       }
-    } on _MaskWorkLimit {
+    } on MaskDecodingWorkLimit {
       return Unavailable('Mask decoding work limit exceeded.');
     } finally {
       _active = false;
@@ -340,77 +338,8 @@ final class MaskedInput {
       .map((e) => 'slot ${e.$1 + 1}: ${e.$2.isEmpty ? "empty" : e.$2}')
       .join(', ');
 
-  List<MaskedValue> _decode(String text, {MaskInterpretation? as}) {
-    final activeInterpretation = as ?? interpretation;
-    final matches = <MaskedValue>[];
-    if (text.length > 4096 || templates.length > 256) throw _MaskWorkLimit();
-    final chars = text.characters.toList();
-    var work = 0;
-    for (final template in templates) {
-      if (template.elements.length > 256) throw _MaskWorkLimit();
-      for (final formatted in [false, true]) {
-        if ((activeInterpretation == MaskInterpretation.raw && formatted) ||
-            (activeInterpretation == MaskInterpretation.formatted &&
-                !formatted)) {
-          continue;
-        }
-        final slots = <String>[];
-        void decode(int elementIndex, int offset) {
-          if (++work > 10000 || matches.length >= 256) throw _MaskWorkLimit();
-          if (elementIndex == template.elements.length) {
-            if (offset != chars.length) return;
-            var i = 0;
-            final result = template.elements
-                .map((e) => e is MaskLiteral ? e.text : slots[i++])
-                .join();
-            final value = MaskedValue(
-              template.name,
-              slots,
-              result,
-              interpretation: formatted
-                  ? MaskInterpretation.formatted
-                  : MaskInterpretation.raw,
-            );
-            if (!matches.any(
-              (m) =>
-                  m.template == value.template &&
-                  m.slots.length == value.slots.length &&
-                  m.slots.indexed.every((e) => e.$2 == value.slots[e.$1]),
-            )) {
-              matches.add(value);
-            }
-            return;
-          }
-          final element = template.elements[elementIndex];
-          if (element is MaskLiteral) {
-            if (!formatted) {
-              decode(elementIndex + 1, offset);
-            } else {
-              final literal = element.text.characters.toList();
-              if (offset + literal.length <= chars.length &&
-                  literal.indexed.every((e) => e.$2 == chars[offset + e.$1])) {
-                decode(elementIndex + 1, offset + literal.length);
-              }
-            }
-          } else if (element is MaskSlot) {
-            if (!element.required) {
-              slots.add('');
-              decode(elementIndex + 1, offset);
-              slots.removeLast();
-            }
-            if (offset < chars.length && element.accepts(chars[offset])) {
-              slots.add(chars[offset]);
-              decode(elementIndex + 1, offset + 1);
-              slots.removeLast();
-            }
-          }
-        }
-
-        decode(0, 0);
-      }
-    }
-    return matches;
-  }
+  List<MaskedValue> _decode(String text, {MaskInterpretation? as}) =>
+      decodeMaskedValues(text, templates, interpretation: as ?? interpretation);
 
   Future<PromptResult<MaskedValue>> _interactive(
     ScriptedInput source,
@@ -452,7 +381,7 @@ final class MaskedInput {
       late final List<MaskedValue> matches;
       try {
         matches = _decode(draft);
-      } on _MaskWorkLimit {
+      } on MaskDecodingWorkLimit {
         out.warning(
           'Mask decoding work limit exceeded; draft preserved: $draft',
         );
@@ -591,7 +520,7 @@ final class MaskedInput {
         selected = null;
         try {
           matches = _decode(draft);
-        } on _MaskWorkLimit {
+        } on MaskDecodingWorkLimit {
           matches = [];
           out.warning(
             'Mask decoding work limit exceeded; draft preserved: $draft',
@@ -660,7 +589,7 @@ final class MaskedInput {
         selected = null;
         try {
           matches = _decode(slots.join());
-        } on _MaskWorkLimit {
+        } on MaskDecodingWorkLimit {
           matches = [];
           out.warning(
             'Mask decoding work limit exceeded; draft preserved: $draft',
@@ -965,7 +894,7 @@ final class MaskedInput {
             try {
               matches = _decode(paste);
               break;
-            } on _MaskWorkLimit {
+            } on MaskDecodingWorkLimit {
               out.warning(
                 'Mask decoding work limit exceeded; edit preserved paste: $paste',
               );
@@ -1093,7 +1022,7 @@ final class MaskedInput {
               late final List<MaskedValue> matches;
               try {
                 matches = _decode(slots.join(), as: MaskInterpretation.raw);
-              } on _MaskWorkLimit {
+              } on MaskDecodingWorkLimit {
                 out.warning(
                   'Mask decoding work limit exceeded; slots preserved for correction.',
                 );
@@ -1190,7 +1119,7 @@ final class MaskedInput {
               );
             }
             ambiguityAnnounced = ambiguous;
-          } on _MaskWorkLimit {
+          } on MaskDecodingWorkLimit {
             out.warning(
               'Mask decoding work limit exceeded; slots preserved for correction.',
             );
@@ -1323,7 +1252,7 @@ final class MaskedInput {
       late final List<MaskedValue> matches;
       try {
         matches = _decode(value);
-      } on _MaskWorkLimit {
+      } on MaskDecodingWorkLimit {
         out.warning(
           'Mask decoding work limit exceeded; draft preserved: $value',
         );

@@ -505,6 +505,118 @@ final class TagInputProjection extends PresentationProjection {
   final int? tagIndex;
 }
 
+/// The kind of one immutable masked-input presentation fact.
+enum MaskedInputProjectionKind {
+  /// A stage opening with a title and body.
+  opening,
+
+  /// A stage heading.
+  heading,
+
+  /// Compact interaction guidance.
+  hint,
+
+  /// A warning or validation notice.
+  warning,
+
+  /// An ordinary transcript row.
+  line,
+
+  /// The current template-constrained draft view.
+  draft,
+
+  /// The fixed-template opening, compact hint and first draft view as one
+  /// presentation fact so rendering can apply the structure-dependent order.
+  fixedOpening,
+}
+
+/// The semantic category of a masked-input row.
+enum MaskedInputNoticeKind {
+  workflowGuidance,
+  state,
+  selection,
+  invalidMask,
+  ambiguousValue,
+  invalidChoice,
+  invalidSlot,
+  requiredIncomplete,
+  pasteRejected,
+  pasteResolution,
+  ambiguityReopened,
+  workLimit,
+}
+
+/// One width-independent piece of the masked draft.
+final class MaskedInputDraftPiece {
+  const MaskedInputDraftPiece.literal(this.text)
+    : slotIndex = null,
+      slotValue = null,
+      slotDescription = null,
+      focused = false;
+
+  const MaskedInputDraftPiece.slot({
+    required this.text,
+    required this.slotIndex,
+    required this.slotValue,
+    required this.slotDescription,
+    required this.focused,
+  });
+
+  /// The inline text of this piece; a focused slot includes its brackets.
+  final String text;
+
+  /// Null for literal formatting; otherwise the zero-based slot index.
+  final int? slotIndex;
+  final String? slotValue;
+  final String? slotDescription;
+  final bool focused;
+
+  bool get isLiteral => slotIndex == null;
+}
+
+/// The immutable draft facts needed to render a masked value at any width.
+final class MaskedInputDraftView {
+  MaskedInputDraftView({
+    required this.templateName,
+    required List<MaskedInputDraftPiece> pieces,
+    required this.slotCount,
+    required this.focus,
+    required this.focusCue,
+  }) : pieces = List.unmodifiable(pieces);
+
+  final String templateName;
+  final List<MaskedInputDraftPiece> pieces;
+  final int slotCount;
+  final int focus;
+  final String focusCue;
+
+  bool get caretAtEnd => focus >= slotCount;
+}
+
+/// One masked-input presentation fact.
+///
+/// Behavior supplies semantic rows and immutable draft facts. Rendering owns
+/// structure, colour, width-dependent wrapping and terminal output ownership.
+final class MaskedInputProjection extends PresentationProjection {
+  const MaskedInputProjection({
+    required this.label,
+    required this.kind,
+    this.noticeKind = MaskedInputNoticeKind.state,
+    this.text,
+    this.title,
+    this.body,
+    this.draft,
+  });
+
+  final DisplayText label;
+  final MaskedInputProjectionKind kind;
+  final MaskedInputNoticeKind noticeKind;
+  final DisplayText? text;
+  final DisplayText? title;
+  final DisplayText? body;
+  final MaskedInputDraftView? draft;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
