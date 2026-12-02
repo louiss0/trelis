@@ -61,7 +61,8 @@ import 'text_input.dart'
         TerminalSession,
         TimeInput,
         TimezoneSelect,
-        URLInput;
+        URLInput,
+        promptProjectionDurationInputWithSession;
 import 'theme_session.dart'
     show
         ThemeFeedbackHandle,
@@ -69,6 +70,13 @@ import 'theme_session.dart'
         ThemeResolvedCallback,
         ThemeSession,
         ThemeSessionHandle;
+
+/// Temporary migrate-phase switch for the internal projection duration slice.
+///
+/// This hook is intentionally absent from the public barrel. Focused tests use
+/// it to compare the legacy implementation while the compatibility seam remains
+/// available during migration.
+bool projectionDurationInputSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -501,18 +509,32 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${durationMode == DurationInputMode.elapsed ? 'elapsed' : 'calendar-relative'} '
         'duration entry with a textual interpretation.',
-    create: (palette, session, help) => DurationInput(
-      label,
-      durationMode: durationMode,
-      signed: signed,
-      allowZero: allowZero,
-      minimumMicroseconds: minimumMicroseconds,
-      initialValue: initialValue,
-      colors: palette,
-      structure: structure,
-      instructions: instructions,
-      supplementaryHelp: help,
-    ).prompt(session: session),
+    create: (palette, session, help) => projectionDurationInputSliceEnabled
+        ? promptProjectionDurationInputWithSession(
+            session,
+            label: label,
+            durationMode: durationMode,
+            signed: signed,
+            allowZero: allowZero,
+            minimumMicroseconds: minimumMicroseconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          )
+        : DurationInput(
+            label,
+            durationMode: durationMode,
+            signed: signed,
+            allowZero: allowZero,
+            minimumMicroseconds: minimumMicroseconds,
+            initialValue: initialValue,
+            colors: palette,
+            structure: structure,
+            instructions: instructions,
+            supplementaryHelp: help,
+          ).prompt(session: session),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

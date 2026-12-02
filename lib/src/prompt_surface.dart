@@ -164,6 +164,74 @@ final class TextInputProjection extends PresentationProjection {
   final TextInputSubmission? submission;
 }
 
+/// Submission-attempt evidence carried with a duration-input projection.
+final class DurationInputSubmission {
+  const DurationInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable state of a duration input.
+///
+/// The interpretation of the current draft is a behavioral fact: the same
+/// interpretation is available to rich, linear and screen-reader
+/// presentations. How it is presented — live rows withdrawn and redrawn in
+/// rich interaction, committed transcript lines in linear interaction — is
+/// rendering machinery's concern.
+final class DurationInputProjection extends PresentationProjection {
+  const DurationInputProjection({
+    required this.label,
+    required this.editable,
+    required this.caret,
+    required this.length,
+    required this.interpretation,
+    required this.interpretationUnavailable,
+    required this.interpretationInTranscript,
+    this.validation,
+    this.notice,
+    this.help,
+    this.helpActive = false,
+    this.containsPaste = false,
+    this.submission,
+  });
+
+  final DisplayText label;
+  final TextInputEditableRegion editable;
+  final int caret;
+  final int length;
+
+  /// The textual interpretation of the current draft.
+  final String interpretation;
+
+  /// Whether the draft currently has no valid interpretation.
+  final bool interpretationUnavailable;
+
+  /// Whether this cycle commits the interpretation to a linear transcript.
+  ///
+  /// Editing cycles commit the interpretation before the editable report;
+  /// paste-rejection, help and dismissal-continuation cycles do not. Rich
+  /// interaction ignores this fact: the interpretation is live state of the
+  /// rewritten region instead.
+  final bool interpretationInTranscript;
+
+  /// A submission validation failure, rendered as validation evidence.
+  final DisplayText? validation;
+
+  /// An editing-time refusal such as a paste or insertion rejection,
+  /// rendered as a compact warning event rather than validation.
+  final DisplayText? notice;
+  final List<DisplayText>? help;
+  final bool helpActive;
+  final bool containsPaste;
+  final DurationInputSubmission? submission;
+}
+
 /// The narrow surface available to component behavior for one active period.
 abstract interface class PromptSurface {
   PromptSurfaceInteraction get interaction;
