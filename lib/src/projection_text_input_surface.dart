@@ -360,7 +360,10 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       writeHelp: () {
         runtime.write(() {
           if (!runtime.alternateScreenTransient) {
-            runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u');
+            if (_richLiveRowsDrawn) {
+              runtime.output.write('\x1b[s\n\r\x1b[J\x1b[u');
+              _richLiveRowsDrawn = false;
+            }
             runtime.output.write('\r\x1b[2K\n');
           }
           _spine().write(

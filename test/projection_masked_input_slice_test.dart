@@ -376,6 +376,13 @@ void main() {
           input: '12\r2\r\r',
           reason: 'rich adaptive template disambiguation',
         );
+        await expectParity(
+          interaction: rich,
+          profile: richProfile,
+          templates: adaptiveTemplates(),
+          input: '12\r\x1bOP\x1b2\r\r',
+          reason: 'rich adaptive nested template help',
+        );
       });
 
       test('ambiguity reopening and paste resolution match', () async {
