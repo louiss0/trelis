@@ -80,7 +80,7 @@ import 'theme_session.dart'
 bool projectionDurationInputSliceEnabled = true;
 
 /// Temporary migrate-phase switch for the internal projection time slice.
-bool projectionTimeInputSliceEnabled = false;
+bool projectionTimeInputSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
