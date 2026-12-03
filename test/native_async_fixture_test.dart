@@ -6,7 +6,6 @@ import 'package:test/test.dart';
 
 import 'support/bounded_wait.dart';
 
-import 'autocomplete_native_app.dart' as autocomplete;
 import 'search_select_native_app.dart' as search_select;
 
 final _richProfile = OutputProfile(
@@ -15,35 +14,6 @@ final _richProfile = OutputProfile(
 );
 
 void main() {
-  test('autocomplete keeps current suggestions after stale response', () async {
-    final input = StreamController<String>();
-    final output = StringBuffer();
-    final result =
-        Autocomplete(
-          'Name',
-          suggestions: autocomplete.controlledSuggestions('stale'),
-        ).prompt(
-          source: ScriptedInput(
-            input.stream,
-            output,
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
-    input.add('a');
-    await pumpEventQueue();
-    input.add('b');
-    await pumpEventQueue();
-    input.add('\x1b[B\r\r');
-    expect(
-      (await result.timeout(
-        const Duration(seconds: 2),
-      ) as Accepted<String>).value,
-      'Current',
-    );
-    await input.close();
-  });
-
   test('search recovers after a failed query', () async {
     final input = StreamController<String>();
     final output = StringBuffer();
