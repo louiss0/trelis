@@ -16,3 +16,25 @@ Blocked by: 18
 - [ ] Migration documentation clearly distinguishes stable public composition from removed temporary compatibility seams and describes the final ownership model.
 - [ ] All specifications, tracker answers, compile fixtures, static analysis, formatting, documentation-link checks, issue-tracker validation and the full test suite are green after contraction.
 - [ ] Record actual public-behavior verification, source revision, environment, results, and evidence limitations in the Answer; do not treat implementation or publication alone as a test pass.
+
+## Comments
+
+### Progress checkpoint (branch component-ownership/19-legacy-contraction, in progress — NOT resolved)
+
+Completed and verified milestones, each committed on this branch:
+
+1. `5eab274` — TerminalEnvironment renamed to IoEnvironment repo-wide; the migration typedef alias is removed. Full analyze clean; targeted tests green.
+2. `501f161` — All projection*SliceEnabled temporary switches and the legacy fallback branches in the six theme component libraries are deleted; the projection implementation is now the only themed route. The migration-only byte-comparison parity oracle suites (16 slice/edge files) are deleted as the ticket directs; the multiline resize file was rewritten to keep its two pure public-projection resize evidence tests while dropping its oracle legs. Full `dart test` run green (~6,060 tests, 0 failures), analyze clean, format clean.
+3. `8580be8` — Environment-as-recipe compatibility removed: IoEnvironment no longer implements IoRecipe, instantiateIoRecipe no longer accepts a concrete environment, the compatibility seam test is deleted.
+4. `0add1bf` — IoEnvironment hidden from the public barrel; composition is exclusively declarative IoRecipe values plus adapter interfaces. Negative compile inventory extended with concrete-environment factory cases (scripted/native/custom/nativeProfile). `dart run tool/check_public_api.dart` green.
+
+Remaining work (large, not started or probed only):
+
+- Strip legacy direct constructors/invocation-level params and delete the legacy component implementations in the text_input.dart part-file library (TextInput/Password/Multiline/booleans/choice/Select/Radio/MultiSelect/TimeInput/TagInput plus autocomplete, cron, date, duration, filesystem, key capture, masked, network, number, path, search_select, tree_order, color, timezone part files). CAUTION: TerminalSession, PromptSource/ScriptedInput and many private rendering helpers in that library are SHARED with the projection implementations and must survive; the surgery is per-class, not per-file.
+- Migrate the network kinds (ipAddress/url/email) in lib/src/theme_filesystem_components.dart `_network` off the legacy IPAddressInput/URLInput/EmailInput classes onto the existing promptProjectionIPAddressInputWithSession/promptProjectionURLInputWithSession/promptProjectionEmailInputWithSession functions (parity evidence recorded in ticket 10/12 answers). The public theme API routes network inputs through ThemeFilesystemPrompt, so this migration is a hard prerequisite for deleting the legacy network classes.
+- Triage the 188 test files importing src/testing/compat_api.dart: 143 use the direct-component invocation seam (.prompt(source:/mode:/terminal:/session:) or feedback .present/.start(session:)) and are candidates for deletion as duplicated-by-projection/public evidence per the ticket; ~43 are internal unit/theme tests that only need their imports repointed at specific internal libraries. Verify per family that projection behavior/transcript/resize/modal-feedback/public evidence actually covers the behavior before deleting.
+- Delete lib/src/testing/compat_api.dart and lib/src/testing/compat_themes/ once no consumer remains; remove the TerminalIo/TerminalIoOutputProfile/TerminalIoResizeObserver compat typedef aliases (still used by legacy component signatures) and drop them from the barrel show list.
+- Decide the fate of remaining embedded legacy-oracle legs inside kept files: test/projection_slider_slice_test.dart group 'temporary scripted slider parity oracle' and test/projection_text_input_modal_feedback_test.dart 'supplemental legacy-oracle' tests (they compare direct legacy component output against projections through the internal session seam).
+- Update docs/internal-component-compatibility.md and docs/adaptive-theme-public-api-migration.md for the final ownership model (docs currently still describe the compat seam because it still exists), update the spec's migration-order notes, then run all gates and write the final Answer.
+
+Evidence limitation for the completed milestones: verification is scripted-suite evidence on Windows x64 (Dart SDK 3.13.2); no fresh real-console native evidence was gathered in this session — the native fixture seam is unchanged and was evidenced in tickets 17/18.
