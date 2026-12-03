@@ -85,7 +85,6 @@ part 'timezone_select.dart';
 part 'path_input.dart';
 part 'filesystem_picker.dart';
 part 'number_input.dart';
-part 'search_select.dart';
 part 'tree_order.dart';
 
 part 'projection_session_runtime.dart';
@@ -412,10 +411,6 @@ void _writeStructureIntro(
     prose: true,
   );
 }
-
-/// Joins the non-empty parts of component help guidance.
-String _joinHelp(Iterable<String> parts) =>
-    parts.where((part) => part.isNotEmpty).join(' ');
 
 /// Identifies the presentation facts a query/results occurrence records, so a
 /// repaint of identical facts does not duplicate presentation history.

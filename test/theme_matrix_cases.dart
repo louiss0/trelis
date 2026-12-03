@@ -579,12 +579,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'TreeSelect',
     'Tree',
     '/choose\r2\r',
-    (mode, input, structure) => TreeSelect<String>(
-      'Tree',
-      [TreeNode('a', 'A'), TreeNode('b', 'B')],
-      defaultValue: 'b',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).treeSelect<String>('Tree', [
+          TreeNode('a', 'A'),
+          TreeNode('b', 'B'),
+        ], defaultValue: 'b').prompt(),
     richAnswer: '\r',
     outcome: 'Accepted: B.',
   ),
@@ -592,10 +591,9 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'SortableSelect',
     'Order',
     '/move\r2\r1\r/done\r',
-    (mode, input, structure) => SortableSelect<String>('Order', [
-      Choice('a', 'A'),
-      Choice('b', 'B'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .sortableSelect<String>('Order', [Choice('a', 'A'), Choice('b', 'B')])
+        .prompt(),
     richAnswer: ' \x1b[B\r\r',
     outcome: 'moved to position ',
   ),
@@ -633,9 +631,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'SearchSelect',
     'Fruit',
     '\r1\r',
-    (mode, input, structure) => SearchSelect<String>('Fruit', [
-      Choice('a', 'Apple'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).searchSelect<String>('Fruit', [Choice('a', 'Apple')]).prompt(),
     richAnswer: '\r\r',
   ),
 
