@@ -599,24 +599,6 @@ void main() {
     },
   );
 
-  test(
-    'compatibility seam: a concrete environment is accepted as its own recipe',
-    () async {
-      final output = StringBuffer();
-      final environment = IoEnvironment.scripted(
-        input: Stream.value('Ada\r'),
-        output: output,
-      );
-      final theme = PlainTheme(
-        io: environment,
-        interaction: const InteractionPreferences(mode: PromptMode.linear),
-      );
-
-      final result = await theme.textInput('Name').prompt();
-
-      expect((result as Accepted<String>).value, 'Ada');
-    },
-  );
 }
 
 Future<void> _waitUntil(bool Function() predicate) async {

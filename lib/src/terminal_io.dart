@@ -135,10 +135,8 @@ final class _CustomIoRecipe implements IoRecipe {
 ///
 /// This function is exported from this implementation library for theme
 /// composition, but it is intentionally omitted from the public package
-/// barrel. A concrete [IoEnvironment] is accepted during migration as
-/// its own recipe; new composition should use declarative [IoRecipe] values.
+/// barrel. Composition uses declarative [IoRecipe] values.
 IoEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
-  IoEnvironment environment => environment,
   _NativeIoRecipe recipe => nativeThemeDefault(output: recipe.output),
   _ScriptedIoRecipe recipe => IoEnvironment.scripted(
     input: recipe.input,
@@ -194,8 +192,7 @@ typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 /// profile, acquisition and a stable ownership identity when one is available.
 ///
 /// This is a theme-owner seam, not invocation-level prompt configuration.
-/// Public themes compose it through an [IoRecipe]; a concrete environment is
-/// also accepted as its own recipe only during the compatibility migration.
+/// Public themes compose it through an [IoRecipe].
 /// Callers of the internal component API can still pass it as an [IoAdapter]
 /// until the coordinated cutover. A null [ownershipIdentity] means the
 /// environment cannot identify the shared terminal, so theme ownership
@@ -206,8 +203,7 @@ typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 /// acquired lease is restored or acquisition fails. Cancelling the reader's
 /// subscription can still invoke the caller stream's own cancellation behavior;
 /// that is distinct from the environment closing the stream.
-final class IoEnvironment
-    implements IoRecipe, IoAdapter, IoAdapterOutputProfile {
+final class IoEnvironment implements IoAdapter, IoAdapterOutputProfile {
   IoEnvironment._({
     required this.input,
     required this.output,

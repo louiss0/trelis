@@ -273,7 +273,7 @@ void main() {
       'public rich slider editing keeps caret and outcome semantics',
       () async {
         final theme = public_api.PlainTheme(
-          io: public_api.IoEnvironment.scripted(
+          io: public_api.IoRecipe.scripted(
             input: Stream.value('\t\r\x1b[D\x7f3\r\t\r'),
             output: StringBuffer(),
             profile: _richProfile,
@@ -300,7 +300,7 @@ void main() {
       final input = StreamController<String>();
       final output = StringBuffer();
       final theme = public_api.PlainTheme(
-        io: public_api.IoEnvironment.scripted(
+        io: public_api.IoRecipe.scripted(
           input: input.stream,
           output: output,
           profile: _richProfile,
@@ -326,7 +326,7 @@ void main() {
     test('public linear slider command help reaches the transcript', () async {
       final output = StringBuffer();
       final theme = public_api.PlainTheme(
-        io: public_api.IoEnvironment.scripted(
+        io: public_api.IoRecipe.scripted(
           input: Stream.value('/help\r/cancel\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -354,7 +354,7 @@ void main() {
     test('public linear range preserves endpoint roles and review', () async {
       final output = StringBuffer();
       final theme = public_api.PlainTheme(
-        io: public_api.IoEnvironment.scripted(
+        io: public_api.IoRecipe.scripted(
           input: Stream.value('8\r2\r\x7f1\r\r\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
