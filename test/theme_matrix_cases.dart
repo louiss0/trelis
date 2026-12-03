@@ -729,11 +729,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'DurationInput',
     'Span',
     '1s\r',
-    (mode, input, structure) => DurationInput(
-      'Span',
-      durationMode: DurationInputMode.elapsed,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).durationInput('Span', durationMode: DurationInputMode.elapsed).prompt(),
   ),
   LegacyThemeMatrixCase(
     'DateInput',

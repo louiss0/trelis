@@ -99,19 +99,21 @@ Future<String> _duration(
   bool rich = true,
 }) async {
   final out = StringBuffer();
-  final result =
-      await DurationInput(
-        'Span',
-        durationMode: DurationInputMode.elapsed,
-        structure: PromptStructure.rail,
-      ).prompt(
-        source: ScriptedInput(
-          Stream.value(keys),
-          out,
-          outputProfile: rich ? _richProfile : const OutputProfile(),
-        ),
-        mode: mode,
-      );
+  final result = await TerminalSession.run(
+    (session) => promptProjectionDurationInputWithSession(
+      session,
+      label: 'Span',
+      durationMode: DurationInputMode.elapsed,
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.rail,
+    ),
+    source: ScriptedInput(
+      Stream.value(keys),
+      out,
+      outputProfile: rich ? _richProfile : const OutputProfile(),
+    ),
+    mode: mode,
+  );
   expect(result, isA<Accepted<DurationValue>>());
   return out.toString();
 }
