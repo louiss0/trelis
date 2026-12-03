@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/trelis.dart' as public_api;
 import 'package:trelis/src/interaction_resolution.dart';
 
@@ -41,126 +45,7 @@ Iterable<String> _visibleLines(String text) => text
     )
     .where((line) => line.isNotEmpty);
 
-Future<(PromptResult<String>, String)> _legacySlider(String keys) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => Slider(
-      'Volume',
-      minimum: '0',
-      maximum: '1',
-      step: '0.2',
-      initialValue: '0.4',
-    ).prompt(session: session),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
-Future<(PromptResult<String>, String)> _projectionSlider(String keys) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => promptProjectionSliderWithSession(
-      session,
-      label: 'Volume',
-      minimum: '0',
-      maximum: '1',
-      step: '0.2',
-      initialValue: '0.4',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
-Future<(PromptResult<(String, String)>, String)> _legacyRange(
-  String keys,
-) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => RangeSlider(
-      'Window',
-      minimum: '0',
-      maximum: '10',
-      step: '1',
-      minimumGap: '2',
-      initialLower: '3',
-      initialUpper: '5',
-    ).prompt(session: session),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
-Future<(PromptResult<(String, String)>, String)> _projectionRange(
-  String keys,
-) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => promptProjectionRangeSliderWithSession(
-      session,
-      label: 'Window',
-      minimum: '0',
-      maximum: '10',
-      step: '1',
-      minimumGap: '2',
-      initialLower: '3',
-      initialUpper: '5',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
 void main() {
-  group('temporary scripted slider parity oracle', () {
-    test('rich slider adjustment and submission match byte-for-byte', () async {
-      const keys = '\x1b[C\t\t\r';
-      final legacy = await _legacySlider(keys);
-      final projection = await _projectionSlider(keys);
-
-      expect((projection.$1 as Accepted<String>).value, '0.6');
-      expect((legacy.$1 as Accepted<String>).value, '0.6');
-      expect(projection.$2, legacy.$2);
-    });
-
-    test(
-      'rich range focus navigation and submission match byte-for-byte',
-      () async {
-        const keys = '\t\t\t\t\r';
-        final legacy = await _legacyRange(keys);
-        final projection = await _projectionRange(keys);
-
-        expect((projection.$1 as Accepted<(String, String)>).value, ('3', '5'));
-        expect((legacy.$1 as Accepted<(String, String)>).value, ('3', '5'));
-        expect(projection.$2, legacy.$2);
-      },
-    );
-  });
-
   test(
     'narrow slider presentation wraps inside renderer-owned geometry',
     () async {
