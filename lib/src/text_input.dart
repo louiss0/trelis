@@ -5,13 +5,11 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:characters/characters.dart';
-import 'package:path/path.dart' as path;
 
 import 'background_query.dart';
 import 'formatted_values.dart';
 import 'key_capture_behavior.dart';
 import 'output_profile.dart';
-import 'posix_errno.dart';
 import 'presentation_preferences.dart';
 import 'color_theme.dart';
 import 'presentation.dart';
@@ -83,7 +81,6 @@ part 'cron_input.dart';
 part 'timezone_snapshot.dart';
 part 'timezone_select.dart';
 part 'path_input.dart';
-part 'filesystem_picker.dart';
 part 'number_input.dart';
 part 'tree_order.dart';
 

@@ -163,6 +163,18 @@ void main() {
       expect(ended.events.last.kind, TextInputPresentationEventKind.inputEnded);
     });
 
+    test('Windows UNC quoting preserves both leading backslashes', () async {
+      final transcript = TextInputTranscript();
+      final result = await runPath(
+        r'\\\server\share\folder'
+        '\r\r',
+        transcript: transcript,
+        base: Directory.current.path,
+      );
+
+      expect((result as Accepted<String>).value, r'\\server\share\folder');
+    }, skip: Platform.isWindows ? false : 'requires a Windows host');
+
     test(
       'records browser action and accepted review submissions distinctly',
       () async {
