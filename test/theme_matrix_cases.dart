@@ -1,4 +1,5 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// One public component's real render/task path for a structural theme.
 ///

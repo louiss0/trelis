@@ -1,4 +1,4 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
 
 /// A test-controlled [FeedbackClock] for cadence and batching tests.
 ///

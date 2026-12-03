@@ -1,4 +1,6 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 /// A rich, cursor-capable profile: 100 columns so a preview row stays one row,

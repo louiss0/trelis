@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 OutputProfile _profile({required bool rich}) => OutputProfile(
   cursor: rich ? CapabilitySupport.supported : CapabilitySupport.automatic,

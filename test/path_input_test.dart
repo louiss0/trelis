@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as path;
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 void main() {
