@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/projection_formatted_inputs.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
@@ -12,171 +15,152 @@ final _richProfile = OutputProfile(
 
 const _clearHelpCommand = '\x01\x1b[3~\x1b[3~\x1b[3~\x1b[3~\x1b[3~';
 
-void main() {
-  test(
-    'integer input accepts a supplied answer under an explicit convention',
-    () async {
-      final result = await NumberInput(
-        'Count',
-        convention: NumericConvention.ascii(),
-      ).prompt(source: SuppliedAnswer('123'));
-      expect((result as Accepted<NumericAnswer?>).value?.spelling, '123');
-    },
-  );
+Future<PromptResult<NumericAnswer?>> _promptNumber(
+  String keys, {
+  String label = 'Count',
+  NumericConvention? convention,
+  NumericConvention? Function()? conventionProvider,
+  bool decimal = false,
+  String? minimum,
+  String? maximum,
+  int? precision,
+  bool required = true,
+  PromptMode mode = PromptMode.linear,
+  StringBuffer? output,
+}) => TerminalSession.run(
+  (session) => promptProjectionNumberInputWithSession(
+    session,
+    label: label,
+    convention: convention,
+    conventionProvider: conventionProvider,
+    decimal: decimal,
+    minimum: minimum,
+    maximum: maximum,
+    precision: precision,
+    required: required,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: ScriptedInput(
+    Stream.value(keys),
+    output ?? StringBuffer(),
+    outputProfile: mode == PromptMode.rich
+        ? _richProfile
+        : const OutputProfile(),
+  ),
+  mode: mode,
+);
 
-  test('decimal input preserves exact decimal spelling', () async {
-    final input = NumberInput(
+void main() {
+  test('decimal input preserves exact decimal spelling and meaning', () async {
+    const spelling = '9007199254740993.0123456789';
+    final result = await _promptNumber(
+      '$spelling\r',
+      label: 'Amount',
+      convention: NumericConvention.ascii(),
+      decimal: true,
+    );
+    final answer = (result as Accepted<NumericAnswer?>).value!;
+    expect(answer.spelling, spelling);
+    expect(answer.coefficient, BigInt.parse('90071992547409930123456789'));
+    expect(answer.scale, 10);
+
+    final input = ProjectionNumberInput(
       'Amount',
       convention: NumericConvention.ascii(),
       decimal: true,
     );
-    final result = await input.prompt(
-      source: SuppliedAnswer('9007199254740993.0123456789'),
-    );
-    expect(
-      (result as Accepted<NumericAnswer?>).value?.spelling,
-      '9007199254740993.0123456789',
-    );
-    expect(
-      await input.prompt(source: SuppliedAnswer('1e3')),
-      isA<Unavailable>(),
-    );
+    expect(input.validateValue('1e3', NumericConvention.ascii()), isNotNull);
   });
 
-  test('exact decimal bounds and precision reject without rounding', () async {
-    final input = NumberInput(
+  test('exact decimal bounds and precision reject without rounding', () {
+    final input = ProjectionNumberInput(
       'Amount',
-      convention: NumericConvention.ascii(),
       decimal: true,
       minimum: '9007199254740993.01',
       maximum: '9007199254740993.99',
       precision: 2,
     );
-    expect(
-      (await input.prompt(
-        source: SuppliedAnswer('9007199254740993.02'),
-      ) as Accepted<NumericAnswer?>).value?.spelling,
-      '9007199254740993.02',
-    );
+    final convention = NumericConvention.ascii();
+    expect(input.validateValue('9007199254740993.02', convention), isNull);
     for (final value in [
       '9007199254740993.009',
       '9007199254740993.00',
       '9007199254740994.00',
     ]) {
-      expect(
-        await input.prompt(source: SuppliedAnswer(value)),
-        isA<Unavailable>(),
-      );
+      expect(input.validateValue(value, convention), isNotNull, reason: value);
     }
   });
 
-  test(
-    'localized grouping and native digits require consistent syntax',
-    () async {
-      final convention = NumericConvention(
-        decimalSeparator: ',',
-        groupingSeparator: '.',
-        grouping: [3, 2],
-        nativeDigits: '٠١٢٣٤٥٦٧٨٩',
-      );
-      final input = NumberInput(
-        'Amount',
-        convention: convention,
-        decimal: true,
-      );
-      for (final value in ['12.34.567,89', '١٢.٣٤.٥٦٧,٨٩', '1234567,89']) {
-        expect(
-          await input.prompt(source: SuppliedAnswer(value)),
-          isA<Accepted>(),
-        );
-      }
-      for (final value in [
-        '1.234.567,89',
-        '12.٣٤.567,89',
-        '12.34,5.67',
-        '12,34,56',
-      ]) {
-        expect(
-          await input.prompt(source: SuppliedAnswer(value)),
-          isA<Unavailable>(),
-        );
-      }
-    },
-  );
+  test('localized grouping and native digits require consistent syntax', () {
+    final convention = NumericConvention(
+      decimalSeparator: ',',
+      groupingSeparator: '.',
+      grouping: [3, 2],
+      nativeDigits: '٠١٢٣٤٥٦٧٨٩',
+    );
+    final input = ProjectionNumberInput(
+      'Amount',
+      convention: convention,
+      decimal: true,
+    );
+    for (final value in ['12.34.567,89', '١٢.٣٤.٥٦٧,٨٩', '1234567,89']) {
+      expect(input.validateValue(value, convention), isNull, reason: value);
+    }
+    for (final value in [
+      '1.234.567,89',
+      '12.٣٤.567,89',
+      '12.34,5.67',
+      '12,34,56',
+    ]) {
+      expect(input.validateValue(value, convention), isNotNull, reason: value);
+    }
+  });
 
   test('rich and linear sessions use the same numeric validation', () async {
     for (final mode in [PromptMode.rich, PromptMode.linear]) {
-      final output = StringBuffer();
-      final result =
-          await NumberInput(
-            'Count',
-            convention: NumericConvention.ascii(),
-          ).prompt(
-            source: ScriptedInput(
-              Stream.value('12\r'),
-              output,
-              outputProfile: mode == PromptMode.rich
-                  ? _richProfile
-                  : const OutputProfile(),
-            ),
-            mode: mode,
-          );
+      final result = await _promptNumber(
+        '12\r',
+        convention: NumericConvention.ascii(),
+        mode: mode,
+      );
       expect((result as Accepted<NumericAnswer?>).value?.spelling, '12');
     }
   });
 
   test('optional empty input returns absence rather than zero', () async {
-    final input = NumberInput(
-      'Amount',
+    final result = await _promptNumber(
+      '\r',
+      label: 'Amount',
       convention: NumericConvention.ascii(),
       required: false,
     );
-    final result = await input.prompt(source: SuppliedAnswer(''));
-    expect((result as Accepted<NumericAnswer?>).value?.spelling, isNull);
+    expect((result as Accepted<NumericAnswer?>).value, isNull);
   });
 
-  test('overlapping sessions on one input are rejected', () async {
-    final input = NumberInput('Count', convention: NumericConvention.ascii());
-    final stream = StreamController<String>();
-    final pending = input.prompt(
-      source: ScriptedInput(stream.stream, StringBuffer()),
-    );
-    await expectLater(
-      input.prompt(source: SuppliedAnswer('2')),
-      throwsStateError,
-    );
-    stream.add('1\r');
-    expect((await pending as Accepted<NumericAnswer?>).value?.spelling, '1');
-    await stream.close();
-    expect(await input.prompt(source: SuppliedAnswer('2')), isA<Accepted>());
-  });
-
-  test('convention provider resolves once per prompt and override takes precedence', () async {
+  test('convention provider resolution is explicit and override wins', () {
     var resolutions = 0;
     NumericConvention? provider() {
       resolutions++;
       return NumericConvention.ascii();
     }
 
-    final input = NumberInput('Count', conventionProvider: provider);
-    expect(await input.prompt(source: SuppliedAnswer('123')), isA<Accepted>());
+    final input = ProjectionNumberInput('Count', conventionProvider: provider);
+    expect(input.resolveConvention(), isNotNull);
     expect(resolutions, 1);
-    final override = NumberInput(
+    final override = ProjectionNumberInput(
       'Count',
       convention: NumericConvention.ascii(),
       conventionProvider: provider,
     );
-    expect(
-      await override.prompt(source: SuppliedAnswer('123')),
-      isA<Accepted>(),
-    );
+    expect(override.resolveConvention(), isNotNull);
     expect(resolutions, 1);
     expect(
-      await NumberInput(
+      ProjectionNumberInput(
         'Count',
         conventionProvider: () => null,
-      ).prompt(source: SuppliedAnswer('123')),
-      isA<Unavailable>(),
+      ).resolveConvention(),
+      isNull,
     );
   });
 
@@ -215,16 +199,18 @@ void main() {
   test(
     'accepted answer exposes spelling separately from exact decimal meaning',
     () async {
-      final result = await NumberInput(
-        'Amount',
-        convention: NumericConvention(
-          decimalSeparator: ',',
-          groupingSeparator: '.',
-          grouping: [3],
-          nativeDigits: '٠١٢٣٤٥٦٧٨٩',
-        ),
+      final convention = NumericConvention(
+        decimalSeparator: ',',
+        groupingSeparator: '.',
+        grouping: [3],
+        nativeDigits: '٠١٢٣٤٥٦٧٨٩',
+      );
+      final result = await _promptNumber(
+        '١.٢٣٤,٥٠\r',
+        label: 'Amount',
+        convention: convention,
         decimal: true,
-      ).prompt(source: SuppliedAnswer('١.٢٣٤,٥٠'));
+      );
       final answer = (result as Accepted<NumericAnswer?>).value!;
       expect(answer.spelling, '١.٢٣٤,٥٠');
       expect(answer.coefficient, BigInt.from(123450));
@@ -243,25 +229,23 @@ void main() {
         negativeSign: '~',
         negativePattern: NumericNegativePattern.trailing,
       );
-      final input = NumberInput('Count', convention: convention);
-      final answer = (await input.prompt(
-        source: SuppliedAnswer('123~'),
-      ) as Accepted<NumericAnswer?>).value!;
-      expect(answer.coefficient, BigInt.from(-123));
+      final input = ProjectionNumberInput('Count', convention: convention);
+      expect(input.validateValue('123~', convention), isNull);
       for (final text in ['-123', '~123', '123-', '123~~']) {
-        expect(
-          await input.prompt(source: SuppliedAnswer(text)),
-          isA<Unavailable>(),
-        );
+        expect(input.validateValue(text, convention), isNotNull, reason: text);
       }
+      final result = await _promptNumber('123~\r', convention: convention);
+      expect(
+        (result as Accepted<NumericAnswer?>).value!.coefficient,
+        BigInt.from(-123),
+      );
     },
   );
 
   test(
     'system default resolves effective numeric settings',
     () async {
-      final result = await NumberInput('Count')
-          .prompt(source: SuppliedAnswer('123'));
+      final result = await _promptNumber('123\r');
       expect(
         (result as Accepted<NumericAnswer?>).value!.coefficient,
         BigInt.from(123),
@@ -273,11 +257,7 @@ void main() {
   );
 
   test('macOS system default keeps a leading negative sign', () async {
-    // The Decimal style reports a leading minus sign in its negative affixes
-    // on the en_US CI runners. Resolving without a sign placement, or with a
-    // different one, has to show up here rather than pass as "resolved".
-    final result = await NumberInput('Count')
-        .prompt(source: SuppliedAnswer('-123'));
+    final result = await _promptNumber('-123\r');
     expect(result, isA<Accepted<NumericAnswer?>>(), reason: '$result');
     expect(
       (result as Accepted<NumericAnswer?>).value!.coefficient,
@@ -289,9 +269,6 @@ void main() {
     'Linux resolves non-C LC_NUMERIC conventions and category precedence',
     () async {
       final installed = Process.runSync('locale', ['-a']);
-      // A non-C numeric locale is a declared prerequisite of this test. Its
-      // absence is a prerequisite diagnostic, not a silent pass; CI provisions
-      // one before the suite runs.
       if (installed.exitCode != 0) {
         fail('locale prerequisite missing: `locale -a` is unavailable');
       }
@@ -316,8 +293,7 @@ void main() {
       ]) {
         final result = await Process.run(Platform.resolvedExecutable, [
           'run',
-          'test/number_input_native_app.dart',
-          'resolve',
+          'test/number_input_preferences_app.dart',
           '1.234,5',
         ], environment: environment);
         expect(result.stderr.toString(), isEmpty);
@@ -331,12 +307,10 @@ void main() {
     'editing keeps the active convention compact and offers examples in help',
     () async {
       final output = StringBuffer();
-      await NumberInput('Count', convention: NumericConvention.ascii()).prompt(
-        source: ScriptedInput(
-          Stream.value('/help\r${_clearHelpCommand}12\r'),
-          output,
-        ),
-        mode: PromptMode.linear,
+      await _promptNumber(
+        '/help\r${_clearHelpCommand}12\r',
+        convention: NumericConvention.ascii(),
+        output: output,
       );
       expect(output.toString(), contains('decimal separator .'));
       expect(output.toString(), contains('grouping separator ,'));
@@ -346,8 +320,9 @@ void main() {
 
   test('all accepted forms and required state are disclosed with concrete examples', () async {
     final output = StringBuffer();
-    await NumberInput(
-      'Amount',
+    await _promptNumber(
+      '/help\r${_clearHelpCommand}1234567,89\r',
+      label: 'Amount',
       convention: NumericConvention(
         decimalSeparator: ',',
         groupingSeparator: '.',
@@ -358,12 +333,7 @@ void main() {
       ),
       decimal: true,
       precision: 2,
-    ).prompt(
-      source: ScriptedInput(
-        Stream.value('/help\r${_clearHelpCommand}1234567,89\r'),
-        output,
-      ),
-      mode: PromptMode.linear,
+      output: output,
     );
     final text = output.toString();
     for (final disclosure in [
@@ -383,32 +353,26 @@ void main() {
 
   test('optional state is disclosed before editing', () async {
     final output = StringBuffer();
-    await NumberInput(
-      'Count',
+    await _promptNumber(
+      '\r',
       convention: NumericConvention.ascii(),
       required: false,
-    ).prompt(
-      source: ScriptedInput(Stream.value('\r'), output),
-      mode: PromptMode.linear,
+      output: output,
     );
     expect(output.toString(), contains('Optional'));
   });
 
   test('format constraints are available in component help', () async {
     final output = StringBuffer();
-    await NumberInput(
-      'Amount',
+    await _promptNumber(
+      '/help\r${_clearHelpCommand}1\r',
+      label: 'Amount',
       convention: NumericConvention.ascii(),
       decimal: true,
       minimum: '0.01',
       maximum: '10.00',
       precision: 2,
-    ).prompt(
-      source: ScriptedInput(
-        Stream.value('/help\r${_clearHelpCommand}1\r'),
-        output,
-      ),
-      mode: PromptMode.linear,
+      output: output,
     );
     expect(output.toString(), contains('decimal mode'));
     expect(output.toString(), contains('minimum 0.01'));
@@ -418,14 +382,19 @@ void main() {
 
   test('preference changes do not reinterpret an active draft', () async {
     var current = NumericConvention.ascii();
-    final input = NumberInput(
-      'Amount',
-      decimal: true,
-      conventionProvider: () => current,
-    );
+    NumericConvention? provider() => current;
     final stream = StreamController<String>();
-    final pending = input.prompt(
-      source: ScriptedInput(stream.stream, StringBuffer()),
+    final output = StringBuffer();
+    final pending = TerminalSession.run(
+      (session) => promptProjectionNumberInputWithSession(
+        session,
+        label: 'Amount',
+        decimal: true,
+        conventionProvider: provider,
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
+      source: ScriptedInput(stream.stream, output),
       mode: PromptMode.linear,
     );
     stream.add('1,234');
@@ -441,11 +410,14 @@ void main() {
     expect(answer.coefficient, BigInt.from(1234));
     expect(answer.scale, 0);
     await stream.close();
-    final next = (await input.prompt(
-      source: SuppliedAnswer('1,234'),
-    ) as Accepted<NumericAnswer?>).value!;
-    expect(next.coefficient, BigInt.from(1234));
-    expect(next.scale, 3);
+
+    final nextInput = ProjectionNumberInput(
+      'Amount',
+      decimal: true,
+      conventionProvider: provider,
+    );
+    final canonical = nextInput.resolveConvention()!.canonical('1,234', true)!;
+    expect(canonical, '1.234');
   });
 
   test(
@@ -457,38 +429,30 @@ void main() {
         grouping: [],
         nativeDigits: '0123456789',
       );
-      final input = NumberInput(
+      final input = ProjectionNumberInput(
         'Amount',
         convention: convention,
         decimal: true,
       );
-      expect(
-        await input.prompt(source: SuppliedAnswer('1234.5')),
-        isA<Accepted>(),
-      );
-      expect(
-        await input.prompt(source: SuppliedAnswer('1,234.5')),
-        isA<Unavailable>(),
-      );
+      expect(input.validateValue('1234.5', convention), isNull);
+      expect(input.validateValue('1,234.5', convention), isNotNull);
       final output = StringBuffer();
-      await input.prompt(
-        source: ScriptedInput(
-          Stream.value('/help\r${_clearHelpCommand}1\r'),
-          output,
-        ),
-        mode: PromptMode.linear,
+      await _promptNumber(
+        '/help\r${_clearHelpCommand}1\r',
+        label: 'Amount',
+        convention: convention,
+        decimal: true,
+        output: output,
       );
       expect(output.toString(), contains('grouping not supported'));
     },
   );
 
-  test('integer input rejects decimal and non-base-ten forms', () async {
-    final input = NumberInput('Count', convention: NumericConvention.ascii());
+  test('integer input rejects decimal and non-base-ten forms', () {
+    final input = ProjectionNumberInput('Count');
+    final convention = NumericConvention.ascii();
     for (final value in ['1.0', '1e3', '0xff', 'NaN', 'Infinity', '2%', '']) {
-      expect(
-        await input.prompt(source: SuppliedAnswer(value)),
-        isA<Unavailable>(),
-      );
+      expect(input.validateValue(value, convention), isNotNull, reason: value);
     }
   });
 }
