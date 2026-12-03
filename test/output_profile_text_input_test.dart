@@ -225,7 +225,7 @@ void main() {
   });
 }
 
-final class ProfiledTerminalIo implements TerminalIo, TerminalIoOutputProfile {
+final class ProfiledTerminalIo implements IoAdapter, IoAdapterOutputProfile {
   ProfiledTerminalIo(this.input, this.output, this.outputProfile);
 
   @override

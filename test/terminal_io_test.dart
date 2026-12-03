@@ -122,7 +122,7 @@ void main() {
   );
 }
 
-final class RecordingTerminalIo implements TerminalIo {
+final class RecordingTerminalIo implements IoAdapter {
   RecordingTerminalIo({
     required this.input,
     required this.output,

@@ -227,7 +227,7 @@ void main() {
   });
 }
 
-final class _Terminal implements TerminalIo, TerminalIoOutputProfile {
+final class _Terminal implements IoAdapter, IoAdapterOutputProfile {
   _Terminal(this.output, this.outputProfile);
   @override
   final StringSink output;

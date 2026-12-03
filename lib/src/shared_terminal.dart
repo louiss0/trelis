@@ -19,7 +19,7 @@ final class SharedTerminalLease {
   /// failure starts nothing. A successful acquisition is restored on every
   /// exit, including a writer or prompt failure.
   static Future<T> run<T>(
-    TerminalIo terminal,
+    IoAdapter terminal,
     Future<T> Function() operation,
   ) async {
     final lease = terminal.acquire();

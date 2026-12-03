@@ -114,7 +114,7 @@ void main() {
   );
 }
 
-final class _SeamTerminal implements TerminalIo {
+final class _SeamTerminal implements IoAdapter {
   _SeamTerminal(this.input, {this.acquireError, this.restoreError});
 
   @override

@@ -685,7 +685,7 @@ IoEnvironment _environment(
   supportsRich: supportsRich,
 );
 
-final class _SimpleTerminal implements TerminalIo {
+final class _SimpleTerminal implements IoAdapter {
   _SimpleTerminal(this.output);
 
   @override

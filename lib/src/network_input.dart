@@ -53,7 +53,7 @@ final class PortInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -166,7 +166,7 @@ final class IPAddressInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {

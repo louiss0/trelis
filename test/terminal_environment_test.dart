@@ -423,7 +423,7 @@ void main() {
   );
 }
 
-final class FailingTerminalIo implements TerminalIo, TerminalOwnershipIdentity {
+final class FailingTerminalIo implements IoAdapter, TerminalOwnershipIdentity {
   FailingTerminalIo({
     required this.input,
     required this.output,

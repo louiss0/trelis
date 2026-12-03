@@ -37,7 +37,7 @@ final class TimezoneSelect {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) => _select.prompt(

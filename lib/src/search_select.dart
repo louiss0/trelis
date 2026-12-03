@@ -72,7 +72,7 @@ final class SearchSelect<T> {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {

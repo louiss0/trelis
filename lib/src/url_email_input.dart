@@ -95,7 +95,7 @@ final class URLInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -386,7 +386,7 @@ final class EmailInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {

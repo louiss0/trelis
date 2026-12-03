@@ -366,7 +366,7 @@ final class _SuppressionCase {
   final bool supportsRich;
 }
 
-final class _Adapter implements TerminalIo {
+final class _Adapter implements IoAdapter {
   _Adapter(
     this.input,
     this.output,

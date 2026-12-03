@@ -91,7 +91,7 @@ void main() {
   });
 }
 
-final class _Terminal implements TerminalIo, TerminalIoOutputProfile {
+final class _Terminal implements IoAdapter, IoAdapterOutputProfile {
   _Terminal(this.input, this.output, this.outputProfile, {this.restoreError});
 
   @override

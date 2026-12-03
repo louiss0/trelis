@@ -122,7 +122,7 @@ final class Slider {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -574,7 +574,7 @@ final class RangeSlider {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {

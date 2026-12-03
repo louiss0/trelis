@@ -819,7 +819,7 @@ final _richProfile = OutputProfile(
   geometry: OutputGeometry.fixed(columns: 80, rows: 24),
 );
 
-final class _KeyTerminal implements TerminalIo, TerminalIoOutputProfile {
+final class _KeyTerminal implements IoAdapter, IoAdapterOutputProfile {
   _KeyTerminal(this.input, this.output, this.outputProfile);
 
   @override

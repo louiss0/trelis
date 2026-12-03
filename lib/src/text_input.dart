@@ -289,12 +289,12 @@ final class ScriptedInput extends PromptSource {
   final bool _hardColorDisabled;
 }
 
-OutputProfile _terminalOutputProfile(TerminalIo terminal) =>
-    terminal is TerminalIoOutputProfile
-    ? (terminal as TerminalIoOutputProfile).outputProfile
+OutputProfile _terminalOutputProfile(IoAdapter terminal) =>
+    terminal is IoAdapterOutputProfile
+    ? (terminal as IoAdapterOutputProfile).outputProfile
     : const OutputProfile();
 
-TerminalResizeObserver? _terminalResizeObserver(TerminalIo terminal) {
+TerminalResizeObserver? _terminalResizeObserver(IoAdapter terminal) {
   if (terminal is IoEnvironment) return terminal.resizeObserver;
   return terminal is IoAdapterResizeObserver
       ? (terminal as IoAdapterResizeObserver).resizeObserver
@@ -586,7 +586,7 @@ final class TerminalSession {
 
   final StringSink _output;
   final ScriptedInput? _source;
-  final TerminalIo? _terminalIo;
+  final IoAdapter? _terminalIo;
   final PromptMode? _mode;
   final PromptMode? _userPreference;
   final PromptMode? _applicationPreference;
@@ -1283,7 +1283,7 @@ final class TerminalSession {
     FutureOr<T> Function(TerminalSession session) callback, {
     StringSink? output,
     ScriptedInput? source,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     PromptMode? mode,
     PromptMode? userPreference,
     PromptMode? applicationPreference,
@@ -1399,7 +1399,7 @@ final class TerminalSession {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     NativeConsoleCaptureControl? capture,
   }) async {
@@ -3074,7 +3074,7 @@ final class TextInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) => _prompt(
@@ -3094,7 +3094,7 @@ final class TextInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
     PresentationPreferences? presentation,
@@ -4138,7 +4138,7 @@ final class Password {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -4466,7 +4466,7 @@ abstract class _BooleanPrompt {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -4802,7 +4802,7 @@ final class Multiline {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -5774,7 +5774,7 @@ abstract class _SingleChoice<T> {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) => _prompt(
@@ -5794,7 +5794,7 @@ abstract class _SingleChoice<T> {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
     PresentationPreferences? presentation,
@@ -6250,7 +6250,7 @@ final class MultiSelect<T> {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -6787,7 +6787,7 @@ final class TimeInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -7277,7 +7277,7 @@ final class TagInput {
     PromptMode? userPreference,
     PromptMode? applicationPreference,
     Stdout? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     OutputProfile? outputProfile,
     TerminalSession? session,
   }) async {
@@ -7619,7 +7619,7 @@ Future<PromptResult<String>> prototypeTextInputPrompt(
   PromptMode? userPreference,
   PromptMode? applicationPreference,
   Stdout? output,
-  TerminalIo? terminal,
+  IoAdapter? terminal,
   OutputProfile? outputProfile,
   TerminalSession? session,
   PresentationPreferences? presentation,
@@ -7643,7 +7643,7 @@ Future<PromptResult<T>> prototypeSelectPrompt<T>(
   PromptMode? userPreference,
   PromptMode? applicationPreference,
   Stdout? output,
-  TerminalIo? terminal,
+  IoAdapter? terminal,
   OutputProfile? outputProfile,
   TerminalSession? session,
   PresentationPreferences? presentation,

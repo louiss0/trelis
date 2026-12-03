@@ -35,7 +35,7 @@ final class _ResizeObserver implements TerminalResizeObserver {
   Duration get fallbackInterval => const Duration(days: 1);
 }
 
-final class _FakeTerminal implements TerminalIo, TerminalIoOutputProfile {
+final class _FakeTerminal implements IoAdapter, IoAdapterOutputProfile {
   _FakeTerminal(this.input, this.output, this.outputProfile);
 
   @override

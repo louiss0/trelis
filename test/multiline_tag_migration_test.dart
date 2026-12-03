@@ -522,7 +522,7 @@ final class _ResizeObserver implements TerminalResizeObserver {
   Duration get fallbackInterval => const Duration(days: 1);
 }
 
-final class _MigrationTerminal implements TerminalIo, TerminalIoOutputProfile {
+final class _MigrationTerminal implements IoAdapter, IoAdapterOutputProfile {
   _MigrationTerminal(this.input, this.output, this.outputProfile);
 
   @override

@@ -151,12 +151,12 @@ void main() {
   );
 }
 
-IoEnvironment _environment(TerminalIo terminal) => IoEnvironment.custom(
+IoEnvironment _environment(IoAdapter terminal) => IoEnvironment.custom(
   adapter: terminal,
   profile: const OutputProfile(glyphs: GlyphSet.ascii),
 );
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events);
 
   @override

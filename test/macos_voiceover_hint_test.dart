@@ -390,7 +390,7 @@ final class _RecordingSink implements StringSink {
   }
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events);
 
   @override

@@ -49,9 +49,6 @@ abstract interface class IoAdapter {
   TerminalLease acquire();
 }
 
-/// Compatibility alias for the advanced adapter port.
-typedef TerminalIo = IoAdapter;
-
 /// Immutable instructions for creating one theme-owned I/O environment.
 ///
 /// A recipe is composition configuration rather than a live terminal owner.
@@ -184,9 +181,6 @@ IoEnvironment nativeThemeDefault({Stdout? output}) {
 abstract interface class IoAdapterOutputProfile {
   OutputProfile get outputProfile;
 }
-
-/// Compatibility alias for the previous adapter-profile name.
-typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 
 /// An internal binding of input, one selected output, that output's declared
 /// profile, acquisition and a stable ownership identity when one is available.
@@ -649,9 +643,6 @@ abstract interface class TerminalResizeObserver {
 abstract interface class IoAdapterResizeObserver {
   TerminalResizeObserver get resizeObserver;
 }
-
-/// Compatibility alias for the previous adapter resize-observer name.
-typedef TerminalIoResizeObserver = IoAdapterResizeObserver;
 
 /// Reports both a prompt failure and a failure while restoring its terminal.
 ///

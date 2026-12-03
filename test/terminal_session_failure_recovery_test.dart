@@ -649,7 +649,7 @@ final class _ConditionalThrowingSink implements StringSink {
 
 /// A terminal adapter whose selected input and lease change per prompt, as the
 /// real console owns one input stream for the duration of one prompt.
-final class _PerPromptTerminal implements TerminalIo {
+final class _PerPromptTerminal implements IoAdapter {
   _PerPromptTerminal(this._inputs, this.output);
 
   final List<Stream<String>> _inputs;
@@ -674,7 +674,7 @@ final class _PerPromptTerminal implements TerminalIo {
   }
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal({
     required this.input,
     required this.output,

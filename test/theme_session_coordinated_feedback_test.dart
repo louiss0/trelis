@@ -606,7 +606,7 @@ IoEnvironment _environment(
   ownershipIdentity: ownershipIdentity,
 );
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events, {this.restoreError});
 
   @override

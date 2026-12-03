@@ -359,8 +359,8 @@ final class _FailingSink implements StringSink {
   void writeln([Object? object = '']) => _add('$object\n');
 }
 
-/// A public [TerminalIo] adapter with its own selected output and lease.
-final class _RecordingTerminalIo implements TerminalIo {
+/// A public [IoAdapter] adapter with its own selected output and lease.
+final class _RecordingTerminalIo implements IoAdapter {
   _RecordingTerminalIo(this.input, this.output);
 
   @override

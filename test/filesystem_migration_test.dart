@@ -789,7 +789,7 @@ void main() {
   });
 }
 
-final class _PathTerminal implements TerminalIo, TerminalIoOutputProfile {
+final class _PathTerminal implements IoAdapter, IoAdapterOutputProfile {
   _PathTerminal(this.input, this.output, this.outputProfile);
   @override
   final Stream<String> input;

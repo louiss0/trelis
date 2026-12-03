@@ -306,7 +306,7 @@ Future<void> _waitUntil(bool Function() predicate) async {
   fail('condition was not met before the test deadline');
 }
 
-IoEnvironment _environment(TerminalIo terminal, {Object? ownershipIdentity}) =>
+IoEnvironment _environment(IoAdapter terminal, {Object? ownershipIdentity}) =>
     IoEnvironment.custom(
       adapter: terminal,
       profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -392,7 +392,7 @@ final class _GatedSubscription implements StreamSubscription<String> {
   Future<T> asFuture<T>([T? value]) => _inner.asFuture<T>(value);
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events);
 
   @override
@@ -417,7 +417,7 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-final class _FailingTerminal implements TerminalIo {
+final class _FailingTerminal implements IoAdapter {
   _FailingTerminal(this.input, this.output, {this.restoreError});
 
   @override

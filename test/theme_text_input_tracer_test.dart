@@ -389,7 +389,7 @@ void main() {
   });
 }
 
-final class _LifecycleTerminal implements TerminalIo {
+final class _LifecycleTerminal implements IoAdapter {
   _LifecycleTerminal(
     this.input,
     this.output,

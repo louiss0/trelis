@@ -520,7 +520,7 @@ final _richProfile = OutputProfile(
   geometry: OutputGeometry.fixed(columns: 120, rows: 24),
 );
 
-final class _FailingKeyTerminal implements TerminalIo {
+final class _FailingKeyTerminal implements IoAdapter {
   _FailingKeyTerminal(this.input, this.output, this.events, this.restoreError);
 
   @override
