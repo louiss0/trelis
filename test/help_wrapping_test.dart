@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
@@ -102,7 +103,13 @@ void main() {
 
   test('rich multiline guidance is repainted below the editable row', () async {
     final output = StringBuffer();
-    await Multiline('Notes').prompt(
+    await TerminalSession.run(
+      (session) => promptProjectionMultilineWithSession(
+        session,
+        label: 'Notes',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
       source: ScriptedInput(
         Stream.value('line1\rline2\t\r'),
         output,

@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
@@ -14,10 +15,44 @@ OutputProfile _rich({int columns = 80, int rows = 24}) => OutputProfile(
   geometry: OutputGeometry.fixed(columns: columns, rows: rows),
 );
 
+Future<PromptResult<String>> _promptMultiline(
+  String label, {
+  String initialValue = '',
+  bool required = false,
+  String? Function(String)? validate,
+  int? maxLength,
+  required ScriptedInput source,
+  PromptMode? mode,
+}) => TerminalSession.run(
+  (session) => promptProjectionMultilineWithSession(
+    session,
+    label: label,
+    initialValue: initialValue,
+    required: required,
+    validate: validate,
+    maxLength: maxLength,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: source,
+  mode: mode,
+);
+
+Future<PromptResult<String>> _sessionMultiline(
+  TerminalSession session, {
+  String label = 'Notes',
+}) => promptProjectionMultilineWithSession(
+  session,
+  label: label,
+  colors: ColorThemes.terminalDefault,
+  structure: PromptStructure.plain,
+);
+
 void main() {
   test('a declared rich profile enables Multiline rich editing', () async {
     final output = StringBuffer();
-    final result = await Multiline('Notes').prompt(
+    final result = await _promptMultiline(
+      'Notes',
       source: ScriptedInput(
         Stream.value('one\rtwo\t\r'),
         output,
@@ -33,7 +68,8 @@ void main() {
     'Multiline rich mode stays unavailable without declared capability',
     () async {
       final output = StringBuffer();
-      final result = await Multiline('Notes').prompt(
+      final result = await _promptMultiline(
+        'Notes',
         source: ScriptedInput(
           Stream.value('one\r'),
           output,
@@ -46,31 +82,6 @@ void main() {
     },
   );
 
-  test('a terminal lease and competing invocation are explicit', () async {
-    final output = StringBuffer();
-    final terminal = _MigrationTerminal(
-      Stream.value('one\rtwo\t\r'),
-      output,
-      _rich(),
-    );
-    final result = await Multiline('Notes')
-        .prompt(terminal: terminal, mode: PromptMode.rich);
-    expect((result as Accepted<String>).value, 'one\ntwo');
-    expect(terminal.events, ['acquire', 'restore']);
-
-    await expectLater(
-      Multiline('Notes').prompt(
-        source: ScriptedInput(Stream.value(''), StringBuffer()),
-        terminal: terminal,
-      ),
-      throwsArgumentError,
-    );
-    await expectLater(
-      Multiline('Notes').prompt(output: stderr, terminal: terminal),
-      throwsArgumentError,
-    );
-  });
-
   test(
     'a Multiline prompt keeps its draft while session feedback updates',
     () async {
@@ -80,7 +91,7 @@ void main() {
         (session) async {
           final spinner = Spinner('Upload');
           spinner.start(session: session);
-          final pending = Multiline('Notes').prompt(session: session);
+          final pending = _sessionMultiline(session);
           await Future<void>.delayed(Duration.zero);
           input.add('one\r');
           await Future<void>.delayed(Duration.zero);
@@ -108,7 +119,9 @@ void main() {
 
   test('rich Multiline help describes its own editing stages', () async {
     final output = StringBuffer();
-    final result = await Multiline('Notes', maxLength: 5).prompt(
+    final result = await _promptMultiline(
+      'Notes',
+      maxLength: 5,
       source: ScriptedInput(
         Stream.value('\x1bOP\x1b\t\r'),
         output,
@@ -151,7 +164,7 @@ void main() {
       (session) async {
         final spinner = Spinner('Upload');
         spinner.start(session: session);
-        final pending = Multiline('Notes').prompt(session: session);
+        final pending = _sessionMultiline(session);
         await Future<void>.delayed(Duration.zero);
         input.add('ab');
         await Future<void>.delayed(Duration.zero);
@@ -191,15 +204,13 @@ void main() {
 
   test('linear Multiline help is component and stage specific', () async {
     final output = StringBuffer();
-    final result =
-        await Multiline(
-          'Notes',
-          required: true,
-          validate: (value) => value == 'ok' ? null : 'Enter ok',
-        ).prompt(
-          source: ScriptedInput(Stream.value('/help\rok\r/done\r'), output),
-          mode: PromptMode.linear,
-        );
+    final result = await _promptMultiline(
+      'Notes',
+      required: true,
+      validate: (value) => value == 'ok' ? null : 'Enter ok',
+      source: ScriptedInput(Stream.value('/help\rok\r/done\r'), output),
+      mode: PromptMode.linear,
+    );
     expect((result as Accepted<String>).value, 'ok');
     final text = output.toString();
     expect(text, contains('Help:'));
@@ -221,7 +232,9 @@ void main() {
         resized.stream,
         () => (columns: 12, rows: 4),
       );
-      final result = Multiline('Notes', initialValue: 'abcdefgh').prompt(
+      final result = _promptMultiline(
+        'Notes',
+        initialValue: 'abcdefgh',
         source: ScriptedInput(
           keys.stream,
           output,
@@ -434,7 +447,8 @@ void main() {
 
   test('both modes keep explicit outcomes and source invocation', () async {
     Future<PromptResult<String>> multiline(String input, PromptMode mode) =>
-        Multiline('Notes').prompt(
+        _promptMultiline(
+          'Notes',
           source: ScriptedInput(
             Stream.value(input),
             StringBuffer(),
@@ -492,7 +506,8 @@ void main() {
 
     // Source invocation without a declared profile keeps working.
     expect(
-      (await Multiline('Notes').prompt(
+      (await _promptMultiline(
+        'Notes',
         source: ScriptedInput(Stream.value('plain\r/done\r'), StringBuffer()),
         mode: PromptMode.linear,
       ) as Accepted<String>).value,

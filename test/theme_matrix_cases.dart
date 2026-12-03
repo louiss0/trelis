@@ -490,10 +490,8 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Multiline',
     'Notes',
     'abc\r/done\r',
-    (mode, input, structure) => Multiline(
-      'Notes',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).multiline('Notes').prompt(),
     richAnswer: 'abc\t\r',
   ),
   LegacyThemeMatrixCase(
