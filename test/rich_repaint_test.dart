@@ -1,5 +1,11 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'dart:async';
+
 import 'package:test/test.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/prompt_surface.dart' show ChoiceProjectionKind;
+import 'package:trelis/src/text_input.dart';
 
 /// A rich, cursor-capable profile: 40 columns so the stage and its guidance
 /// wrap, 12 rows so the stage fits, and ASCII glyphs so the bytes stay readable
@@ -22,19 +28,26 @@ Future<String> _render(
   PromptStructure structure = PromptStructure.box,
 }) async {
   final out = StringBuffer();
-  final result =
-      await Select<String>('Pick', [
+  final result = await TerminalSession.run(
+    (session) => promptProjectionSingleChoiceWithSession<String>(
+      session,
+      label: 'Pick',
+      kind: ChoiceProjectionKind.select,
+      choices: [
         Choice('a', 'Alpha'),
         Choice('b', 'Beta'),
         Choice('c', 'Gamma'),
-      ], structure: structure).prompt(
-        source: ScriptedInput(
-          Stream.value(answer),
-          out,
-          outputProfile: _richProfile,
-        ),
-        mode: mode,
-      );
+      ],
+      colors: ColorThemes.terminalDefault,
+      structure: structure,
+    ),
+    source: ScriptedInput(
+      Stream.value(answer),
+      out,
+      outputProfile: _richProfile,
+    ),
+    mode: mode,
+  );
   expect((result as Accepted<String>).value, 'c');
   return out.toString();
 }
