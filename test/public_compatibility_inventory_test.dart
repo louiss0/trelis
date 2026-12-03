@@ -184,5 +184,57 @@ void main() {
         );
       },
     );
+
+    test('the external fixture references every exported public type', () {
+      final fixture = File('fixtures/public_api_fixture/bin/positive.dart')
+          .readAsStringSync();
+      final barrel = File('lib/trelis.dart').readAsStringSync();
+
+      // Every name in a `show` list is intentional public API; the
+      // positive compile fixture must prove each one is nameable from
+      // outside the package.
+      final shown = <String>{};
+      for (final match in RegExp(
+        r"export '([^']+)'\s+show\s+([^;]+);",
+      ).allMatches(barrel)) {
+        shown.addAll(
+          match
+              .group(2)!
+              .split(',')
+              .map((name) => name.trim())
+              .where((name) => name.isNotEmpty),
+        );
+      }
+
+      // Libraries exported without a `show` list expose every public type
+      // they declare; parse those declarations so newly added public types
+      // cannot accidentally escape positive compile coverage.
+      final unfiltered = <String>{};
+      for (final match in RegExp(r"export '([^']+)';").allMatches(barrel)) {
+        final library = match.group(1)!;
+        if (library.contains('themes/')) continue;
+        final declarations = File('lib/$library').readAsStringSync();
+        for (final declared in RegExp(
+          r'^(?:abstract\s+|sealed\s+|final\s+|base\s+|interface\s+)*'
+          r'(?:class|enum|typedef)\s+(\w+)',
+          multiLine: true,
+        ).allMatches(declarations)) {
+          final name = declared.group(1)!;
+          if (!name.startsWith('_')) unfiltered.add(name);
+        }
+      }
+
+      final missing = <String>[];
+      for (final name in {...shown, ...unfiltered}) {
+        if (!RegExp('\\b$name\\b').hasMatch(fixture)) missing.add(name);
+      }
+      expect(
+        missing,
+        isEmpty,
+        reason:
+            'the positive fixture must reference every exported public '
+            'type so application authors can rely on it compiling',
+      );
+    });
   });
 }
