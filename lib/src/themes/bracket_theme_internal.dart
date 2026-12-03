@@ -10,14 +10,17 @@ import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
+
+import '../prompt_surface.dart' show ChoiceProjectionKind;
+
 import 'package:trelis/src/text_input.dart'
     show
         Choice,
         InstructionDisplay,
-        MultiSelect,
+        promptProjectionMultiSelectWithSession,
         PromptResult,
-        Select,
-        TextInput;
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 import 'package:trelis/src/theme_session.dart';
 
 /// One authored RGB triple.
@@ -122,16 +125,17 @@ final class BracketInternalPresentation {
     ComponentColors colors = const ComponentColors(),
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
       maxLength: maxLength,
-      structure: PromptStructure.bracket,
-      colors: _componentPalette(handle, colors),
       instructions: instructions,
-    ).prompt(session: handle.session);
+      colors: _componentPalette(handle, colors),
+      structure: PromptStructure.bracket,
+    );
   });
 
   /// A real Bracket single-choice component under the bracketed heading.
@@ -142,14 +146,15 @@ final class BracketInternalPresentation {
     ComponentColors colors = const ComponentColors(),
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      structure: PromptStructure.bracket,
       colors: _componentPalette(handle, colors),
-      instructions: instructions,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.bracket,
+    );
   });
 
   /// A real Bracket multi-selection with independent state markers.
@@ -162,16 +167,16 @@ final class BracketInternalPresentation {
     ComponentColors colors = const ComponentColors(),
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      structure: PromptStructure.bracket,
       colors: _componentPalette(handle, colors),
-      instructions: instructions,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.bracket,
+    );
   });
 
   /// Layers one component's override over the period's resolved palette.

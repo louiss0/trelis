@@ -21,7 +21,12 @@ import 'state_help_presentation.dart'
         composePromptPresentation;
 import 'terminal_io.dart';
 import 'text_input.dart'
-    show Choice, InstructionDisplay, MultiSelect, PromptResult, TextInput;
+    show
+        Choice,
+        InstructionDisplay,
+        promptProjectionMultiSelectWithSession,
+        PromptResult,
+        promptProjectionTextInputWithSession;
 import 'theme_session.dart';
 
 /// One authored normal-text role and the reference surface it was chosen for.
@@ -233,16 +238,17 @@ final class BlockThemePresentation {
       primaryAction: 'Enter submits',
       shortPrimaryAction: 'Enter',
     );
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
-      maxLength: maxLength,
       validate: validate,
+      maxLength: maxLength,
       instructions: instructions,
-      structure: PromptStructure.block,
       colors: palette.palette,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.block,
+    );
   });
 
   Future<PromptResult<List<T>>> multiSelect<T>(
@@ -262,16 +268,16 @@ final class BlockThemePresentation {
       primaryAction: 'Space toggles; Enter submits',
       shortPrimaryAction: 'Space/Enter',
     );
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      instructions: instructions,
-      structure: PromptStructure.block,
       colors: palette.palette,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.block,
+    );
   });
 
   /// Places concise essential guidance before a screen-reader prompt.

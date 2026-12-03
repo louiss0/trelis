@@ -20,9 +20,14 @@ import 'state_help_presentation.dart'
         compactHint,
         composePromptPresentation;
 import 'terminal_io.dart';
+import 'prompt_surface.dart' show ChoiceProjectionKind;
 import 'text_input.dart' show Choice, InstructionDisplay, PromptResult;
 import 'theme_session.dart';
-import 'text_input.dart' show MultiSelect, Select, TextInput;
+import 'text_input.dart'
+    show
+        promptProjectionMultiSelectWithSession,
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 
 part 'ascii_ink_blue_palettes.g.dart';
 
@@ -69,17 +74,18 @@ final class AsciiInkBlueTheme {
       primaryAction: 'Enter submits',
       shortPrimaryAction: 'Enter',
     );
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
       maxLength: maxLength,
-      colors: palette,
       instructions: instructions,
       supplementaryHelp: supplementaryHelp,
+      colors: palette,
       structure: PromptStructure.ascii,
-    ).prompt(session: handle.session);
+    );
   });
 
   Future<PromptResult<T>> select<T>(
@@ -99,15 +105,16 @@ final class AsciiInkBlueTheme {
       primaryAction: 'Enter selects',
       shortPrimaryAction: 'Enter',
     );
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      colors: palette,
-      instructions: instructions,
       supplementaryHelp: supplementaryHelp,
+      colors: palette,
       structure: PromptStructure.ascii,
-    ).prompt(session: handle.session);
+    );
   });
 
   Future<PromptResult<List<T>>> multiSelect<T>(
@@ -129,17 +136,17 @@ final class AsciiInkBlueTheme {
       primaryAction: 'Space toggles, Enter submits',
       shortPrimaryAction: 'Enter',
     );
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      colors: palette,
-      instructions: instructions,
       supplementaryHelp: supplementaryHelp,
+      colors: palette,
       structure: PromptStructure.ascii,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Reuses the period's resolved background and ownership while layering the

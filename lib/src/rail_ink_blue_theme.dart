@@ -20,9 +20,13 @@ import 'state_help_presentation.dart'
         compactHint,
         composePromptPresentation;
 import 'terminal_io.dart';
+import 'prompt_surface.dart' show ChoiceProjectionKind;
 import 'text_input.dart' show Choice, InstructionDisplay, PromptResult;
 import 'theme_session.dart';
-import 'text_input.dart' show Select, TextInput;
+import 'text_input.dart'
+    show
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 
 part 'rail_ink_blue_palettes.g.dart';
 
@@ -69,17 +73,18 @@ final class RailInkBlueTheme {
       primaryAction: 'Enter submits',
       shortPrimaryAction: 'Enter',
     );
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
       maxLength: maxLength,
-      colors: palette,
       instructions: instructions,
       supplementaryHelp: supplementaryHelp,
+      colors: palette,
       structure: PromptStructure.rail,
-    ).prompt(session: handle.session);
+    );
   });
 
   Future<PromptResult<T>> select<T>(
@@ -99,15 +104,16 @@ final class RailInkBlueTheme {
       primaryAction: 'Enter selects',
       shortPrimaryAction: 'Enter',
     );
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      colors: palette,
-      instructions: instructions,
       supplementaryHelp: supplementaryHelp,
+      colors: palette,
       structure: PromptStructure.rail,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Reuses the period's resolved background and ownership while layering the

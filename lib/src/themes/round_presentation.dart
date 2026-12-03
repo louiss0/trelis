@@ -10,14 +10,17 @@ import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
+
+import '../prompt_surface.dart' show ChoiceProjectionKind;
+
 import 'package:trelis/src/text_input.dart'
     show
         Choice,
         InstructionDisplay,
-        MultiSelect,
+        promptProjectionMultiSelectWithSession,
         PromptResult,
-        Select,
-        TextInput;
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 import 'package:trelis/src/theme_session.dart'
     show
         ThemeInteractionFactsProvider,
@@ -167,8 +170,9 @@ final class RoundPresentationTracer {
     String? Function(String)? validate,
     int? maxLength,
   }) => _owner.prompt((handle) {
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
@@ -176,7 +180,7 @@ final class RoundPresentationTracer {
       instructions: instructions,
       colors: _componentPalette(handle),
       structure: RoundPresentation.structure,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Renders a real Round single-choice component.
@@ -185,14 +189,15 @@ final class RoundPresentationTracer {
     List<Choice<T>> choices, {
     T? defaultValue,
   }) => _owner.prompt((handle) {
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      instructions: instructions,
       colors: _componentPalette(handle),
       structure: RoundPresentation.structure,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Renders a real Round multi-choice component.
@@ -203,15 +208,15 @@ final class RoundPresentationTracer {
     int min = 0,
     int? max,
   }) => _owner.prompt((handle) {
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      instructions: instructions,
       colors: _componentPalette(handle),
       structure: RoundPresentation.structure,
-    ).prompt(session: handle.session);
+    );
   });
 }
