@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/prompt_surface.dart' show ChoiceProjectionKind;
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   group('projection choice transcript evidence', () {

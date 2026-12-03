@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 import '../tool/gui_evidence_probe.dart' as probe;
