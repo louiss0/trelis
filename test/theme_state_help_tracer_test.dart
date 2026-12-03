@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/interaction_resolution.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/text_input_tracer.dart';
 import 'package:trelis/src/theme_session.dart';
@@ -9,6 +11,53 @@ import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
+
+Future<PromptResult<KeyGesture>> _projectionKeypress({
+  required ScriptedInput source,
+  required PromptMode mode,
+}) => TerminalSession.run(
+  (session) => promptProjectionKeypressWithSession(
+    session,
+    label: 'Shortcut',
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: source,
+  mode: mode,
+);
+
+Future<PromptResult<List<String>>> _projectionKeybind({
+  required List<String> symbols,
+  required ScriptedInput source,
+  required PromptMode mode,
+}) async {
+  final result = await TerminalSession.run(
+    (session) => promptProjectionKeybindWithSession(
+      session,
+      label: 'Sequence',
+      modifiers: const ['Ctrl', 'Alt', 'Shift', 'Meta'],
+      symbols: symbols,
+      modifierKeyLimit: 4,
+      keyLimit: symbols.length,
+      initialValue: const [],
+      joined: false,
+      cellFrame: CronCellFrame.square,
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.plain,
+    ),
+    source: source,
+    mode: mode,
+  );
+  return switch (result) {
+    Accepted<Object>(:final value) => Accepted<List<String>>(
+      value as List<String>,
+    ),
+    Cancelled<Object>() => Cancelled<List<String>>(),
+    Interrupted<Object>() => Interrupted<List<String>>(),
+    InputEnded<Object>() => InputEnded<List<String>>(),
+    Unavailable<Object>(:final reason) => Unavailable<List<String>>(reason),
+  };
+}
 
 void main() {
   group('traced compact help', () {
@@ -149,7 +198,7 @@ void main() {
       expect(helpRouteForCapture.gesture, isNull);
 
       final before = StringBuffer();
-      await Keypress('Shortcut').prompt(
+      await _projectionKeypress(
         source: ScriptedInput(
           Stream.value('\x1bOP\x1bca\r'),
           before,
@@ -160,18 +209,15 @@ void main() {
       expect(before.toString(), contains('Help:'));
 
       final keybindOut = StringBuffer();
-      final result =
-          await Keybind<List<String>>(
-            'Sequence',
-            symbols: const ['A', 'B'],
-          ).prompt(
-            source: ScriptedInput(
-              Stream.value('\x1bOP\x1b\x1b[B\t\x1b[B\r'),
-              keybindOut,
-              outputProfile: _richProfile,
-            ),
-            mode: PromptMode.rich,
-          );
+      final result = await _projectionKeybind(
+        symbols: const ['A', 'B'],
+        source: ScriptedInput(
+          Stream.value('\x1bOP\x1b\x1b[B\t\x1b[B\r'),
+          keybindOut,
+          outputProfile: _richProfile,
+        ),
+        mode: PromptMode.rich,
+      );
       expect((result as Accepted<List<String>>).value, ['Ctrl', 'A']);
       expect(keybindOut.toString(), contains('Help:'));
     });

@@ -1,106 +1,186 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/key_capture_behavior.dart'
+    show ProjectionKeypress, parseDeclaredKeyGesture;
 import 'package:trelis/src/output_profile.dart';
-import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/projection_keybind.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test(
-    'key capture instances reject overlapping sessions and can be reused',
-    () async {
-      for (final chord in [false, true]) {
-        final input = StreamController<String>();
-        final key = Keypress('Key');
-        final sequence = Keybind<List<String>>('Sequence');
-        final pending = chord
-            ? sequence.prompt(
-                source: ScriptedInput(input.stream, StringBuffer()),
-              )
-            : key.prompt(source: ScriptedInput(input.stream, StringBuffer()));
-        if (chord) {
-          await expectLater(
-            sequence.prompt(source: SuppliedAnswer('Ctrl,B')),
-            throwsStateError,
-          );
-        } else {
-          await expectLater(
-            key.prompt(source: SuppliedAnswer('A')),
-            throwsStateError,
-          );
-        }
-        await input.close();
-        await pending;
-        final result = chord
-            ? await sequence.prompt(source: SuppliedAnswer('Ctrl,B'))
-            : await key.prompt(source: SuppliedAnswer('A'));
-        expect(result, isA<Accepted>());
-      }
-    },
+final class _ProjectionKeypressPrompt {
+  _ProjectionKeypressPrompt(this.label, {this.requireObservation = false});
+
+  final String label;
+  final bool requireObservation;
+
+  Future<PromptResult<KeyGesture>> prompt({
+    required ScriptedInput source,
+    PromptMode? mode,
+  }) => TerminalSession.run(
+    (session) => promptInSession(session),
+    source: source,
+    mode: mode,
   );
+
+  Future<PromptResult<KeyGesture>> promptInSession(TerminalSession session) =>
+      promptProjectionKeypressWithSession(
+        session,
+        label: label,
+        requireObservation: requireObservation,
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      );
+}
+
+_ProjectionKeypressPrompt _keypress(
+  String label, {
+  bool requireObservation = false,
+}) => _ProjectionKeypressPrompt(label, requireObservation: requireObservation);
+
+final class _ProjectionKeybindPrompt<T> {
+  _ProjectionKeybindPrompt(
+    this.label, {
+    this.modifiers = KeybindGestureGrammar.defaultModifiers,
+    this.symbols = KeybindGestureGrammar.defaultSymbols,
+    this.modifierKeyLimit,
+    this.keyLimit,
+    this.initialValue = const [],
+    required this.joined,
+  });
+
+  final String label;
+  final List<String> modifiers;
+  final List<String> symbols;
+  final int? modifierKeyLimit;
+  final int? keyLimit;
+  final List<String> initialValue;
+  final bool joined;
+
+  Future<PromptResult<T>> prompt({
+    required ScriptedInput source,
+    PromptMode? mode,
+  }) => TerminalSession.run(
+    (session) => promptInSession(session),
+    source: source,
+    mode: mode,
+  );
+
+  Future<PromptResult<T>> promptInSession(TerminalSession session) async {
+    final result = await promptProjectionKeybindWithSession(
+      session,
+      label: label,
+      modifiers: modifiers,
+      symbols: symbols,
+      modifierKeyLimit: modifierKeyLimit ?? modifiers.length,
+      keyLimit: keyLimit ?? symbols.length,
+      initialValue: initialValue,
+      joined: joined,
+      cellFrame: CronCellFrame.square,
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.plain,
+    );
+    return switch (result) {
+      Accepted<Object>(:final value) => Accepted<T>(value as T),
+      Cancelled<Object>() => Cancelled<T>(),
+      Interrupted<Object>() => Interrupted<T>(),
+      InputEnded<Object>() => InputEnded<T>(),
+      Unavailable<Object>(:final reason) => Unavailable<T>(reason),
+    };
+  }
+}
+
+_ProjectionKeybindPrompt<List<String>> _keybind(
+  String label, {
+  List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+  List<String> symbols = KeybindGestureGrammar.defaultSymbols,
+  int? modifierKeyLimit,
+  int? keyLimit,
+  List<String> initialValue = const [],
+}) => _ProjectionKeybindPrompt<List<String>>(
+  label,
+  modifiers: modifiers,
+  symbols: symbols,
+  modifierKeyLimit: modifierKeyLimit,
+  keyLimit: keyLimit,
+  initialValue: initialValue,
+  joined: false,
+);
+
+_ProjectionKeybindPrompt<String> _joinedKeybind(
+  String label, {
+  List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+  List<String> symbols = KeybindGestureGrammar.defaultSymbols,
+  int? modifierKeyLimit,
+  int? keyLimit,
+  List<String> initialValue = const [],
+}) => _ProjectionKeybindPrompt<String>(
+  label,
+  modifiers: modifiers,
+  symbols: symbols,
+  modifierKeyLimit: modifierKeyLimit,
+  keyLimit: keyLimit,
+  initialValue: initialValue,
+  joined: true,
+);
+
+void main() {
   test('key capture rejects unsafe labels', () {
-    expect(() => Keypress('\x1b[2J'), throwsArgumentError);
-    expect(() => Keybind<List<String>>('  '), throwsArgumentError);
+    expect(() => ProjectionKeypress('\x1b[2J'), throwsArgumentError);
+    expect(() => ProjectionKeybind('  '), throwsArgumentError);
     expect(
-      () => Keybind<List<String>>('Sequence', modifiers: const []),
+      () => ProjectionKeybind('Sequence', modifiers: const []),
       throwsArgumentError,
     );
     expect(
-      () =>
-          Keybind<List<String>>('Sequence', modifiers: const ['Ctrl', 'Ctrl']),
+      () => ProjectionKeybind('Sequence', modifiers: const ['Ctrl', 'Ctrl']),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>('Sequence', symbols: const []),
+      () => ProjectionKeybind('Sequence', symbols: const []),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>('Sequence', symbols: const ['NotAKey']),
+      () => ProjectionKeybind('Sequence', symbols: const ['NotAKey']),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>('Sequence', symbols: const ['Ctrl+B']),
+      () => ProjectionKeybind('Sequence', symbols: const ['Ctrl+B']),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>('Sequence', initialValue: const ['B']),
+      () => ProjectionKeybind('Sequence', initialValue: const ['B']),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>(
+      () => ProjectionKeybind(
         'Sequence',
         initialValue: const ['Ctrl', 'Ctrl', 'B'],
       ),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>('Sequence', modifierKeyLimit: 0),
+      () => ProjectionKeybind('Sequence', modifierKeyLimit: 0),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>('Sequence', modifierKeyLimit: 5),
+      () => ProjectionKeybind('Sequence', modifierKeyLimit: 5),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>(
-        'Sequence',
-        symbols: const ['a', 'b'],
-        keyLimit: 0,
-      ),
+      () =>
+          ProjectionKeybind('Sequence', symbols: const ['a', 'b'], keyLimit: 0),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>(
-        'Sequence',
-        symbols: const ['a', 'b'],
-        keyLimit: 3,
-      ),
+      () =>
+          ProjectionKeybind('Sequence', symbols: const ['a', 'b'], keyLimit: 3),
       throwsArgumentError,
     );
     expect(
-      () => Keybind<List<String>>(
+      () => ProjectionKeybind(
         'Sequence',
         modifierKeyLimit: 1,
         initialValue: const ['Ctrl', 'Shift', 'B'],
@@ -112,39 +192,35 @@ void main() {
   test(
     'declarations retain letter case in single and sequence prompts',
     () async {
-      final single = await Keypress('Shortcut')
-          .prompt(source: SuppliedAnswer('Shift+a'));
-      final gesture = (single as Accepted<KeyGesture>).value;
+      final gesture = parseDeclaredKeyGesture('Shift+a')!;
       expect(gesture.key, 'a');
       expect(gesture.modifiers, {KeyModifier.shift});
       expect(gesture.provenance, KeyGestureProvenance.declared);
 
-      final sequence = await Keybind<List<String>>('Sequence')
-          .prompt(source: SuppliedAnswer('Ctrl,a,b'));
+      final sequence = await _keybind('Sequence').prompt(
+        source: ScriptedInput(Stream.value('Ctrl,a,b\r'), StringBuffer()),
+        mode: PromptMode.linear,
+      );
       final tokens = (sequence as Accepted<List<String>>).value;
       expect(tokens, ['Ctrl', 'a', 'b']);
     },
   );
 
   test('scripted keybind selections retain received letter case', () async {
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'A'],
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('\x1b[B\t\x1b[B\x1b[B\r'),
-            StringBuffer(),
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'A']).prompt(
+      source: ScriptedInput(
+        Stream.value('\x1b[B\t\x1b[B\x1b[B\r'),
+        StringBuffer(),
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     final tokens = (result as Accepted<List<String>>).value;
     expect(tokens, ['Ctrl', 'A']);
   });
 
   test('legacy arrow capture retains ambiguous provenance', () async {
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
         Stream.value('c\x1b[A\r'),
         StringBuffer(),
@@ -161,7 +237,7 @@ void main() {
     'capture alone never submits and Ctrl+C interrupts when armed',
     () async {
       expect(
-        await Keypress('Shortcut').prompt(
+        await _keypress('Shortcut').prompt(
           source: ScriptedInput(
             Stream.value('ca'),
             StringBuffer(),
@@ -172,7 +248,7 @@ void main() {
         isA<InputEnded<KeyGesture>>(),
       );
       expect(
-        await Keypress('Shortcut').prompt(
+        await _keypress('Shortcut').prompt(
           source: ScriptedInput(
             Stream.value('c\x03'),
             StringBuffer(),
@@ -187,7 +263,7 @@ void main() {
 
   test('observation policy rejects ambiguous stream capture', () async {
     final out = StringBuffer();
-    final result = await Keypress('Shortcut', requireObservation: true).prompt(
+    final result = await _keypress('Shortcut', requireObservation: true).prompt(
       source: ScriptedInput(
         Stream.value('ca\r'),
         out,
@@ -200,43 +276,35 @@ void main() {
   });
 
   test('rich keybind cells can be added and removed before submit', () async {
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('\x1b[B+\x1b[B-\x1b[B\r'),
-            StringBuffer(),
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(
+        Stream.value('\x1b[B+\x1b[B-\x1b[B\r'),
+        StringBuffer(),
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'a']);
   });
 
   test('+ on a modifier cell grows the modifier region', () async {
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(
-            // Down: cell0=Ctrl; +: new modifier cell focused; Down: Alt
-            // (Ctrl is used); Tab: key cell; Down: a; Enter.
-            Stream.value('\x1b[B+\x1b[B\t\x1b[B\r'),
-            StringBuffer(),
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(
+        // Down: cell0=Ctrl; +: new modifier cell focused; Down: Alt
+        // (Ctrl is used); Tab: key cell; Down: a; Enter.
+        Stream.value('\x1b[B+\x1b[B\t\x1b[B\r'),
+        StringBuffer(),
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'Alt', 'a']);
   });
 
   test('+ on a modifier cell stops at modifierKeyLimit', () async {
     final out = StringBuffer();
     final result =
-        await Keybind<List<String>>(
+        await _keybind(
           'Sequence',
           symbols: const ['a', 'b'],
           modifierKeyLimit: 1,
@@ -255,7 +323,7 @@ void main() {
   test('+ on a key cell stops at keyLimit', () async {
     final out = StringBuffer();
     final result =
-        await Keybind<List<String>>(
+        await _keybind(
           'Sequence',
           symbols: const ['a', 'b'],
           keyLimit: 1,
@@ -273,67 +341,55 @@ void main() {
 
   test('- refuses to empty the modifier region', () async {
     final out = StringBuffer();
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(
-            // cell0=Ctrl, cell1=a, + grows keys to [Ctrl,a,b]; focus back
-            // on the lone modifier cell: - must refuse.
-            Stream.value('\x1b[B\t\x1b[B+\x1b[B\x1b[Z\x1b[Z-\r'),
-            out,
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(
+        // cell0=Ctrl, cell1=a, + grows keys to [Ctrl,a,b]; focus back
+        // on the lone modifier cell: - must refuse.
+        Stream.value('\x1b[B\t\x1b[B+\x1b[B\x1b[Z\x1b[Z-\r'),
+        out,
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'a', 'b']);
     expect(out.toString(), contains('at least one modifier'));
   });
 
   test('- refuses to empty the key region', () async {
     final out = StringBuffer();
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(
-            // cell0=Ctrl, + grows modifiers and Down sets Alt on it; focus
-            // the lone key cell: - must refuse, then Down sets a.
-            Stream.value('\x1b[B+\x1b[B\t-\x1b[B\r'),
-            out,
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(
+        // cell0=Ctrl, + grows modifiers and Down sets Alt on it; focus
+        // the lone key cell: - must refuse, then Down sets a.
+        Stream.value('\x1b[B+\x1b[B\t-\x1b[B\r'),
+        out,
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'Alt', 'a']);
     expect(out.toString(), contains('at least one key'));
   });
 
   test('rich keybind never drops below two cells', () async {
     final out = StringBuffer();
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('---\x1b[B\t\x1b[B\r'),
-            out,
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(
+        Stream.value('---\x1b[B\t\x1b[B\r'),
+        out,
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'a']);
     expect(out.toString(), contains('at least one modifier'));
   });
 
   test('Escape cancels armed capture before root cancellation', () async {
     final out = StringBuffer();
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
-        Stream.value('c\x1b\x1b'),
+        Stream.value('c\x1b\x1bx'),
         out,
         outputProfile: _richProfile,
       ),
@@ -345,7 +401,7 @@ void main() {
 
   test('linear declaration is reviewed and explicitly submitted', () async {
     final out = StringBuffer();
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(Stream.value('/declare\rCtrl+C\r/done\r'), out),
       mode: PromptMode.linear,
     );
@@ -356,7 +412,7 @@ void main() {
   });
 
   test('a declared Ctrl+T binding is accepted now that F1 owns help', () async {
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
         Stream.value('/declare\rCtrl+T\r/done\r'),
         StringBuffer(),
@@ -371,7 +427,7 @@ void main() {
 
   test('Ctrl+T no longer opens help in the rich action stage', () async {
     final out = StringBuffer();
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
         Stream.value('\x14ca\r'),
         out,
@@ -386,9 +442,7 @@ void main() {
   test(
     'reserved declarations retain unverified and reserved warnings',
     () async {
-      final result = await Keypress('Shortcut')
-          .prompt(source: SuppliedAnswer('Ctrl+C'));
-      final gesture = (result as Accepted<KeyGesture>).value;
+      final gesture = parseDeclaredKeyGesture('Ctrl+C')!;
       expect(gesture.warnings.join(' '), contains('reserved'));
       expect(gesture.warnings.join(' '), contains('unverified'));
     },
@@ -396,24 +450,17 @@ void main() {
 
   test('linear keybind accepts comma-separated gesture tokens', () async {
     final out = StringBuffer();
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(Stream.value('Ctrl,b\r'), out),
-          mode: PromptMode.linear,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(Stream.value('Ctrl,b\r'), out),
+      mode: PromptMode.linear,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'b']);
     expect(out.toString(), contains('Sequence'));
   });
 
   test('linear keybind joins the tokens when the flag is set', () async {
-    final result =
-        await Keybind<String>.joined(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
+    final result = await _joinedKeybind('Sequence', symbols: const ['a', 'b'])
+        .prompt(
           source: ScriptedInput(Stream.value('Ctrl,a,b\r'), StringBuffer()),
           mode: PromptMode.linear,
         );
@@ -421,27 +468,20 @@ void main() {
   });
 
   test('rich keybind selects ordered symbols and submits explicitly', () async {
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('\x1b[B\t\x1b[B\x1b[B\r'),
-            StringBuffer(),
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(
+        Stream.value('\x1b[B\t\x1b[B\x1b[B\r'),
+        StringBuffer(),
+        outputProfile: _richProfile,
+      ),
+      mode: PromptMode.rich,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'b']);
   });
 
   test('rich joined keybind returns the plus declaration', () async {
-    final result =
-        await Keybind<String>.joined(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
+    final result = await _joinedKeybind('Sequence', symbols: const ['a', 'b'])
+        .prompt(
           source: ScriptedInput(
             Stream.value('\x1b[B\t\x1b[B\r'),
             StringBuffer(),
@@ -454,7 +494,7 @@ void main() {
 
   test('rich capture returns to review before explicit submission', () async {
     final out = StringBuffer();
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
         Stream.value('ca\r'),
         out,
@@ -466,36 +506,41 @@ void main() {
     expect(out.toString(), contains('Review'));
   });
 
-  test('a supplied keybind declaration resolves its ordered tokens', () async {
-    final result = await Keybind<List<String>>('Sequence')
-        .prompt(source: SuppliedAnswer('Ctrl,B,C'));
+  test('linear keybind declarations resolve their ordered tokens', () async {
+    final result = await _keybind('Sequence').prompt(
+      source: ScriptedInput(Stream.value('Ctrl,B,C\r'), StringBuffer()),
+      mode: PromptMode.linear,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'B', 'C']);
+    final joined = await _joinedKeybind('Sequence').prompt(
+      source: ScriptedInput(Stream.value('Ctrl+B+C\r'), StringBuffer()),
+      mode: PromptMode.linear,
+    );
     expect(
-      (await Keybind<String>.joined('Sequence')
-              .prompt(source: SuppliedAnswer('Ctrl+B+C')))
-          as Accepted<String>,
+      joined as Accepted<String>,
       isA<Accepted<String>>().having((a) => a.value, 'value', 'Ctrl+B+C'),
     );
   });
 
-  test('observation-required policy rejects a supplied declaration', () async {
-    final result = await Keypress(
-      'Shortcut',
-      requireObservation: true,
-    ).prompt(source: SuppliedAnswer('Ctrl+A'));
-    expect(result, isA<Unavailable<KeyGesture>>());
+  test('observation-required policy rejects declarations', () async {
+    final out = StringBuffer();
+    final result = await _keypress('Shortcut', requireObservation: true).prompt(
+      source: ScriptedInput(Stream.value('/declare\rCtrl+A\r'), out),
+      mode: PromptMode.linear,
+    );
+    expect(result, isA<InputEnded<KeyGesture>>());
+    expect(
+      out.toString(),
+      contains('does not satisfy the observation requirement'),
+    );
   });
 
-  test('invalid logical key names are rejected rather than invented', () async {
-    final result = await Keypress('Shortcut')
-        .prompt(source: SuppliedAnswer('Ctrl+NotAKey'));
-    expect(result, isA<Unavailable<KeyGesture>>());
+  test('invalid logical key names are rejected rather than invented', () {
+    expect(parseDeclaredKeyGesture('Ctrl+NotAKey'), isNull);
   });
 
-  test('supplied logical gesture remains a declaration', () async {
-    final result = await Keypress('Shortcut')
-        .prompt(source: SuppliedAnswer('Ctrl+A'));
-    final gesture = (result as Accepted<KeyGesture>).value;
+  test('parsed logical gesture remains a declaration', () {
+    final gesture = parseDeclaredKeyGesture('Ctrl+A')!;
     expect(gesture.key, 'A');
     expect(gesture.modifiers, {KeyModifier.control});
     expect(gesture.provenance, KeyGestureProvenance.declared);
@@ -503,14 +548,14 @@ void main() {
 
   test('rich capture needs declared geometry and renders nothing when it is absent', () async {
     final unavailableOutput = StringBuffer();
-    final unavailable = await Keypress('Shortcut').prompt(
+    final unavailable = await _keypress('Shortcut').prompt(
       source: ScriptedInput(Stream.value('ca\r'), unavailableOutput),
       mode: PromptMode.rich,
     );
     expect(unavailable, isA<Unavailable<KeyGesture>>());
     expect(unavailableOutput.toString(), isEmpty);
 
-    final accepted = await Keypress('Shortcut').prompt(
+    final accepted = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
         Stream.value('ca\r'),
         StringBuffer(),
@@ -522,41 +567,6 @@ void main() {
   });
 
   test(
-    'an explicit terminal adapter is leased, restored and cannot be combined',
-    () async {
-      final output = StringBuffer();
-      final terminal = _KeyTerminal(
-        Stream.value('\x1b[B\t\x1b[B\r'),
-        output,
-        _richProfile,
-      );
-      final result = await Keybind<List<String>>(
-        'Sequence',
-        symbols: const ['a', 'b'],
-      ).prompt(terminal: terminal, mode: PromptMode.rich);
-      expect((result as Accepted<List<String>>).value, ['Ctrl', 'a']);
-      expect(terminal.events, ['acquire', 'restore']);
-      expect(output.toString(), contains('Sequence'));
-
-      await expectLater(
-        () => Keypress('Shortcut').prompt(
-          source: ScriptedInput(Stream.value('ca\r'), StringBuffer()),
-          terminal: terminal,
-          mode: PromptMode.rich,
-        ),
-        throwsArgumentError,
-      );
-      await expectLater(
-        () => Keypress(
-          'Shortcut',
-        ).prompt(terminal: terminal, output: stdout, mode: PromptMode.linear),
-        throwsArgumentError,
-      );
-      expect(terminal.events, ['acquire', 'restore']);
-    },
-  );
-
-  test(
     'a key capture prompt shares its session reader, writer and feedback',
     () async {
       final output = StringBuffer();
@@ -566,10 +576,10 @@ void main() {
         (session) async {
           final spinner = Spinner('Policy');
           spinner.start(session: session);
-          final pending = Keybind<List<String>>(
+          final pending = _keybind(
             'Sequence',
             symbols: const ['a', 'b'],
-          ).prompt(session: session);
+          ).promptInSession(session);
           await Future<void>.delayed(Duration.zero);
           input.add('\x1b[B');
           await Future<void>.delayed(Duration.zero);
@@ -597,25 +607,10 @@ void main() {
   );
 
   test(
-    'an attached key capture rejects competing invocation options',
-    () async {
-      await TerminalSession.run((session) async {
-        await expectLater(
-          () =>
-              Keypress('Shortcut')
-                  .prompt(session: session, mode: PromptMode.rich),
-          throwsArgumentError,
-        );
-        return null;
-      }, source: ScriptedInput(const Stream.empty(), StringBuffer()));
-    },
-  );
-
-  test(
     'rich help is explicit, dismissible and never steals a candidate',
     () async {
       final helpOutput = StringBuffer();
-      final result = await Keypress('Shortcut').prompt(
+      final result = await _keypress('Shortcut').prompt(
         source: ScriptedInput(
           Stream.value('\x1bOP\x1bca\r'),
           helpOutput,
@@ -634,11 +629,8 @@ void main() {
       expect(help, contains('observation'));
 
       final keybindOutput = StringBuffer();
-      final keybind =
-          await Keybind<List<String>>(
-            'Sequence',
-            symbols: const ['a', 'b'],
-          ).prompt(
+      final keybind = await _keybind('Sequence', symbols: const ['a', 'b'])
+          .prompt(
             source: ScriptedInput(
               Stream.value('\x1bOP\x1b\x1b[B\t\x1b[B\r'),
               keybindOutput,
@@ -658,7 +650,7 @@ void main() {
     'rich stage labels cell roles and groups key help by category',
     () async {
       final out = StringBuffer();
-      final result = await Keybind<List<String>>('Sequence').prompt(
+      final result = await _keybind('Sequence').prompt(
         source: ScriptedInput(
           Stream.value('\t\x1bOP\x1b\x1b[B\x02\x1b[B\r'),
           out,
@@ -677,14 +669,10 @@ void main() {
 
   test('linear help names the keybind workflow and catalog rules', () async {
     final out = StringBuffer();
-    final result =
-        await Keybind<List<String>>(
-          'Sequence',
-          symbols: const ['a', 'b'],
-        ).prompt(
-          source: ScriptedInput(Stream.value('/help\rCtrl,b\r'), out),
-          mode: PromptMode.linear,
-        );
+    final result = await _keybind('Sequence', symbols: const ['a', 'b']).prompt(
+      source: ScriptedInput(Stream.value('/help\rCtrl,b\r'), out),
+      mode: PromptMode.linear,
+    );
     expect((result as Accepted<List<String>>).value, ['Ctrl', 'b']);
     final help = out.toString();
     expect(help, contains('modifier symbol'));
@@ -696,7 +684,7 @@ void main() {
 
   test('linear declaration entry has its own help and back-out', () async {
     final out = StringBuffer();
-    final result = await Keypress('Shortcut').prompt(
+    final result = await _keypress('Shortcut').prompt(
       source: ScriptedInput(
         Stream.value('/declare\r/help\r\x1b/cancel\r'),
         out,
@@ -710,7 +698,7 @@ void main() {
 
   test('linear keybind cancels through the shared text contract', () async {
     final out = StringBuffer();
-    final result = await Keybind<List<String>>('Sequence').prompt(
+    final result = await _keybind('Sequence').prompt(
       source: ScriptedInput(Stream.value('/cancel\r'), out),
       mode: PromptMode.linear,
     );
@@ -718,7 +706,7 @@ void main() {
   });
 
   test('synthetic native records keep observed provenance', () async {
-    final result = await Keypress('Shortcut', requireObservation: true).prompt(
+    final result = await _keypress('Shortcut', requireObservation: true).prompt(
       source: ScriptedInput(
         Stream.value('c\x1b[901;84;20;12~\r'),
         StringBuffer(),
@@ -742,7 +730,7 @@ void main() {
         (session) async {
           final spinner = Spinner('Policy');
           spinner.start(session: session);
-          final pending = Keypress('Shortcut').prompt(session: session);
+          final pending = _keypress('Shortcut').promptInSession(session);
           await Future<void>.delayed(Duration.zero);
           input.add('\x1bOP');
           await Future<void>.delayed(Duration.zero);
@@ -778,7 +766,7 @@ void main() {
     'an unrepresentable capture is unavailable rather than invented',
     () async {
       final out = StringBuffer();
-      final result = await Keypress('Shortcut').prompt(
+      final result = await _keypress('Shortcut').prompt(
         source: ScriptedInput(
           Stream.value('c\x01\r'),
           out,
@@ -796,7 +784,7 @@ void main() {
     'observation policy rejects ambiguous reviews until one remains',
     () async {
       final out = StringBuffer();
-      final result = await Keypress('Shortcut', requireObservation: true)
+      final result = await _keypress('Shortcut', requireObservation: true)
           .prompt(
             source: ScriptedInput(
               Stream.value('ca\rrc\x1b[901;66;0;0~\r'),
@@ -818,30 +806,3 @@ final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
   geometry: OutputGeometry.fixed(columns: 80, rows: 24),
 );
-
-final class _KeyTerminal implements IoAdapter, IoAdapterOutputProfile {
-  _KeyTerminal(this.input, this.output, this.outputProfile);
-
-  @override
-  final Stream<String> input;
-
-  @override
-  final StringSink output;
-
-  @override
-  final OutputProfile outputProfile;
-
-  @override
-  bool get supportsRich => false;
-
-  @override
-  Map<String, String?> get environment => const {};
-
-  final List<String> events = [];
-
-  @override
-  TerminalLease acquire() {
-    events.add('acquire');
-    return TerminalLease(() => events.add('restore'));
-  }
-}

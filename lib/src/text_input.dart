@@ -106,8 +106,6 @@ part 'projection_tree_search_surface.dart';
 part 'projection_filesystem_surface.dart';
 part 'projection_time_input_surface.dart';
 
-part 'key_capture.dart';
-
 part 'date_input.dart';
 
 /// Internal name retained by component parts for the shared reader type.

@@ -13,6 +13,7 @@ import 'dart:async';
 
 import 'color_resolution.dart';
 import 'interaction_resolution.dart';
+import 'projection_keybind.dart' show KeybindGestureGrammar;
 import 'prompt_structure.dart';
 import 'state_help_presentation.dart'
     show
@@ -29,7 +30,6 @@ import 'text_input.dart'
         CronCellFrame,
         InstructionDisplay,
         KeyGesture,
-        Keybind,
         InputEnded,
         Interrupted,
         PromptMode,
@@ -50,8 +50,8 @@ final class ThemeKeyCapturePrompt<T> {
     required IoEnvironment io,
     ThemeSession? session,
     this.requireObservation = false,
-    List<String> modifiers = Keybind.defaultModifiers,
-    List<String> symbols = Keybind.defaultSymbols,
+    List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+    List<String> symbols = KeybindGestureGrammar.defaultSymbols,
     this.modifierKeyLimit,
     this.keyLimit,
     List<String> initialValue = const [],
@@ -116,8 +116,8 @@ final class ThemeKeyCapturePrompt<T> {
     String label, {
     required IoEnvironment io,
     ThemeSession? session,
-    List<String> modifiers = Keybind.defaultModifiers,
-    List<String> symbols = Keybind.defaultSymbols,
+    List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+    List<String> symbols = KeybindGestureGrammar.defaultSymbols,
     int? modifierKeyLimit,
     int? keyLimit,
     List<String> initialValue = const [],
@@ -156,8 +156,8 @@ final class ThemeKeyCapturePrompt<T> {
     String label, {
     required IoEnvironment io,
     ThemeSession? session,
-    List<String> modifiers = Keybind.defaultModifiers,
-    List<String> symbols = Keybind.defaultSymbols,
+    List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+    List<String> symbols = KeybindGestureGrammar.defaultSymbols,
     int? modifierKeyLimit,
     int? keyLimit,
     List<String> initialValue = const [],
