@@ -2,11 +2,10 @@
 ///
 /// Each instance captures immutable component configuration and binds to one
 /// [ThemeSession]. The session resolves interaction and colour before the
-/// first output and owns the reader, writer and lifecycle; the real components
-/// are delegated to with that session so they never open a competing reader or
-/// accept per-invocation configuration. This library is deliberately absent
-/// from the public export barrel; the breaking public cutover is a later
-/// ticket.
+/// first output and owns the reader, writer and lifecycle; the projection
+/// implementations run with that session so they never open a competing reader
+/// or accept per-invocation configuration. This library is deliberately absent
+/// from the public export barrel.
 library;
 
 import 'dart:async';
@@ -25,10 +24,7 @@ import 'terminal_io.dart';
 import 'text_input.dart'
     show
         InstructionDisplay,
-        Multiline,
-        Password,
         PromptResult,
-        TextInput,
         promptProjectionMultilineWithSession,
         promptProjectionSecretInputWithSession,
         promptProjectionTextInputWithSession;
@@ -36,28 +32,6 @@ import 'theme_session.dart';
 
 /// Which real component a [ThemeTextPrompt] delegates to.
 enum ThemeTextComponentKind { text, secret, multiline }
-
-/// Temporary migrate-phase switch for the internal projection TextInput slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionTextInputSliceEnabled = true;
-
-/// Temporary migrate-phase switch for the internal projection secret-entry
-/// migration.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests
-/// use it to compare the legacy implementation while the compatibility seam
-/// remains available during migration.
-bool projectionSecretInputSliceEnabled = true;
-
-/// Temporary migrate-phase switch for the internal projection Multiline slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionMultilineSliceEnabled = true;
 
 /// A reusable prompt from the text, secret and multiline family.
 final class ThemeTextPrompt {
@@ -229,8 +203,7 @@ final class ThemeTextPrompt {
     if (mode == PresentationMode.screenReader) {
       handle.session.presentText(_essentialBefore(mode));
     }
-    if (projectionSecretInputSliceEnabled &&
-        kind == ThemeTextComponentKind.secret) {
+    if (kind == ThemeTextComponentKind.secret) {
       return promptProjectionSecretInputWithSession(
         handle.session,
         label: label,
@@ -243,8 +216,7 @@ final class ThemeTextPrompt {
         structure: structure,
       );
     }
-    if (projectionTextInputSliceEnabled &&
-        kind == ThemeTextComponentKind.text) {
+    if (kind == ThemeTextComponentKind.text) {
       return promptProjectionTextInputWithSession(
         handle.session,
         label: label,
@@ -258,56 +230,19 @@ final class ThemeTextPrompt {
         structure: structure,
       );
     }
-    if (projectionMultilineSliceEnabled &&
-        kind == ThemeTextComponentKind.multiline) {
-      return promptProjectionMultilineWithSession(
-        handle.session,
-        label: label,
-        initialValue: initialValue,
-        required: required,
-        validate: validate,
-        maxLength: maxLength,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      );
-    }
-    return switch (kind) {
-      ThemeTextComponentKind.text => TextInput(
-        label,
-        initialValue: initialValue,
-        required: required,
-        validate: validate,
-        maxLength: maxLength,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      ).prompt(session: handle.session),
-      ThemeTextComponentKind.secret => Password(
-        label,
-        initialValue: initialValue,
-        mask: mask,
-        required: required,
-        validate: validate,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      ).prompt(session: handle.session),
-      ThemeTextComponentKind.multiline => Multiline(
-        label,
-        initialValue: initialValue,
-        required: required,
-        validate: validate,
-        maxLength: maxLength,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      ).prompt(session: handle.session),
-    };
+    // The multiline kind is the only remaining route.
+    return promptProjectionMultilineWithSession(
+      handle.session,
+      label: label,
+      initialValue: initialValue,
+      required: required,
+      validate: validate,
+      maxLength: maxLength,
+      instructions: instructions,
+      supplementaryHelp: supplementaryHelp,
+      colors: palette,
+      structure: structure,
+    );
   });
 
   /// Starts live feedback that shares this component's active period.

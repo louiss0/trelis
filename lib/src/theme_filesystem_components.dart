@@ -26,26 +26,16 @@ import 'state_help_presentation.dart'
 import 'terminal_io.dart';
 import 'text_input.dart'
     show
-        DirectoryPicker,
         EmailInput,
-        FilePicker,
         IPAddressInput,
         IPAddressValue,
         InstructionDisplay,
-        PathInput,
         PathTarget,
         PromptResult,
         URLInput,
         promptProjectionFilesystemPickerWithSession,
         promptProjectionPathInputWithSession;
 import 'theme_session.dart';
-
-/// Temporary migrate-phase switch for the internal projection filesystem slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionFilesystemSliceEnabled = true;
 
 /// Which real component a [ThemeFilesystemPrompt] delegates to.
 enum ThemeFilesystemKind {
@@ -326,30 +316,17 @@ final class ThemeFilesystemPrompt<T> {
       handle.session.presentText(_essentialBefore(mode));
     }
     final PromptResult<T> result = switch (kind) {
-      ThemeFilesystemKind.path =>
-        projectionFilesystemSliceEnabled
-            ? await promptProjectionPathInputWithSession(
-                handle.session,
-                label: label,
-                base: base,
-                initialValue: initialValue,
-                allowNonexistent: allowNonexistent,
-                target: target,
-                supplementaryHelp: supplementaryHelp,
-                colors: palette,
-                structure: structure,
-              ) as PromptResult<T>
-            : await PathInput(
-                label,
-                base: base,
-                initialValue: initialValue,
-                allowNonexistent: allowNonexistent,
-                target: target,
-                colors: palette,
-                structure: structure,
-                instructions: instructions,
-                supplementaryHelp: supplementaryHelp,
-              ).prompt(session: handle.session) as PromptResult<T>,
+      ThemeFilesystemKind.path => await promptProjectionPathInputWithSession(
+        handle.session,
+        label: label,
+        base: base,
+        initialValue: initialValue,
+        allowNonexistent: allowNonexistent,
+        target: target,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      ) as PromptResult<T>,
       ThemeFilesystemKind.filePicker ||
       ThemeFilesystemKind.directoryPicker => await _browse(handle, palette),
       ThemeFilesystemKind.ipAddress ||
@@ -375,39 +352,17 @@ final class ThemeFilesystemPrompt<T> {
     ThemeSessionHandle handle,
     ColorTheme palette,
   ) async {
-    if (projectionFilesystemSliceEnabled) {
-      final result = await promptProjectionFilesystemPickerWithSession(
-        handle.session,
-        label: label,
-        base: base,
-        target: kind == ThemeFilesystemKind.directoryPicker
-            ? PathTarget.directory
-            : PathTarget.file,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      );
-      return result as PromptResult<T>;
-    }
-    final PromptResult<String> result = switch (kind) {
-      ThemeFilesystemKind.filePicker => await FilePicker(
-        label,
-        base: base,
-        colors: palette,
-        structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      ThemeFilesystemKind.directoryPicker => await DirectoryPicker(
-        label,
-        base: base,
-        colors: palette,
-        structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      _ => throw StateError('Not a browser: $kind'),
-    };
+    final result = await promptProjectionFilesystemPickerWithSession(
+      handle.session,
+      label: label,
+      base: base,
+      target: kind == ThemeFilesystemKind.directoryPicker
+          ? PathTarget.directory
+          : PathTarget.file,
+      supplementaryHelp: supplementaryHelp,
+      colors: palette,
+      structure: structure,
+    );
     return result as PromptResult<T>;
   }
 

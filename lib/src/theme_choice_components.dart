@@ -32,16 +32,10 @@ import 'terminal_io.dart';
 import 'prompt_surface.dart' show BooleanProjectionKind, ChoiceProjectionKind;
 import 'text_input.dart'
     show
-        Checkbox,
         Choice,
-        Confirm,
         InstructionDisplay,
-        MultiSelect,
         PromptMode,
         PromptResult,
-        Radio,
-        Select,
-        Toggle,
         promptProjectionBooleanWithSession,
         promptProjectionMultiSelectWithSession,
         promptProjectionSingleChoiceWithSession;
@@ -49,20 +43,6 @@ import 'theme_session.dart';
 
 /// Which real boolean component a [ThemeBooleanPrompt] delegates to.
 enum ThemeBooleanComponent { confirm, checkbox, toggle }
-
-/// Temporary migrate-phase switch for the internal projection boolean slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionBooleanSliceEnabled = true;
-
-/// Temporary migrate-phase switch for the internal projection choice slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionChoiceSliceEnabled = true;
 
 /// Which real single-choice component a [ThemeSingleChoicePrompt] delegates to.
 enum ThemeSingleChoiceComponent { select, radio }
@@ -251,47 +231,19 @@ final class ThemeBooleanPrompt {
       handle.session.presentText(_essential(mode));
     }
     final palette = _componentPalette(handle, colors).palette;
-    if (projectionBooleanSliceEnabled) {
-      return promptProjectionBooleanWithSession(
-        handle.session,
-        label: label,
-        kind: switch (kind) {
-          ThemeBooleanComponent.confirm => BooleanProjectionKind.confirm,
-          ThemeBooleanComponent.checkbox => BooleanProjectionKind.checkbox,
-          ThemeBooleanComponent.toggle => BooleanProjectionKind.toggle,
-        },
-        initialValue: initialValue,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      );
-    }
-    return switch (kind) {
-      ThemeBooleanComponent.confirm => Confirm(
-        label,
-        initialValue: initialValue,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      ).prompt(session: handle.session),
-      ThemeBooleanComponent.checkbox => Checkbox(
-        label,
-        initialValue: initialValue,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      ).prompt(session: handle.session),
-      ThemeBooleanComponent.toggle => Toggle(
-        label,
-        initialValue: initialValue,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      ).prompt(session: handle.session),
-    };
+    return promptProjectionBooleanWithSession(
+      handle.session,
+      label: label,
+      kind: switch (kind) {
+        ThemeBooleanComponent.confirm => BooleanProjectionKind.confirm,
+        ThemeBooleanComponent.checkbox => BooleanProjectionKind.checkbox,
+        ThemeBooleanComponent.toggle => BooleanProjectionKind.toggle,
+      },
+      initialValue: initialValue,
+      supplementaryHelp: supplementaryHelp,
+      colors: palette,
+      structure: structure,
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.
@@ -474,44 +426,20 @@ final class ThemeSingleChoicePrompt<T> {
     }
     final palette = _componentPalette(handle, colors).palette;
     final presentation = _outputConfig(handle, _config);
-    if (projectionChoiceSliceEnabled) {
-      return promptProjectionSingleChoiceWithSession<T>(
-        handle.session,
-        label: label,
-        kind: switch (kind) {
-          ThemeSingleChoiceComponent.select => ChoiceProjectionKind.select,
-          ThemeSingleChoiceComponent.radio => ChoiceProjectionKind.radio,
-        },
-        choices: choices,
-        defaultValue: defaultValue,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      );
-    }
-    return switch (kind) {
-      ThemeSingleChoiceComponent.select => Select<T>(
-        label,
-        choices,
-        defaultValue: defaultValue,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      ).prompt(session: handle.session),
-      ThemeSingleChoiceComponent.radio => Radio<T>(
-        label,
-        choices,
-        defaultValue: defaultValue,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      ).prompt(session: handle.session),
-    };
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: switch (kind) {
+        ThemeSingleChoiceComponent.select => ChoiceProjectionKind.select,
+        ThemeSingleChoiceComponent.radio => ChoiceProjectionKind.radio,
+      },
+      choices: choices,
+      defaultValue: defaultValue,
+      supplementaryHelp: supplementaryHelp,
+      colors: palette,
+      structure: structure,
+      presentation: presentation,
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.
@@ -640,34 +568,19 @@ final class ThemeMultiSelectPrompt<T> {
     }
     final palette = _componentPalette(handle, colors).palette;
     final presentation = _outputConfig(handle, _config);
-    if (projectionChoiceSliceEnabled) {
-      return promptProjectionMultiSelectWithSession<T>(
-        handle.session,
-        label: label,
-        choices: choices,
-        defaultValues: _defaults,
-        initialSelection: _initialSelection,
-        min: min,
-        max: max,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      );
-    }
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: _defaults,
       initialSelection: _initialSelection,
       min: min,
       max: max,
-      instructions: instructions,
       supplementaryHelp: supplementaryHelp,
       colors: palette,
       structure: structure,
       presentation: presentation,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.

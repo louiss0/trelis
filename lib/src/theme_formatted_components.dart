@@ -27,39 +27,27 @@ import 'terminal_io.dart' show IoEnvironment;
 import 'text_input.dart'
     show
         CivilDate,
-        ColorInput,
         ColorValue,
         CronCellFrame,
         CronExpression,
-        CronInput,
         CronPreviewConfig,
         CronProfile,
         promptProjectionCronInputWithSession,
         DateCalendar,
         DateDigits,
         DateFieldOrder,
-        DateInput,
-        DurationInput,
         DurationInputMode,
         DurationValue,
-        EmailInput,
-        IPAddressInput,
         IPAddressValue,
         InstructionDisplay,
         MaskInterpretation,
         MaskTemplate,
-        MaskedInput,
         MaskedValue,
         NumericAnswer,
         NumericConvention,
-        NumberInput,
-        PortInput,
         PromptResult,
         promptProjectionRangeSliderWithSession,
         promptProjectionSliderWithSession,
-        RangeSlider,
-        Slider,
-        TagInput,
         TagStyle,
         TerminalSession,
         promptProjectionColorInputWithSession,
@@ -70,9 +58,6 @@ import 'text_input.dart'
         promptProjectionPortInputWithSession,
         promptProjectionTagInputWithSession,
         promptProjectionURLInputWithSession,
-        TimeInput,
-        TimezoneSelect,
-        URLInput,
         promptProjectionTimezoneSelectWithSession,
         promptProjectionDateInputWithSession,
         promptProjectionDurationInputWithSession,
@@ -84,38 +69,6 @@ import 'theme_session.dart'
         ThemeResolvedCallback,
         ThemeSession,
         ThemeSessionHandle;
-
-/// Temporary migrate-phase switch for the internal projection duration slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionDurationInputSliceEnabled = true;
-
-/// Temporary migrate-phase switch for the internal projection time slice.
-bool projectionTimeInputSliceEnabled = true;
-
-/// Temporary migrate-phase switch for the internal projection date slice.
-bool projectionDateInputSliceEnabled = true;
-
-/// Migration switch for the exact-decimal slider family.
-///
-/// Scripted parity was captured before this default enabled the projection
-/// implementation; the legacy path remains temporarily available for comparison.
-bool projectionSliderSliceEnabled = true;
-
-/// Gate for the projection-architecture cron slice. When enabled, the
-/// formatted cron facade routes through the owned projection runtime; the
-/// flag exists so parity evidence can compare both paths and so the slice
-/// can be disabled without a revert while migration evidence matures.
-bool projectionCronInputSliceEnabled = true;
-
-/// Migration switch for the timezone search slice.
-///
-/// Scripted public-theme parity was captured before this default enabled the
-/// projection implementation; the legacy path remains temporarily available
-/// for comparison while the compatibility seam exists.
-bool projectionTimezoneSelectSliceEnabled = true;
 
 /// Which real component a [ThemeFormattedPrompt] delegates to.
 enum ThemeFormattedComponent {
@@ -135,21 +88,6 @@ enum ThemeFormattedComponent {
   time,
   timezone,
 }
-
-/// Temporary migrate-phase switches for the internal projection formatted
-/// text-like input migration.
-///
-/// These hooks are intentionally absent from the public barrel. Focused
-/// tests use them to compare the legacy implementation while the
-/// compatibility seam remains available during migration.
-bool projectionNumberInputSliceEnabled = true;
-bool projectionPortInputSliceEnabled = true;
-bool projectionIPAddressInputSliceEnabled = true;
-bool projectionEmailInputSliceEnabled = true;
-bool projectionURLInputSliceEnabled = true;
-bool projectionColorInputSliceEnabled = true;
-bool projectionTagInputSliceEnabled = true;
-bool projectionMaskedInputSliceEnabled = true;
 
 /// A reusable prompt from the formatted-value family.
 final class ThemeFormattedPrompt<T> {
@@ -205,34 +143,20 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label exact decimal: minimum $minimum, maximum $maximum, '
         'step $step${units == null ? '' : ', units $units'}.',
-    create: (palette, session, help) => projectionSliderSliceEnabled
-        ? promptProjectionSliderWithSession(
-            session,
-            label: label,
-            minimum: minimum,
-            maximum: maximum,
-            step: step,
-            initialValue: initialValue,
-            precision: precision,
-            units: units,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : Slider(
-            label,
-            minimum: minimum,
-            maximum: maximum,
-            step: step,
-            initialValue: initialValue,
-            precision: precision,
-            units: units,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionSliderWithSession(
+      session,
+      label: label,
+      minimum: minimum,
+      maximum: maximum,
+      step: step,
+      initialValue: initialValue,
+      precision: precision,
+      units: units,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -272,38 +196,22 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label lower and upper exact decimals: minimum $minimum, '
         'maximum $maximum, step $step, minimum gap $minimumGap.',
-    create: (palette, session, help) => projectionSliderSliceEnabled
-        ? promptProjectionRangeSliderWithSession(
-            session,
-            label: label,
-            minimum: minimum,
-            maximum: maximum,
-            step: step,
-            minimumGap: minimumGap,
-            initialLower: initialLower,
-            initialUpper: initialUpper,
-            precision: precision,
-            units: units,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : RangeSlider(
-            label,
-            minimum: minimum,
-            maximum: maximum,
-            step: step,
-            minimumGap: minimumGap,
-            initialLower: initialLower,
-            initialUpper: initialUpper,
-            precision: precision,
-            units: units,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionRangeSliderWithSession(
+      session,
+      label: label,
+      minimum: minimum,
+      maximum: maximum,
+      step: step,
+      minimumGap: minimumGap,
+      initialLower: initialLower,
+      initialUpper: initialUpper,
+      precision: precision,
+      units: units,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -340,36 +248,21 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.number,
     label: label,
     essential: '$label ${decimal ? 'decimal' : 'integer'} numeric entry.',
-    create: (palette, session, help) => projectionNumberInputSliceEnabled
-        ? promptProjectionNumberInputWithSession(
-            session,
-            label: label,
-            convention: convention,
-            conventionProvider: conventionProvider,
-            decimal: decimal,
-            minimum: minimum,
-            maximum: maximum,
-            precision: precision,
-            required: required,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : NumberInput(
-            label,
-            convention: convention,
-            conventionProvider: conventionProvider,
-            decimal: decimal,
-            minimum: minimum,
-            maximum: maximum,
-            precision: precision,
-            required: required,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionNumberInputWithSession(
+      session,
+      label: label,
+      convention: convention,
+      conventionProvider: conventionProvider,
+      decimal: decimal,
+      minimum: minimum,
+      maximum: maximum,
+      precision: precision,
+      required: required,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -401,26 +294,16 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.port,
     label: label,
     essential: '$label ASCII decimal port, ${allowZero ? 0 : 1} to 65535.',
-    create: (palette, session, help) => projectionPortInputSliceEnabled
-        ? promptProjectionPortInputWithSession(
-            session,
-            label: label,
-            allowZero: allowZero,
-            initialValue: initialValue,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : PortInput(
-            label,
-            allowZero: allowZero,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionPortInputWithSession(
+      session,
+      label: label,
+      allowZero: allowZero,
+      initialValue: initialValue,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -455,28 +338,18 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label numeric IPv4 or IPv6 address'
         '${cidr ? ' with prefix' : ''}${scoped ? ' and zone' : ''}.',
-    create: (palette, session, help) => projectionIPAddressInputSliceEnabled
-        ? promptProjectionIPAddressInputWithSession(
-            session,
-            label: label,
-            cidr: cidr,
-            scoped: scoped,
-            initialValue: initialValue,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : IPAddressInput(
-            label,
-            cidr: cidr,
-            scoped: scoped,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) =>
+        promptProjectionIPAddressInputWithSession(
+          session,
+          label: label,
+          cidr: cidr,
+          scoped: scoped,
+          initialValue: initialValue,
+          instructions: instructions,
+          supplementaryHelp: help,
+          colors: palette,
+          structure: structure,
+        ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -509,23 +382,14 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label absolute URL; allowed schemes '
         '${allowedSchemes.join(', ')}.',
-    create: (palette, session, help) => projectionURLInputSliceEnabled
-        ? promptProjectionURLInputWithSession(
-            session,
-            label: label,
-            allowedSchemes: allowedSchemes,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : URLInput(
-            label,
-            allowedSchemes: allowedSchemes,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionURLInputWithSession(
+      session,
+      label: label,
+      allowedSchemes: allowedSchemes,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -557,26 +421,16 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.email,
     label: label,
     essential: '$label bare SMTP address entry.',
-    create: (palette, session, help) => projectionEmailInputSliceEnabled
-        ? promptProjectionEmailInputWithSession(
-            session,
-            label: label,
-            smtpUtf8: smtpUtf8,
-            initialValue: initialValue,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : EmailInput(
-            label,
-            smtpUtf8: smtpUtf8,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionEmailInputWithSession(
+      session,
+      label: label,
+      smtpUtf8: smtpUtf8,
+      initialValue: initialValue,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -608,26 +462,16 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.color,
     label: label,
     essential: '$label CSS sRGB colour entry; the preview is textual.',
-    create: (palette, session, help) => projectionColorInputSliceEnabled
-        ? promptProjectionColorInputWithSession(
-            session,
-            label: label,
-            required: required,
-            initialValue: initialValue,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : ColorInput(
-            label,
-            required: required,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionColorInputWithSession(
+      session,
+      label: label,
+      required: required,
+      initialValue: initialValue,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -665,32 +509,20 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${durationMode == DurationInputMode.elapsed ? 'elapsed' : 'calendar-relative'} '
         'duration entry with a textual interpretation.',
-    create: (palette, session, help) => projectionDurationInputSliceEnabled
-        ? promptProjectionDurationInputWithSession(
-            session,
-            label: label,
-            durationMode: durationMode,
-            signed: signed,
-            allowZero: allowZero,
-            minimumMicroseconds: minimumMicroseconds,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          )
-        : DurationInput(
-            label,
-            durationMode: durationMode,
-            signed: signed,
-            allowZero: allowZero,
-            minimumMicroseconds: minimumMicroseconds,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) =>
+        promptProjectionDurationInputWithSession(
+          session,
+          label: label,
+          durationMode: durationMode,
+          signed: signed,
+          allowZero: allowZero,
+          minimumMicroseconds: minimumMicroseconds,
+          initialValue: initialValue,
+          colors: palette,
+          structure: structure,
+          instructions: instructions,
+          supplementaryHelp: help,
+        ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -724,30 +556,18 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.cron,
     label: label,
     essential: '$label ${profile.name} cron expression entry.',
-    create: (palette, session, help) => projectionCronInputSliceEnabled
-        ? promptProjectionCronInputWithSession(
-            session,
-            label: label,
-            profile: profile,
-            initialValue: initialValue,
-            preview: preview,
-            instructions: instructions,
-            cellFrame: cellFrame,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : CronInput(
-            label,
-            profile: profile,
-            initialValue: initialValue,
-            preview: preview,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            cellFrame: cellFrame,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionCronInputWithSession(
+      session,
+      label: label,
+      profile: profile,
+      initialValue: initialValue,
+      preview: preview,
+      instructions: instructions,
+      cellFrame: cellFrame,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -782,28 +602,17 @@ final class ThemeFormattedPrompt<T> {
     essential:
         '$label mask entry; templates '
         '${templates.map((template) => template.name).join(', ')}.',
-    create: (palette, session, help) => projectionMaskedInputSliceEnabled
-        ? promptProjectionMaskedInputWithSession(
-            session,
-            label: label,
-            templates: templates,
-            initialValue: initialValue,
-            interpretation: interpretation,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : MaskedInput(
-            label,
-            templates: templates,
-            initialValue: initialValue,
-            interpretation: interpretation,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionMaskedInputWithSession(
+      session,
+      label: label,
+      templates: templates,
+      initialValue: initialValue,
+      interpretation: interpretation,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -839,28 +648,17 @@ final class ThemeFormattedPrompt<T> {
         '$label '
         '${style == TagStyle.snakeCase ? 'snake_case' : 'kebab-case'} tag '
         'collection; draft tags are not accepted until added.',
-    create: (palette, session, help) => projectionTagInputSliceEnabled
-        ? promptProjectionTagInputWithSession(
-            session,
-            label: label,
-            style: style,
-            maxLength: maxLength,
-            validate: validate,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : TagInput(
-            label,
-            style: style,
-            maxLength: maxLength,
-            validate: validate,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionTagInputWithSession(
+      session,
+      label: label,
+      style: style,
+      maxLength: maxLength,
+      validate: validate,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -894,30 +692,18 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.date,
     label: label,
     essential: '$label civil date entry in ${order?.name ?? 'system'} order.',
-    create: (palette, session, help) => projectionDateInputSliceEnabled
-        ? promptProjectionDateInputWithSession(
-            session,
-            label: label,
-            order: order,
-            calendar: calendar,
-            digits: digits,
-            initialValue: initialValue,
-            instructions: instructions,
-            supplementaryHelp: help,
-            colors: palette,
-            structure: structure,
-          )
-        : DateInput(
-            label,
-            order: order,
-            calendar: calendar,
-            digits: digits,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionDateInputWithSession(
+      session,
+      label: label,
+      order: order,
+      calendar: calendar,
+      digits: digits,
+      initialValue: initialValue,
+      instructions: instructions,
+      supplementaryHelp: help,
+      colors: palette,
+      structure: structure,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -953,28 +739,17 @@ final class ThemeFormattedPrompt<T> {
         '$label time of day, not a date or timezone'
         '${seconds ? ', with seconds' : ''}'
         '${twelveHour ? ', 12-hour clock' : ''}.',
-    create: (palette, session, help) => projectionTimeInputSliceEnabled
-        ? promptProjectionTimeInputWithSession(
-            session,
-            label: label,
-            twelveHour: twelveHour,
-            seconds: seconds,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          )
-        : TimeInput(
-            label,
-            twelveHour: twelveHour,
-            seconds: seconds,
-            initialValue: initialValue,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) => promptProjectionTimeInputWithSession(
+      session,
+      label: label,
+      twelveHour: twelveHour,
+      seconds: seconds,
+      initialValue: initialValue,
+      colors: palette,
+      structure: structure,
+      instructions: instructions,
+      supplementaryHelp: help,
+    ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,
@@ -1006,26 +781,17 @@ final class ThemeFormattedPrompt<T> {
     kind: ThemeFormattedComponent.timezone,
     label: label,
     essential: '$label IANA zone identity search; no offset preview.',
-    create: (palette, session, help) => projectionTimezoneSelectSliceEnabled
-        ? promptProjectionTimezoneSelectWithSession(
-            session,
-            label: label,
-            defaultValue: defaultValue,
-            unavailable: unavailable,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          )
-        : TimezoneSelect(
-            label,
-            defaultValue: defaultValue,
-            unavailable: unavailable,
-            colors: palette,
-            structure: structure,
-            instructions: instructions,
-            supplementaryHelp: help,
-          ).prompt(session: session),
+    create: (palette, session, help) =>
+        promptProjectionTimezoneSelectWithSession(
+          session,
+          label: label,
+          defaultValue: defaultValue,
+          unavailable: unavailable,
+          colors: palette,
+          structure: structure,
+          instructions: instructions,
+          supplementaryHelp: help,
+        ),
     supplementaryHelp: supplementaryHelp,
     io: io,
     session: session,

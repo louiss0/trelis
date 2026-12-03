@@ -31,27 +31,15 @@ import 'state_help_presentation.dart'
 import 'terminal_io.dart';
 import 'text_input.dart'
     show
-        Autocomplete,
         Choice,
         InstructionDisplay,
         PromptResult,
-        SearchSelect,
-        SortableSelect,
-        TreeSelect,
         TreeNode,
         promptProjectionAutocompleteWithSession,
         promptProjectionOrderWithSession,
         promptProjectionSearchWithSession,
         promptProjectionTreeSelectWithSession;
 import 'theme_session.dart';
-
-/// Temporary migrate-phase switch for the internal projection
-/// tree/search/order slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionTreeSearchSliceEnabled = true;
 
 /// ThemeSession-backed TreeSelect prompt.
 final class ThemeTreeSelectPrompt<T> {
@@ -117,30 +105,17 @@ final class ThemeTreeSelectPrompt<T> {
     }
     final palette = handle.componentColors(colors).palette;
     final presentation = _outputConfig(handle, _config);
-    if (projectionTreeSearchSliceEnabled) {
-      return promptProjectionTreeSelectWithSession<T>(
-        handle.session,
-        label: label,
-        nodes: nodes,
-        isCurrent: isCurrent,
-        defaultValue: defaultValue,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      );
-    }
-    return TreeSelect<T>(
-      label,
-      nodes,
+    return promptProjectionTreeSelectWithSession<T>(
+      handle.session,
+      label: label,
+      nodes: nodes,
       isCurrent: isCurrent,
       defaultValue: defaultValue,
-      instructions: instructions,
       supplementaryHelp: supplementaryHelp,
       colors: palette,
       structure: structure,
       presentation: presentation,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.
@@ -269,26 +244,15 @@ final class ThemeOrderPrompt<T> {
     }
     final palette = handle.componentColors(colors).palette;
     final presentation = _outputConfig(handle, _config);
-    if (projectionTreeSearchSliceEnabled) {
-      return promptProjectionOrderWithSession<T>(
-        handle.session,
-        label: label,
-        choices: choices,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      );
-    }
-    return SortableSelect<T>(
-      label,
-      choices,
-      instructions: instructions,
+    return promptProjectionOrderWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       supplementaryHelp: supplementaryHelp,
       colors: palette,
       structure: structure,
       presentation: presentation,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.
@@ -373,24 +337,9 @@ final class ThemeAutocompletePrompt {
     }
     final palette = handle.componentColors(colors).palette;
     final presentation = _outputConfig(handle, _config);
-    if (projectionTreeSearchSliceEnabled) {
-      return promptProjectionAutocompleteWithSession(
-        handle.session,
-        label: label,
-        suggestions: suggestions,
-        initialValue: initialValue,
-        required: required,
-        validate: validate,
-        maxLength: maxLength,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      );
-    }
-    return Autocomplete(
-      label,
+    return promptProjectionAutocompleteWithSession(
+      handle.session,
+      label: label,
       suggestions: suggestions,
       initialValue: initialValue,
       required: required,
@@ -401,7 +350,7 @@ final class ThemeAutocompletePrompt {
       colors: palette,
       structure: structure,
       presentation: presentation,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.
@@ -535,23 +484,10 @@ final class ThemeSearchPrompt<T> {
     }
     final palette = handle.componentColors(colors).palette;
     final presentation = _outputConfig(handle, _config);
-    if (projectionTreeSearchSliceEnabled) {
-      return promptProjectionSearchWithSession<T>(
-        handle.session,
-        label: label,
-        choices: choices,
-        search: search,
-        defaultValue: defaultValue,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-        presentation: presentation,
-      );
-    }
-    return SearchSelect<T>(
-      label,
-      choices,
+    return promptProjectionSearchWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       search: search,
       defaultValue: defaultValue,
       instructions: instructions,
@@ -559,7 +495,7 @@ final class ThemeSearchPrompt<T> {
       colors: palette,
       structure: structure,
       presentation: presentation,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Starts live feedback sharing this prompt's active period.
