@@ -853,15 +853,15 @@ void main() {
 
       test('$themeName never echoes a masked password', () async {
         final out = StringBuffer();
-        final result =
-            await Password(
-              'Passphrase',
-              mask: true,
-              structure: structure,
-            ).prompt(
-              source: _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
-              mode: PromptMode.linear,
-            );
+        final input = _scripted(PromptMode.linear, 'secret\rsubmit\r', out);
+        final result = await structuralThemeForIO(
+          structure,
+          PromptMode.linear,
+          input: input.input,
+          output: input.output,
+          profile: input.outputProfile,
+          resizeObserver: input.resizeObserver,
+        ).password('Passphrase', mask: true).prompt();
         expect((result as Accepted<String>).value, 'secret');
         expect(out.toString(), isNot(contains('secret')));
       });
@@ -1132,10 +1132,14 @@ void main() {
               profile: input.outputProfile,
               resizeObserver: input.resizeObserver,
             ).confirm('Decision').prompt(),
-            'Password': (structure, mode, input) => Password(
-              'Passphrase',
-              structure: structure,
-            ).prompt(source: input, mode: mode),
+            'Password': (structure, mode, input) => structuralThemeForIO(
+              structure,
+              mode,
+              input: input.input,
+              output: input.output,
+              profile: input.outputProfile,
+              resizeObserver: input.resizeObserver,
+            ).password('Passphrase').prompt(),
           };
       for (final probe in probes.entries) {
         for (final mode in [PromptMode.linear, PromptMode.rich]) {

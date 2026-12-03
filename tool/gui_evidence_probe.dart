@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
 
 /// Explicit ASCII/no-colour profile for the visible fallback scenario.
@@ -138,8 +140,12 @@ Future<String> runGuiEvidenceProbe({
         progress.update(guiProbeProgressTotal);
         if (!includeSecret) return 'accepted:${accepted.join(',')}';
 
-        final secret = await Password('Synthetic canary')
-            .prompt(session: session);
+        final secret = await promptProjectionSecretInputWithSession(
+          session,
+          label: 'Synthetic canary',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        );
         return switch (secret) {
           Accepted<String>() =>
             'accepted:${accepted.join(',')};secret:accepted',

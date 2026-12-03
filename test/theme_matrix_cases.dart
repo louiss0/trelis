@@ -437,10 +437,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Password',
     'Passphrase',
     'secret\rsubmit\r',
-    (mode, input, structure) => Password(
-      'Passphrase',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).password('Passphrase').prompt(),
   ),
   LegacyThemeMatrixCase(
     'Confirm',

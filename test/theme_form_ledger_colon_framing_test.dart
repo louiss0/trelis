@@ -141,10 +141,11 @@ List<_Case> _cases() => [
     'Password',
     'Passphrase',
     'secret\rsubmit\r',
-    (mode, input, structure) => Password(
-      'Passphrase',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).password('Passphrase').prompt(),
   ),
   _Case(
     'Confirm',
@@ -913,11 +914,11 @@ void main() {
 
     test('$themeName never echoes a masked password', () async {
       final out = StringBuffer();
-      final result =
-          await Password('Passphrase', mask: true, structure: structure).prompt(
-            source: _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
-            mode: PromptMode.linear,
-          );
+      final result = await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
+        structure,
+      ).password('Passphrase', mask: true).prompt();
       expect((result as Accepted<String>).value, 'secret');
       expect(out.toString(), isNot(contains('secret')));
     });
@@ -1714,10 +1715,11 @@ void main() {
             input,
             structure,
           ).confirm('Decision').prompt(),
-          'Password': (structure, mode, input) => Password(
-            'Passphrase',
-            structure: structure,
-          ).prompt(source: input, mode: mode),
+          'Password': (structure, mode, input) => _strictPublicTheme(
+            mode,
+            input,
+            structure,
+          ).password('Passphrase').prompt(),
         };
 
     final answers = <String, ({String linear, String rich})>{
