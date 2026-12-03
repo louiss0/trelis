@@ -201,7 +201,7 @@ final class BlockAdaptivePalettes {
 /// Builds real Block components in a theme-owned active period.
 final class BlockThemePresentation {
   BlockThemePresentation({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ColorDetectionFacts? colorFacts,

@@ -15,7 +15,7 @@ void main() {
         final output = StringBuffer();
         final tracer = ThemeTextInputTracer(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -36,7 +36,7 @@ void main() {
         final output = StringBuffer();
         final tracer = ThemeTextInputTracer(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -66,7 +66,7 @@ void main() {
       final input = StreamController<String>();
       final tracer = ThemeTextInputTracer(
         'Name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -121,7 +121,7 @@ void main() {
       final tracer = ThemeTextInputTracer(
         'Password',
         secret: true,
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('$canary\x1bOP\x1b\rsubmit\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -177,7 +177,7 @@ void main() {
       final output = StringBuffer();
       final input = StreamController<String>();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -233,7 +233,7 @@ void main() {
 
         final tracer = ThemeTextInputTracer(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),

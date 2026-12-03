@@ -95,7 +95,7 @@ final class BracketPaletteDefaults {
 /// Drives real Bracket components through the internal theme owner.
 final class BracketInternalPresentation {
   BracketInternalPresentation({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,

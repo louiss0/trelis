@@ -185,7 +185,7 @@ void main() {
       test('$variant palette styles a real Form text input', () async {
         final output = StringBuffer();
         final tracer = FormPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: _richProfile,
@@ -512,7 +512,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final tracer = FormPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: OutputProfile(
@@ -550,7 +550,7 @@ void main() {
     test('a screen-reader essential line precedes the Form prompt', () async {
       final output = StringBuffer();
       final tracer = FormPresentationTracer(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -701,7 +701,7 @@ Future<String> _renderChoice({
 }) async {
   final output = StringBuffer();
   final tracer = FormPresentationTracer(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(' \r'),
       output: output,
       profile: profile ?? _richProfile,

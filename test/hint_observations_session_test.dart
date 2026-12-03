@@ -473,12 +473,12 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output,
   List<String> events, {
   bool supportsRich = false,
   Map<String, String?> environment = const <String, String?>{},
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     const Stream<String>.empty(),
     output,

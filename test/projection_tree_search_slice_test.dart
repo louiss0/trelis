@@ -51,7 +51,7 @@ void main() {
     }) async {
       projectionTreeSearchSliceEnabled = projection;
       final output = StringBuffer();
-      TerminalEnvironment io() => TerminalEnvironment.scripted(
+      IoEnvironment io() => IoEnvironment.scripted(
         input: Stream.value(input),
         output: output,
         profile: profile,

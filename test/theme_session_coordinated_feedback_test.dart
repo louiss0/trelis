@@ -583,7 +583,7 @@ Future<void> _pump([int rounds = 4]) async {
   }
 }
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output,
   List<String> events, {
   Stream<String>? input,
@@ -591,7 +591,7 @@ TerminalEnvironment _environment(
   Object? restoreError,
   bool supportsRich = false,
   OutputProfile profile = const OutputProfile(glyphs: GlyphSet.ascii),
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     input ?? const Stream<String>.empty(),
     output,

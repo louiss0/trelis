@@ -409,8 +409,8 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-TerminalEnvironment _environment(StringSink output, List<String> events) =>
-    TerminalEnvironment.custom(
+IoEnvironment _environment(StringSink output, List<String> events) =>
+    IoEnvironment.custom(
       adapter: _RecordingTerminal(const Stream<String>.empty(), output, events),
       profile: const OutputProfile(glyphs: GlyphSet.ascii),
     );

@@ -23,7 +23,7 @@ import 'state_help_presentation.dart'
         PresentationMode,
         compactHint,
         composePromptPresentation;
-import 'terminal_io.dart' show TerminalEnvironment;
+import 'terminal_io.dart' show IoEnvironment;
 import 'text_input.dart'
     show
         CivilDate,
@@ -158,7 +158,7 @@ final class ThemeFormattedPrompt<T> {
     required this.label,
     required this._essential,
     required this._create,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.colors = const ComponentColors(),
     List<String> supplementaryHelp = const [],
@@ -182,7 +182,7 @@ final class ThemeFormattedPrompt<T> {
   /// Exact decimal slider with a fixed lower bound and step.
   static ThemeFormattedPrompt<String> slider(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required String minimum,
     required String maximum,
@@ -247,7 +247,7 @@ final class ThemeFormattedPrompt<T> {
   /// Two exact decimal endpoints kept inside a minimum gap.
   static ThemeFormattedPrompt<(String, String)> rangeSlider(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required String minimum,
     required String maximum,
@@ -318,7 +318,7 @@ final class ThemeFormattedPrompt<T> {
   /// Base-ten number entry with a stable numeric convention.
   static ThemeFormattedPrompt<NumericAnswer?> number(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     NumericConvention? convention,
     NumericConvention? Function()? conventionProvider,
@@ -384,7 +384,7 @@ final class ThemeFormattedPrompt<T> {
   /// ASCII decimal port entry within the configured range.
   static ThemeFormattedPrompt<int> port(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool allowZero = false,
     String initialValue = '',
@@ -435,7 +435,7 @@ final class ThemeFormattedPrompt<T> {
   /// Numeric IP address entry with optional prefix and zone.
   static ThemeFormattedPrompt<IPAddressValue> ipAddress(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool cidr = false,
     bool scoped = false,
@@ -491,7 +491,7 @@ final class ThemeFormattedPrompt<T> {
   /// Absolute URL entry restricted to the caller's schemes.
   static ThemeFormattedPrompt<String> url(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required Set<String> allowedSchemes,
     ComponentColors colors = const ComponentColors(),
@@ -540,7 +540,7 @@ final class ThemeFormattedPrompt<T> {
   /// Bare SMTP mailbox entry.
   static ThemeFormattedPrompt<String> email(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool smtpUtf8 = false,
     String initialValue = '',
@@ -591,7 +591,7 @@ final class ThemeFormattedPrompt<T> {
   /// CSS sRGB colour entry with its live textual preview.
   static ThemeFormattedPrompt<ColorValue?> color(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool required = true,
     String initialValue = '',
@@ -642,7 +642,7 @@ final class ThemeFormattedPrompt<T> {
   /// Elapsed or calendar-relative duration entry.
   static ThemeFormattedPrompt<DurationValue> duration(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required DurationInputMode durationMode,
     bool signed = false,
@@ -705,7 +705,7 @@ final class ThemeFormattedPrompt<T> {
   /// Cron expression entry for one explicitly selected dialect.
   static ThemeFormattedPrompt<CronExpression> cron(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required CronProfile profile,
     String initialValue = '',
@@ -762,7 +762,7 @@ final class ThemeFormattedPrompt<T> {
   /// Template-constrained mask entry with explicit interpretation.
   static ThemeFormattedPrompt<MaskedValue> masked(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required List<MaskTemplate> templates,
     MaskedValue? initialValue,
@@ -818,7 +818,7 @@ final class ThemeFormattedPrompt<T> {
   /// Canonical tag collection with explicit add and finish actions.
   static ThemeFormattedPrompt<List<String>> tag(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     TagStyle style = TagStyle.kebabCase,
     int? maxLength,
@@ -875,7 +875,7 @@ final class ThemeFormattedPrompt<T> {
   /// Civil date entry in an explicit calendar and field order.
   static ThemeFormattedPrompt<CivilDate> date(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     DateFieldOrder? order,
     DateCalendar? calendar,
@@ -932,7 +932,7 @@ final class ThemeFormattedPrompt<T> {
   /// Time-of-day entry with labeled segments in rich interaction.
   static ThemeFormattedPrompt<({int hour, int minute, int? second})> time(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool twelveHour = false,
     bool seconds = false,
@@ -989,7 +989,7 @@ final class ThemeFormattedPrompt<T> {
   /// IANA zone identity search with readable unavailable reasons.
   static ThemeFormattedPrompt<String> timezone(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? defaultValue,
     Map<String, String> unavailable = const {},

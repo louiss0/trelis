@@ -100,7 +100,7 @@ Future<String> _renderSelect({
 }) async {
   final output = StringBuffer();
   final theme = ColonInternalPresentation(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value('\r'),
       output: output,
       profile: profile ?? _profile(),
@@ -374,7 +374,7 @@ void main() {
   Future<String> renderMultiSelect(int columns) async {
     final output = StringBuffer();
     final theme = ColonInternalPresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: _profile(
@@ -469,7 +469,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = ColonInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('ab\rc\r'),
           output: output,
           profile: _profile(ascii: true, depth: ColorDepth.none),
@@ -573,7 +573,7 @@ void main() {
   test('Colon selection keeps typed labels and compact help under the dark heading', () async {
     final output = StringBuffer();
     final theme = ColonInternalPresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: _profile(),
@@ -629,7 +629,7 @@ void main() {
   test('linear Colon choice keeps typed state and result labels', () async {
     final output = StringBuffer();
     final theme = ColonInternalPresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('2\r'),
         output: output,
         profile: _profile(),
@@ -662,7 +662,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = ColonInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _profile(),

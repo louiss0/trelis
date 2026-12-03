@@ -564,7 +564,7 @@ AsciiInkBlueTheme asciiTheme(
 }) {
   final selected = profile ?? _profile();
   return AsciiInkBlueTheme(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(input),
       output: output,
       profile: selected,

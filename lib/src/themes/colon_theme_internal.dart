@@ -94,7 +94,7 @@ final class ColonPaletteDefaults {
 /// Drives real Colon components through the internal theme owner.
 final class ColonInternalPresentation {
   ColonInternalPresentation({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,

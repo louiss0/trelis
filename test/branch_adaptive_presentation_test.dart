@@ -175,7 +175,7 @@ void main() {
       test('$variant palette styles a real branching text input', () async {
         final output = StringBuffer();
         final tracer = BranchPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: _richProfile,
@@ -442,7 +442,7 @@ Future<String> _renderChoice({
 }) async {
   final output = StringBuffer();
   final tracer = BranchPresentationTracer(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(' \r'),
       output: output,
       profile: profile ?? _choiceProfile,

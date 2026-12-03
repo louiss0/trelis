@@ -407,7 +407,7 @@ void main() {
     'a real prompt and feedback both render through the owned session',
     () async {
       final output = StringBuffer();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: output,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -488,13 +488,13 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-TerminalEnvironment _recordingEnvironment(
+IoEnvironment _recordingEnvironment(
   StringSink output,
   List<String> events, {
   Stream<String>? input,
   Object? acquireError,
   Map<String, String?> environment = const <String, String?>{},
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     input ?? const Stream<String>.empty(),
     output,

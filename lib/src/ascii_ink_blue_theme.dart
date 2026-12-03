@@ -28,7 +28,7 @@ part 'ascii_ink_blue_palettes.g.dart';
 
 final class AsciiInkBlueTheme {
   AsciiInkBlueTheme({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,

@@ -279,7 +279,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -318,7 +318,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -349,7 +349,7 @@ void main() {
         ]) {
           final output = StringBuffer();
           final presentation = PlainAdaptivePresentation(
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('2\r'),
               output: output,
               profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -387,7 +387,7 @@ void main() {
     test('component palette replaces app palette in rendered output', () async {
       final output = StringBuffer();
       final presentation = PlainAdaptivePresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -421,7 +421,7 @@ void main() {
         for (final scope in ['app', 'component']) {
           final output = StringBuffer();
           final presentation = PlainAdaptivePresentation(
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('Ada\r'),
               output: output,
               profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -455,7 +455,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -487,7 +487,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('1\r'),
             output: output,
             profile: OutputProfile(
@@ -549,7 +549,7 @@ void main() {
           ),
         );
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: const Stream<String>.empty(),
             output: StringBuffer(),
           ),
@@ -598,7 +598,7 @@ void main() {
       'component colours cannot choose a background or suppress detection',
       () {
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: const Stream<String>.empty(),
             output: StringBuffer(),
           ),
@@ -641,7 +641,7 @@ void main() {
         ]) {
           final output = StringBuffer();
           final presentation = PlainAdaptivePresentation(
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('Ada\r'),
               output: output,
               profile: OutputProfile(colorDepth: depth),
@@ -675,7 +675,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final presentation = PlainAdaptivePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: OutputProfile(

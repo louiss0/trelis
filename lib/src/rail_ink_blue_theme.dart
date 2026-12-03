@@ -28,7 +28,7 @@ part 'rail_ink_blue_palettes.g.dart';
 
 final class RailInkBlueTheme {
   RailInkBlueTheme({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,

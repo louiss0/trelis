@@ -27,7 +27,7 @@ final class PlainAdaptivePresentation {
     this.interaction = const InteractionPreferences(),
   });
 
-  final TerminalEnvironment io;
+  final IoEnvironment io;
   final ColorPreferences colors;
   final InteractionPreferences interaction;
 
@@ -122,7 +122,7 @@ final class PlainAdaptivePresentation {
   ResolvedColors _componentPalette(
     ResolvedColors period,
     ComponentColors component,
-    TerminalEnvironment environment,
+    IoEnvironment environment,
   ) {
     final background = switch (period.background) {
       BackgroundVariant.light => BackgroundPreference.light,

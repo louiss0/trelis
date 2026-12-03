@@ -461,7 +461,7 @@ RailInkBlueTheme railTheme(
 }) {
   final selected = profile ?? _profile();
   return RailInkBlueTheme(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(input),
       output: output,
       profile: selected,

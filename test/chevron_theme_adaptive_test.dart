@@ -100,7 +100,7 @@ Future<String> _renderSelect({
 }) async {
   final output = StringBuffer();
   final theme = ChevronInternalPresentation(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value('\r'),
       output: output,
       profile: profile ?? _profile(),
@@ -164,7 +164,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = ChevronInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _profile(),
@@ -205,7 +205,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = ChevronInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _profile(),
@@ -515,7 +515,7 @@ void main() {
   Future<String> renderMultiSelect(int columns) async {
     final output = StringBuffer();
     final theme = ChevronInternalPresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: _profile(
@@ -582,7 +582,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = ChevronInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('ab\rc\r'),
           output: output,
           profile: _profile(ascii: true, depth: ColorDepth.none),

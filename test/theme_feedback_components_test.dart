@@ -703,7 +703,7 @@ final class _FakeFeedbackTimer implements FeedbackTimer {
   void cancel() => cancelled = true;
 }
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output, {
   OutputProfile profile = const OutputProfile(glyphs: GlyphSet.ascii),
   Stream<String>? input,
@@ -712,7 +712,7 @@ TerminalEnvironment _environment(
   Object? restoreError,
   Map<String, String?> environment = const <String, String?>{},
   bool supportsRich = false,
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     input ?? const Stream<String>.empty(),
     output,

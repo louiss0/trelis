@@ -19,7 +19,7 @@ void main() {
   test('dark default renders a real Block text input with warm ink', () async {
     final out = StringBuffer();
     final theme = BlockThemePresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: out,
         profile: _rgbRichProfile,
@@ -42,7 +42,7 @@ void main() {
   test('light default renders a real Block text input with warm ink', () async {
     final out = StringBuffer();
     final theme = BlockThemePresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: out,
         profile: _rgbRichProfile,
@@ -88,7 +88,7 @@ void main() {
       ) async {
         final out = StringBuffer();
         final theme = BlockThemePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: out,
             profile: _rgbRichProfile,
@@ -139,7 +139,7 @@ void main() {
       ]) {
         final out = StringBuffer();
         final theme = BlockThemePresentation(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value(' \r'),
             output: out,
             profile: _rgbRichProfile,
@@ -188,7 +188,7 @@ void main() {
         glyphs: GlyphSet.ascii,
       );
       final theme = BlockThemePresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value(' \r'),
           output: out,
           profile: profile,
@@ -254,7 +254,7 @@ void main() {
         }) async {
           final out = StringBuffer();
           final theme = BlockThemePresentation(
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('Ada\r'),
               output: out,
               profile: _rgbRichProfile,
@@ -401,7 +401,7 @@ void main() {
         glyphs: GlyphSet.unicode,
       );
       final theme = BlockThemePresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: out,
           profile: profile,
@@ -426,7 +426,7 @@ void main() {
     () async {
       final out = StringBuffer();
       final theme = BlockThemePresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: out,
           profile: _rgbRichProfile,
@@ -459,7 +459,7 @@ void main() {
     () async {
       final out = StringBuffer();
       final theme = BlockThemePresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value(' \r'),
           output: out,
           profile: _rgbRichProfile,
@@ -487,7 +487,7 @@ void main() {
   test('screen-reader essential guidance precedes the Block prompt', () async {
     final out = StringBuffer();
     final theme = BlockThemePresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: out,
         profile: _rgbRichProfile,
@@ -515,7 +515,7 @@ Future<String> _renderText({
 }) async {
   final out = StringBuffer();
   final theme = BlockThemePresentation(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value('Ada\r'),
       output: out,
       profile: _rgbRichProfile,

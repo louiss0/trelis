@@ -304,14 +304,12 @@ Future<void> _waitUntil(bool Function() predicate) async {
   fail('condition was not met before the test deadline');
 }
 
-TerminalEnvironment _environment(
-  TerminalIo terminal, {
-  Object? ownershipIdentity,
-}) => TerminalEnvironment.custom(
-  adapter: terminal,
-  profile: const OutputProfile(glyphs: GlyphSet.ascii),
-  ownershipIdentity: ownershipIdentity,
-);
+IoEnvironment _environment(TerminalIo terminal, {Object? ownershipIdentity}) =>
+    IoEnvironment.custom(
+      adapter: terminal,
+      profile: const OutputProfile(glyphs: GlyphSet.ascii),
+      ownershipIdentity: ownershipIdentity,
+    );
 
 /// A stream that answers one prompt per subscription and can delay listener
 /// cancellation to hold a period in cleanup.

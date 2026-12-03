@@ -176,7 +176,7 @@ const _resolverFunctions = <String>['resolveInteraction', 'resolveColors'];
 /// Environment instantiation is internal to theme ownership: the recipe
 /// interpreter, the native default-environment constructor and the native
 /// acquisition preparation/ownership helpers must never be reachable through
-/// the public barrel. The migration-compatibility `TerminalEnvironment` type
+/// the public barrel. The migration-compatibility `IoEnvironment` type
 /// remains nameable until the contraction ticket, but these construction
 /// and ownership helpers are not part of even that temporary surface.
 const _environmentInstantiation = <String>[

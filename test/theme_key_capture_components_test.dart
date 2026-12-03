@@ -13,7 +13,7 @@ void main() {
     'a themed keypress renders its resolved palette and captures a literal key',
     () async {
       final output = StringBuffer();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: Stream.value('ca\r'),
         output: output,
         profile: _richProfile,
@@ -46,7 +46,7 @@ void main() {
     'screen-reader capture puts essential instructions before the prompt',
     () async {
       final output = StringBuffer();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: Stream.value('/capture\ra/done\r'),
         output: output,
       );
@@ -78,7 +78,7 @@ void main() {
     final prompt = ThemeKeyCapturePrompt.keybind(
       'Sequence',
       symbols: const ['A', 'B'],
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: _AnswersPerListen([
           '\x1b[B\t\x1b[B\x1b[B\r',
           '\x1b[B\x1b[B\t\x1b[B\x1b[B\r',
@@ -100,7 +100,7 @@ void main() {
     final prompt = ThemeKeyCapturePrompt.joinedKeybind(
       'Sequence',
       symbols: const ['A', 'B'],
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\x1b[B\t\x1b[B\x1b[B\r'),
         output: StringBuffer(),
         profile: _richProfile,
@@ -118,7 +118,7 @@ void main() {
     final output = StringBuffer();
     final prompt = ThemeKeyCapturePrompt.keybind(
       'Sequence',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('Ctrl,A,B\r'),
         output: output,
       ),
@@ -137,7 +137,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeKeyCapturePrompt.keypress(
         'Shortcut',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('ca\r'),
           output: output,
           profile: OutputProfile(
@@ -168,7 +168,7 @@ void main() {
     final richOutput = StringBuffer();
     final rich = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('ca\r'),
         output: richOutput,
         profile: _richProfile,
@@ -184,7 +184,7 @@ void main() {
     final linearOutput = StringBuffer();
     final linear = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('/capture\ra/done\r'),
         output: linearOutput,
       ),
@@ -214,7 +214,7 @@ void main() {
       final prompt = ThemeKeyCapturePrompt.keybind(
         'Sequence',
         symbols: const ['A', 'B'],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[B\t\x1b[B\x1bOP\x1b\x1b[B\r'),
           output: output,
           profile: _richProfile,
@@ -235,7 +235,7 @@ void main() {
     final output = StringBuffer();
     final result = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('c\x1bOP\r'),
         output: output,
         profile: _richProfile,
@@ -255,7 +255,7 @@ void main() {
       final output = StringBuffer();
       final result = await ThemeKeyCapturePrompt.keypress(
         'Shortcut',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value(
             '/declare\r\x1b[200~/help\x1b[201~\r/declare\rCtrl+A\r/done\r',
           ),
@@ -280,7 +280,7 @@ void main() {
     final retryOutput = StringBuffer();
     final retry = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\rca\r'),
         output: retryOutput,
         profile: _richProfile,
@@ -296,7 +296,7 @@ void main() {
 
     final cancelled = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\x1b'),
         output: StringBuffer(),
         profile: _richProfile,
@@ -308,7 +308,7 @@ void main() {
 
     final interrupted = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('c\x03'),
         output: StringBuffer(),
         profile: _richProfile,
@@ -320,7 +320,7 @@ void main() {
 
     final ended = await ThemeKeyCapturePrompt.keybind(
       'Sequence',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: StringBuffer(),
       ),
@@ -335,7 +335,7 @@ void main() {
       final conflictOutput = StringBuffer();
       final conflict = await ThemeKeyCapturePrompt.keypress(
         'Shortcut',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: conflictOutput,
         ),
@@ -354,7 +354,7 @@ void main() {
       final unavailableOutput = StringBuffer();
       final unavailable = await ThemeKeyCapturePrompt.keypress(
         'Shortcut',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: unavailableOutput,
         ),
@@ -371,7 +371,7 @@ void main() {
     var callbacks = 0;
     final prompt = ThemeKeyCapturePrompt.keypress(
       'Shortcut',
-      io: TerminalEnvironment.scripted(input: input.stream, output: output),
+      io: IoEnvironment.scripted(input: input.stream, output: output),
       interaction: const InteractionPreferences(mode: PromptMode.linear),
       onResolved: (_) async => callbacks++,
     );
@@ -401,7 +401,7 @@ void main() {
       var callbacks = 0;
       final prompt = ThemeKeyCapturePrompt.keypress(
         'Shortcut',
-        io: TerminalEnvironment.scripted(input: input.stream, output: output),
+        io: IoEnvironment.scripted(input: input.stream, output: output),
         interaction: const InteractionPreferences(mode: PromptMode.linear),
         onResolved: (_) async => callbacks++,
       );
@@ -435,7 +435,7 @@ void main() {
       final result = await ThemeKeyCapturePrompt.keybind(
         'Sequence',
         symbols: const ['A', 'B'],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[B\t\x1b[B\x1b[B\x1b[D\x1b[B\x1b[B\x1b[C\r'),
           output: output,
           profile: _richProfile,
@@ -450,7 +450,7 @@ void main() {
       final cancelled = await ThemeKeyCapturePrompt.keybind(
         'Sequence',
         symbols: const ['A', 'B'],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b'),
           output: StringBuffer(),
           profile: _richProfile,
@@ -466,7 +466,7 @@ void main() {
     final result = await ThemeKeyCapturePrompt.keypress(
       'Shortcut',
       requireObservation: true,
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('c\x1b[901;65;0;0~\r'),
         output: StringBuffer(),
         profile: _richProfile,
@@ -489,7 +489,7 @@ void main() {
       final input = StreamController<String>();
       final prompt = ThemeKeyCapturePrompt.keypress(
         'Shortcut',
-        io: TerminalEnvironment.custom(
+        io: IoEnvironment.custom(
           adapter: _FailingKeyTerminal(input.stream, output, events, cleanup),
         ),
         interaction: const InteractionPreferences(mode: PromptMode.linear),

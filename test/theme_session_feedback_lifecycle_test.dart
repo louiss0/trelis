@@ -148,11 +148,10 @@ void main() {
   );
 }
 
-TerminalEnvironment _environment(TerminalIo terminal) =>
-    TerminalEnvironment.custom(
-      adapter: terminal,
-      profile: const OutputProfile(glyphs: GlyphSet.ascii),
-    );
+IoEnvironment _environment(TerminalIo terminal) => IoEnvironment.custom(
+  adapter: terminal,
+  profile: const OutputProfile(glyphs: GlyphSet.ascii),
+);
 
 final class _RecordingTerminal implements TerminalIo {
   _RecordingTerminal(this.input, this.output, this.events);

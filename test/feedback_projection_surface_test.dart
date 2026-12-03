@@ -20,7 +20,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -60,7 +60,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -124,7 +124,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: OutputProfile(
@@ -170,7 +170,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -249,7 +249,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -292,7 +292,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: OutputProfile(
@@ -409,7 +409,7 @@ void main() {
     final input = StreamController<String>();
     final output = StringBuffer();
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: input.stream,
         output: output,
         profile: OutputProfile(
@@ -474,7 +474,7 @@ void main() {
   test('completion is exact once and retires the output lifecycle', () async {
     final output = StringBuffer();
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: output,
       ),
@@ -513,7 +513,7 @@ void main() {
       final input = StreamController<String>();
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: OutputProfile(

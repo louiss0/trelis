@@ -100,7 +100,7 @@ Future<String> _renderSelect({
 }) async {
   final output = StringBuffer();
   final theme = DoubleInternalPresentation(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value('\r'),
       output: output,
       profile: profile ?? _profile(),
@@ -123,7 +123,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = DoubleInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _profile(),
@@ -164,7 +164,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = DoubleInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _profile(),
@@ -462,7 +462,7 @@ void main() {
   Future<String> renderMultiSelect(int columns) async {
     final output = StringBuffer();
     final theme = DoubleInternalPresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: _profile(

@@ -295,7 +295,7 @@ OutputProfile _terminalOutputProfile(TerminalIo terminal) =>
     : const OutputProfile();
 
 TerminalResizeObserver? _terminalResizeObserver(TerminalIo terminal) {
-  if (terminal is TerminalEnvironment) return terminal.resizeObserver;
+  if (terminal is IoEnvironment) return terminal.resizeObserver;
   return terminal is IoAdapterResizeObserver
       ? (terminal as IoAdapterResizeObserver).resizeObserver
       : null;
@@ -1455,7 +1455,7 @@ final class TerminalSession {
       }
       final terminalIo = _terminalIo;
       if (terminalIo != null) {
-        if (terminalIo is TerminalEnvironment &&
+        if (terminalIo is IoEnvironment &&
             environmentOwnsNativeConsoleInput(terminalIo)) {
           // Native console ownership belongs to the theme-selected
           // environment. The environment creates the input transport,

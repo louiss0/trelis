@@ -63,7 +63,7 @@ void main() {
     }) async {
       projectionTreeSearchSliceEnabled = projection;
       final output = StringBuffer();
-      TerminalEnvironment io() => TerminalEnvironment.scripted(
+      IoEnvironment io() => IoEnvironment.scripted(
         input: input,
         output: output,
         profile: profile,
@@ -266,7 +266,7 @@ void main() {
       final output = StringBuffer();
       final profile = const OutputProfile();
       projectionTreeSearchSliceEnabled = projection;
-      TerminalEnvironment io() => TerminalEnvironment.scripted(
+      IoEnvironment io() => IoEnvironment.scripted(
         input: input.stream,
         output: output,
         profile: profile,

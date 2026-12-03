@@ -90,7 +90,7 @@ final class LinePresentationTracer {
     this.factsForPeriod,
   });
 
-  final TerminalEnvironment io;
+  final IoEnvironment io;
   final ColorPreferences colors;
   final ComponentColors componentColors;
   final InteractionPreferences interaction;

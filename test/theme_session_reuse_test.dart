@@ -11,7 +11,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: _AnswersPerListen(['x\r', '\r']),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -34,7 +34,7 @@ void main() {
 
   test('exhausted scripted input ends the prompt with InputEnded', () async {
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -56,7 +56,7 @@ void main() {
     );
     callerInput.add('Ada\r');
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: callerInput.stream,
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -80,7 +80,7 @@ void main() {
     final transferred = StreamController<String>();
     transferred.add('Grace\r');
     final transferredOwner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: transferred.stream,
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),

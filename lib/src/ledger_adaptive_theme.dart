@@ -95,7 +95,7 @@ ResolvedColors resolveLedgerColors({
 /// before the coordinated cutover.
 final class LedgerAdaptiveTheme {
   LedgerAdaptiveTheme({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     InteractionPreferences interaction = const InteractionPreferences(
       mode: PromptMode.linear,
     ),

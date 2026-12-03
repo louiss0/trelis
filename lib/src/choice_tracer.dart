@@ -35,7 +35,7 @@ final class ThemeChoiceTracer<T> {
   ThemeChoiceTracer(
     this.label,
     this.choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     this.structure = PromptStructure.plain,
     this.defaultValues = const [],
     this.min = 0,

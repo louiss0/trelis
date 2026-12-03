@@ -671,11 +671,11 @@ final class _SwitchableSink implements StringSink {
 // tracer, driven through identical deterministic scenarios.
 // ---------------------------------------------------------------------------
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output, {
   OutputProfile profile = const OutputProfile(glyphs: GlyphSet.ascii),
   bool supportsRich = false,
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _SimpleTerminal(output),
   profile: profile,
   supportsRich: supportsRich,

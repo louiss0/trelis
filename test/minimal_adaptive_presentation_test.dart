@@ -187,7 +187,7 @@ void main() {
         () async {
           final output = StringBuffer();
           final tracer = MinimalPresentationTracer(
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('Ada\r'),
               output: output,
               profile: _richProfile,
@@ -493,7 +493,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final tracer = MinimalPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: OutputProfile(
@@ -626,7 +626,7 @@ Future<String> _renderChoice({
 }) async {
   final output = StringBuffer();
   final tracer = MinimalPresentationTracer(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(' \r'),
       output: output,
       profile: profile ?? _richProfile,

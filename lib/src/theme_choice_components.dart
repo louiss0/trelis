@@ -118,7 +118,7 @@ final class ThemeBooleanPrompt {
   ThemeBooleanPrompt._({
     required this.label,
     required this.kind,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.initialValue = false,
     this.instructions = InstructionDisplay.themeDefault,
@@ -143,7 +143,7 @@ final class ThemeBooleanPrompt {
 
   factory ThemeBooleanPrompt.confirm(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool initialValue = false,
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
@@ -174,7 +174,7 @@ final class ThemeBooleanPrompt {
 
   factory ThemeBooleanPrompt.checkbox(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool initialValue = false,
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
@@ -205,7 +205,7 @@ final class ThemeBooleanPrompt {
 
   factory ThemeBooleanPrompt.toggle(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool initialValue = false,
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
@@ -338,7 +338,7 @@ final class ThemeSingleChoicePrompt<T> {
     required List<ThemeChoiceOption<T>> options,
     required this.defaultValue,
     required this.selectionStyle,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.instructions = InstructionDisplay.themeDefault,
     List<String> supplementaryHelp = const [],
@@ -377,7 +377,7 @@ final class ThemeSingleChoicePrompt<T> {
   factory ThemeSingleChoicePrompt.select(
     String label,
     List<ThemeChoiceOption<T>> choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     T? defaultValue,
     T? selectedValue,
@@ -416,7 +416,7 @@ final class ThemeSingleChoicePrompt<T> {
   factory ThemeSingleChoicePrompt.radio(
     String label,
     List<ThemeChoiceOption<T>> choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     T? defaultValue,
     T? selectedValue,
@@ -567,7 +567,7 @@ final class ThemeMultiSelectPrompt<T> {
   ThemeMultiSelectPrompt(
     this.label,
     List<ThemeChoiceOption<T>> options, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     Iterable<T>? initialSelection,
     this.min = 0,
@@ -696,7 +696,7 @@ final class ThemeMultiSelectPrompt<T> {
 }
 
 ThemeSession _newOwner({
-  required TerminalEnvironment io,
+  required IoEnvironment io,
   ThemeSession? session,
   required InteractionPreferences interaction,
   required ColorPreferences themeColors,

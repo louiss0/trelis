@@ -303,7 +303,7 @@ void main() {
       final output = StringBuffer();
       final result = await ThemeFormattedPrompt.cron(
         'Schedule',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('* * * * *\r'),
           output: output,
           // A rich-capable profile proves screen-reader presentation still
@@ -336,7 +336,7 @@ void main() {
       final output = StringBuffer();
       final result = await ThemeFormattedPrompt.cron(
         'Schedule',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('0 0 12 ? * MON\r/preview\r/submit\r'),
           output: output,
           profile: _richProfile,

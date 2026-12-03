@@ -179,7 +179,7 @@ void main() {
       test('$variant palette styles a real rounded text input', () async {
         final output = StringBuffer();
         final tracer = RoundPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: _richProfile,
@@ -494,7 +494,7 @@ Future<String> _renderChoice({
 }) async {
   final output = StringBuffer();
   final tracer = RoundPresentationTracer(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(' \r'),
       output: output,
       profile: profile ?? _richProfile,

@@ -9,7 +9,7 @@ void main() {
     () async {
       final richOutput = StringBuffer();
       final linearOutput = StringBuffer();
-      final rich = TerminalEnvironment.scripted(
+      final rich = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: richOutput,
         profile: OutputProfile(
@@ -19,7 +19,7 @@ void main() {
         ),
         ownershipIdentity: 'rich-output',
       );
-      final linear = TerminalEnvironment.scripted(
+      final linear = IoEnvironment.scripted(
         input: Stream.value('Grace\r'),
         output: linearOutput,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -49,7 +49,7 @@ void main() {
       final input = StreamController<String>(onCancel: () => cancellations++);
       final output = StringBuffer();
       input.add('Ada\r');
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: input.stream,
         output: output,
       );
@@ -71,7 +71,7 @@ void main() {
   test('explicit ownership transfer closes the caller stream once', () async {
     var cancellations = 0;
     final input = StreamController<String>(onCancel: () => cancellations++);
-    final environment = TerminalEnvironment.scripted(
+    final environment = IoEnvironment.scripted(
       input: input.stream,
       output: StringBuffer(),
       closeInput: input.close,
@@ -96,7 +96,7 @@ void main() {
         output: StringBuffer(),
         acquireError: acquisitionFailure,
       );
-      final environment = TerminalEnvironment.custom(
+      final environment = IoEnvironment.custom(
         adapter: adapter,
         closeInput: input.close,
       );
@@ -122,7 +122,7 @@ void main() {
         output: StringBuffer(),
         restoreError: restorationFailure,
       );
-      final environment = TerminalEnvironment.custom(
+      final environment = IoEnvironment.custom(
         adapter: adapter,
         closeInput: input.close,
       );
@@ -140,7 +140,7 @@ void main() {
   );
 
   test('native output resolves a declared 256-colour terminal', () {
-    final profile = TerminalEnvironment.nativeProfile(
+    final profile = IoEnvironment.nativeProfile(
       hasTerminal: true,
       supportsRich: true,
       term: 'xterm-256color',
@@ -211,7 +211,7 @@ void main() {
             depth: ColorDepth.none,
           ),
         ]) {
-          final profile = TerminalEnvironment.nativeProfile(
+          final profile = IoEnvironment.nativeProfile(
             hasTerminal: true,
             supportsRich: rich,
             term: observation.term,
@@ -235,7 +235,7 @@ void main() {
       (hasTerminal: true, term: 'dumb', disabled: false),
       (hasTerminal: true, term: 'xterm-256color', disabled: true),
     ]) {
-      final profile = TerminalEnvironment.nativeProfile(
+      final profile = IoEnvironment.nativeProfile(
         hasTerminal: restriction.hasTerminal,
         supportsRich: true,
         term: restriction.term,
@@ -249,7 +249,7 @@ void main() {
   });
 
   test('redirected native output declares no unsuitable capabilities', () {
-    final profile = TerminalEnvironment.nativeProfile(
+    final profile = IoEnvironment.nativeProfile(
       hasTerminal: false,
       supportsRich: true,
       term: 'xterm-256color',
@@ -267,12 +267,12 @@ void main() {
     'an explicit scripted profile override changes rich capability',
     () async {
       final output = StringBuffer();
-      final base = TerminalEnvironment.scripted(
+      final base = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: output,
         profile: const OutputProfile(cursor: CapabilitySupport.unsupported),
       );
-      final overridden = TerminalEnvironment.custom(
+      final overridden = IoEnvironment.custom(
         adapter: base,
         profile: OutputProfile(
           cursor: CapabilitySupport.supported,
@@ -291,10 +291,10 @@ void main() {
 
   test('a redirected native profile makes rich output unavailable', () async {
     final output = StringBuffer();
-    final environment = TerminalEnvironment.scripted(
+    final environment = IoEnvironment.scripted(
       input: Stream.value('Ada\r'),
       output: output,
-      profile: TerminalEnvironment.nativeProfile(
+      profile: IoEnvironment.nativeProfile(
         hasTerminal: false,
         supportsRich: true,
       ),
@@ -314,13 +314,13 @@ void main() {
       output: StringBuffer(),
       ownershipIdentity: shared,
     );
-    final first = TerminalEnvironment.custom(adapter: adapter);
-    final second = TerminalEnvironment.custom(adapter: adapter);
+    final first = IoEnvironment.custom(adapter: adapter);
+    final second = IoEnvironment.custom(adapter: adapter);
 
     expect(first.ownershipIdentity, same(shared));
     expect(second.ownershipIdentity, same(shared));
     expect(
-      TerminalEnvironment.custom(
+      IoEnvironment.custom(
         adapter: adapter,
         ownershipIdentity: 'override',
       ).ownershipIdentity,
@@ -345,7 +345,7 @@ void main() {
     final undeclaredOutput = StringBuffer();
 
     Text('Ready', colors: colors).present(
-      terminal: TerminalEnvironment.scripted(
+      terminal: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: declaredOutput,
         profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -379,7 +379,7 @@ void main() {
         border: const TerminalColor.terminalDefault(),
       ),
     ).present(
-      terminal: TerminalEnvironment.scripted(
+      terminal: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: output,
         profile: const OutputProfile(colorDepth: ColorDepth.rgb),

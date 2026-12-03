@@ -21,7 +21,7 @@ void main() {
       final output = StringBuffer();
       final tracer = ThemeTextInputTracer(
         'Project name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _rgbProfile,
@@ -55,7 +55,7 @@ void main() {
       final output = StringBuffer();
       final tracer = ThemeTextInputTracer(
         'Project name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _rgbProfile,
@@ -84,7 +84,7 @@ void main() {
       final tracer = ThemeChoiceTracer<String>(
         'Choose features',
         _choices,
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _rgbProfile,
@@ -125,7 +125,7 @@ void main() {
       final tracer = ThemeChoiceTracer<String>(
         'Choose features',
         _choices,
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _rgbProfile,
@@ -155,7 +155,7 @@ void main() {
     final tracer = ThemeChoiceTracer<String>(
       'Choose features',
       _choices,
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: OutputProfile(

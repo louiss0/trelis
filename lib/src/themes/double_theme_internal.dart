@@ -95,7 +95,7 @@ final class DoublePaletteDefaults {
 /// Drives real Double components through the internal theme owner.
 final class DoubleInternalPresentation {
   DoubleInternalPresentation({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,

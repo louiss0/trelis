@@ -26,7 +26,7 @@ import 'theme_session.dart';
 final class ThemeTextInputTracer {
   ThemeTextInputTracer(
     this.label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     this.initialValue = '',
     this.required = false,
     this.validate,

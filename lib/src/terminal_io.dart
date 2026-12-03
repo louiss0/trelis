@@ -135,12 +135,12 @@ final class _CustomIoRecipe implements IoRecipe {
 ///
 /// This function is exported from this implementation library for theme
 /// composition, but it is intentionally omitted from the public package
-/// barrel. A concrete [TerminalEnvironment] is accepted during migration as
+/// barrel. A concrete [IoEnvironment] is accepted during migration as
 /// its own recipe; new composition should use declarative [IoRecipe] values.
-TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
-  TerminalEnvironment environment => environment,
+IoEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
+  IoEnvironment environment => environment,
   _NativeIoRecipe recipe => nativeThemeDefault(output: recipe.output),
-  _ScriptedIoRecipe recipe => TerminalEnvironment.scripted(
+  _ScriptedIoRecipe recipe => IoEnvironment.scripted(
     input: recipe.input,
     output: recipe.output,
     profile: recipe.profile,
@@ -150,30 +150,23 @@ TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
     resizeObserver: recipe.resizeObserver,
     closeInput: recipe.closeInput,
   ),
-  _CustomIoRecipe recipe => TerminalEnvironment.custom(
+  _CustomIoRecipe recipe => IoEnvironment.custom(
     adapter: recipe.createAdapter(),
     closeInput: recipe.closeInput,
   ),
 };
-
-/// The internal theme-owned I/O environment vocabulary.
-///
-/// This is currently an alias while the legacy concrete name remains as a
-/// compatibility seam. New implementation should depend on this narrower
-/// domain term rather than treating the migration name as the end state.
-typedef IoEnvironment = TerminalEnvironment;
 
 /// The default environment for public theme instances.
 ///
 /// This keeps native acquisition, geometry and colour derivation in the
 /// terminal seam so the public theme surface exposes no invocation-level I/O
 /// configuration. It is internal implementation machinery: the public barrel
-/// exports [TerminalEnvironment] only as a migration-compatibility recipe
+/// exports [IoEnvironment] only as a migration-compatibility recipe
 /// type, never as an instantiation seam.
-TerminalEnvironment nativeThemeDefault({Stdout? output}) {
+IoEnvironment nativeThemeDefault({Stdout? output}) {
   final selected = output ?? stdout;
   final inputRelay = NativeConsoleInputRelay();
-  return TerminalEnvironment._(
+  return IoEnvironment._(
     input: inputRelay.stream,
     output: selected,
     ownershipIdentity: selected,
@@ -213,9 +206,9 @@ typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 /// acquired lease is restored or acquisition fails. Cancelling the reader's
 /// subscription can still invoke the caller stream's own cancellation behavior;
 /// that is distinct from the environment closing the stream.
-final class TerminalEnvironment
+final class IoEnvironment
     implements IoRecipe, IoAdapter, IoAdapterOutputProfile {
-  TerminalEnvironment._({
+  IoEnvironment._({
     required this.input,
     required this.output,
     this._profile,
@@ -336,7 +329,7 @@ final class TerminalEnvironment
   /// Acquisition belongs to the shared terminal seam; this environment records
   /// its lease without creating a second native reader. The selected [output]
   /// is the default identity because it is a stable object for one process.
-  factory TerminalEnvironment.native({
+  factory IoEnvironment.native({
     required Stream<String> input,
     required Stdout output,
     required TerminalLease Function() acquire,
@@ -356,7 +349,7 @@ final class TerminalEnvironment
           term: term,
           supportsRich: supportsRich,
         );
-    return TerminalEnvironment._(
+    return IoEnvironment._(
       input: input,
       output: output,
       profile: selectedProfile,
@@ -374,7 +367,7 @@ final class TerminalEnvironment
   /// A [profile] override is the explicit seam for scripted declarations; an
   /// adapter without a declared profile remains automatic. An explicit
   /// [ownershipIdentity] overrides one the adapter exposes.
-  factory TerminalEnvironment.custom({
+  factory IoEnvironment.custom({
     required IoAdapter adapter,
     OutputProfile? profile,
     Object? ownershipIdentity,
@@ -382,7 +375,7 @@ final class TerminalEnvironment
     bool? supportsRich,
     TerminalResizeObserver? resizeObserver,
     void Function()? closeInput,
-  }) => TerminalEnvironment._(
+  }) => IoEnvironment._(
     input: adapter.input,
     output: adapter.output,
     profile:
@@ -407,7 +400,7 @@ final class TerminalEnvironment
   );
 
   /// Binds scripted or explicitly declared I/O without native acquisition.
-  factory TerminalEnvironment.scripted({
+  factory IoEnvironment.scripted({
     required Stream<String> input,
     required StringSink output,
     OutputProfile profile = const OutputProfile(),
@@ -416,7 +409,7 @@ final class TerminalEnvironment
     bool? supportsRich,
     TerminalResizeObserver? resizeObserver,
     void Function()? closeInput,
-  }) => TerminalEnvironment._(
+  }) => IoEnvironment._(
     input: input,
     output: output,
     profile: profile,
@@ -597,19 +590,19 @@ final class TerminalEnvironment
 ///
 /// This helper is deliberately absent from the public barrel. Keeping the bit
 /// behind a library-level internal seam prevents callers of the exported
-/// compatibility [TerminalEnvironment] type from treating native transport
+/// compatibility [IoEnvironment] type from treating native transport
 /// state as public configuration.
-bool environmentOwnsNativeConsoleInput(TerminalEnvironment environment) =>
+bool environmentOwnsNativeConsoleInput(IoEnvironment environment) =>
     environment._isNativeConsole;
 
 /// The native input scope currently owned by [environment], if acquired.
 NativeConsoleInputLease? environmentActiveNativeInput(
-  TerminalEnvironment environment,
+  IoEnvironment environment,
 ) => environment._activeNativeInput;
 
 /// Supplies interaction facts before environment-owned native acquisition.
 void prepareEnvironmentNativeInput(
-  TerminalEnvironment environment, {
+  IoEnvironment environment, {
   required bool explicitRich,
   required bool automatic,
   bool enableLinearPasteControl = false,
@@ -621,7 +614,7 @@ void prepareEnvironmentNativeInput(
 
 /// Attaches prompt-scoped gesture capture to environment-owned native input.
 void attachEnvironmentNativeCapture(
-  TerminalEnvironment environment,
+  IoEnvironment environment,
   NativeConsoleCaptureControl? capture,
 ) => environment._attachNativeCapture(capture);
 

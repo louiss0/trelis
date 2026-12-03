@@ -405,7 +405,7 @@ OutputProfile _interactiveProfile({
   geometry: OutputGeometry.fixed(columns: 80, rows: 24),
 );
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   Stream<String> input,
   _QuerySink sink,
   List<String> events, {
@@ -413,7 +413,7 @@ TerminalEnvironment _environment(
   Map<String, String?> environment = const <String, String?>{},
   Object? acquireError,
   bool supportsRich = true,
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _Adapter(
     input,
     sink,

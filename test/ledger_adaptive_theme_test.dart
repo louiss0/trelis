@@ -287,7 +287,7 @@ void main() {
       Map<String, String?> environment = const <String, String?>{},
       ComponentColors component = const ComponentColors(),
     }) => LedgerAdaptiveTheme(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value(input),
         output: out,
         profile: profile(ascii: ascii, depth: depth, columns: columns),

@@ -603,7 +603,7 @@ void main() {
     'compatibility seam: a concrete environment is accepted as its own recipe',
     () async {
       final output = StringBuffer();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: output,
       );

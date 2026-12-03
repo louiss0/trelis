@@ -127,7 +127,7 @@ BracketInternalPresentation _theme(
   ColorDetectionFacts? colorFacts,
   PromptMode mode = PromptMode.rich,
 }) => BracketInternalPresentation(
-  io: TerminalEnvironment.scripted(
+  io: IoEnvironment.scripted(
     input: input ?? Stream.value('Ada\r'),
     output: output,
     profile: profile ?? _profile(),

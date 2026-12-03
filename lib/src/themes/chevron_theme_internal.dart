@@ -96,7 +96,7 @@ final class ChevronPaletteDefaults {
 /// Drives real Chevron components through the internal theme owner.
 final class ChevronInternalPresentation {
   ChevronInternalPresentation({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,

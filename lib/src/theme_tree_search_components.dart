@@ -58,7 +58,7 @@ final class ThemeTreeSelectPrompt<T> {
   ThemeTreeSelectPrompt(
     this.label,
     List<TreeNode<T>> nodes, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.defaultValue,
     T? selectedValue,
@@ -217,7 +217,7 @@ final class ThemeOrderPrompt<T> {
   ThemeOrderPrompt(
     this.label,
     List<Choice<T>> choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.instructions = InstructionDisplay.themeDefault,
     List<String> supplementaryHelp = const [],
@@ -320,7 +320,7 @@ final class ThemeOrderPrompt<T> {
 final class ThemeAutocompletePrompt {
   ThemeAutocompletePrompt(
     this.label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required this.suggestions,
     this.initialValue = '',
@@ -437,7 +437,7 @@ final class ThemeSearchPrompt<T> {
   ThemeSearchPrompt(
     this.label,
     List<Choice<T>> choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.search,
     this.defaultValue,
@@ -477,7 +477,7 @@ final class ThemeSearchPrompt<T> {
   factory ThemeSearchPrompt.search(
     String label,
     List<Choice<T>> choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     FutureOr<List<Choice<T>>> Function(String)? search,
     T? defaultValue,

@@ -41,7 +41,7 @@ ThemeTreeSelectPrompt<String> _tree(
 }) => ThemeTreeSelectPrompt<String>(
   'Pick',
   _nodes(),
-  io: TerminalEnvironment.scripted(
+  io: IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: profile,
@@ -70,7 +70,7 @@ ThemeOrderPrompt<String> _order(
 }) => ThemeOrderPrompt<String>(
   'Order',
   _choices(),
-  io: TerminalEnvironment.scripted(
+  io: IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: profile,
@@ -91,7 +91,7 @@ ThemeAutocompletePrompt _autocomplete(
 }) => ThemeAutocompletePrompt(
   'Name',
   suggestions: (_) => ['Ada', 'Grace'],
-  io: TerminalEnvironment.scripted(
+  io: IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: profile,
@@ -116,7 +116,7 @@ ThemeSearchPrompt<String> _search(
 }) => ThemeSearchPrompt<String>(
   'Fruit',
   _searchChoices(),
-  io: TerminalEnvironment.scripted(
+  io: IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: profile,
@@ -223,7 +223,7 @@ void main() {
     final prompt = ThemeSearchPrompt<String>.search(
       'Fruit',
       [Choice('a', 'Apple')],
-      io: TerminalEnvironment.scripted(input: input.stream, output: output),
+      io: IoEnvironment.scripted(input: input.stream, output: output),
       interaction: const InteractionPreferences(mode: PromptMode.linear),
       search: requests.record,
     ).prompt();
@@ -407,7 +407,7 @@ void main() {
       final short = await ThemeAutocompletePrompt(
         'Name',
         suggestions: (_) => ['Ada'],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('/help\r/cancel\r'),
           output: shortOutput,
         ),
@@ -428,7 +428,7 @@ void main() {
       final escaped = await ThemeAutocompletePrompt(
         'Name',
         suggestions: (_) => const [],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\\/help\r/submit\r'),
           output: escapedOutput,
         ),
@@ -441,7 +441,7 @@ void main() {
       final pasted = await ThemeAutocompletePrompt(
         'Name',
         suggestions: (_) => const [],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[200~\\/help\x1b[201~\r/submit\r'),
           output: pasteOutput,
         ),
@@ -455,7 +455,7 @@ void main() {
       final multiline = await ThemeAutocompletePrompt(
         'Name',
         suggestions: (_) => const [],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[200~first\nsecond\x1b[201~\r/cancel\r'),
           output: multilineOutput,
         ),
@@ -474,7 +474,7 @@ void main() {
     final prompt = ThemeSearchPrompt<String>.search(
       'Fruit',
       [Choice('a', 'Apple'), Choice('b', 'Banana')],
-      io: TerminalEnvironment.scripted(input: input.stream, output: output),
+      io: IoEnvironment.scripted(input: input.stream, output: output),
       interaction: const InteractionPreferences(mode: PromptMode.linear),
       search: requests.record,
     ).prompt();
@@ -526,7 +526,7 @@ void main() {
           selectable: false,
         ),
       ],
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\x1b[B\r\x1b[B\r\x03'),
         output: output,
         profile: narrow,
@@ -569,7 +569,7 @@ void main() {
     final prompt = ThemeTreeSelectPrompt<String>(
       'Pick',
       [TreeNode('a', 'Alpha', selectable: true)],
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('/cancel\r'),
         output: output,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -666,7 +666,7 @@ void main() {
       final reused = ThemeOrderPrompt<String>(
         'Order',
         _choices(),
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: _AnswersPerListen(['/done\r', '/cancel\r']),
           output: StringBuffer(),
         ),
@@ -687,7 +687,7 @@ void main() {
       final concurrent = ThemeOrderPrompt<String>(
         'Order',
         _choices(),
-        io: TerminalEnvironment.scripted(input: input.stream, output: output),
+        io: IoEnvironment.scripted(input: input.stream, output: output),
         interaction: const InteractionPreferences(mode: PromptMode.linear),
         onResolved: (_) async => concurrentResolutions++,
       );
@@ -715,7 +715,7 @@ void main() {
       final prompt = ThemeOrderPrompt<String>(
         'Order',
         _choices(),
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('/done\r'),
           output: output,
           profile: const OutputProfile(

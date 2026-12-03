@@ -62,7 +62,7 @@ final class ThemeFilesystemPrompt<T> {
   ThemeFilesystemPrompt._({
     required this.label,
     required this.kind,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.base,
     this.initialValue = '',
@@ -96,7 +96,7 @@ final class ThemeFilesystemPrompt<T> {
   /// Browses for an existing file, reviewed before it is returned.
   static ThemeFilesystemPrompt<String> filePicker(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? base,
     ComponentColors colors = const ComponentColors(),
@@ -129,7 +129,7 @@ final class ThemeFilesystemPrompt<T> {
   /// Browses for an existing directory, reviewed before it is returned.
   static ThemeFilesystemPrompt<String> directoryPicker(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? base,
     ComponentColors colors = const ComponentColors(),
@@ -162,7 +162,7 @@ final class ThemeFilesystemPrompt<T> {
   /// A literal native path, reviewed before it is returned.
   static ThemeFilesystemPrompt<String> path(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? base,
     String initialValue = '',
@@ -200,7 +200,7 @@ final class ThemeFilesystemPrompt<T> {
   /// A numeric address with an optional family-specific prefix.
   static ThemeFilesystemPrompt<IPAddressValue> ipAddress(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool cidr = false,
     bool scoped = false,
@@ -236,7 +236,7 @@ final class ThemeFilesystemPrompt<T> {
   /// An absolute URL restricted to the configured web schemes.
   static ThemeFilesystemPrompt<String> url(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required Set<String> allowedSchemes,
     ComponentColors colors = const ComponentColors(),
@@ -268,7 +268,7 @@ final class ThemeFilesystemPrompt<T> {
   /// One bare SMTP mailbox, with optional SMTPUTF8 local parts.
   static ThemeFilesystemPrompt<String> email(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool smtpUtf8 = false,
     String initialValue = '',

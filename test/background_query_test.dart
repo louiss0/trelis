@@ -111,7 +111,7 @@ void main() {
       var listens = 0;
       final input = StreamController<String>(onListen: () => listens++);
       final output = _QuerySink();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: input.stream,
         output: output,
         profile: OutputProfile(
@@ -146,7 +146,7 @@ void main() {
     'a query write failure falls back without escaping the session',
     () async {
       final failure = StateError('cannot write query');
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: _ThrowingSink(failure),
         profile: const OutputProfile(colorDepth: ColorDepth.rgb),

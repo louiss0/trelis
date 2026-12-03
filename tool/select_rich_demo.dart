@@ -11,7 +11,7 @@ Future<void> main() async {
     glyphs: GlyphSet.ascii,
   );
   final theme = RailTheme(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.fromIterable(['\x1b[B', '\x1b[B', '\r']),
       output: out,
       profile: profile,

@@ -56,7 +56,7 @@ final class ThemeKeyCapturePrompt<T> {
   ThemeKeyCapturePrompt._({
     required this.label,
     required this.kind,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.requireObservation = false,
     List<String> modifiers = Keybind.defaultModifiers,
@@ -91,7 +91,7 @@ final class ThemeKeyCapturePrompt<T> {
   /// Captures one logical gesture.
   static ThemeKeyCapturePrompt<KeyGesture> keypress(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool requireObservation = false,
     ComponentColors colors = const ComponentColors(),
@@ -123,7 +123,7 @@ final class ThemeKeyCapturePrompt<T> {
   /// and resolves the ordered token list.
   static ThemeKeyCapturePrompt<List<String>> keybind(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     List<String> modifiers = Keybind.defaultModifiers,
     List<String> symbols = Keybind.defaultSymbols,
@@ -163,7 +163,7 @@ final class ThemeKeyCapturePrompt<T> {
   /// The flagged variant: resolves the `+`-joined declaration string.
   static ThemeKeyCapturePrompt<String> joinedKeybind(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     List<String> modifiers = Keybind.defaultModifiers,
     List<String> symbols = Keybind.defaultSymbols,

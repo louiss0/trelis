@@ -20,7 +20,7 @@ void main() {
         );
         final prompt = ThemeFilesystemPrompt.path(
           'Destination',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('draft\r\r'),
             output: output,
             profile: _richProfile,
@@ -53,7 +53,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeFilesystemPrompt.filePicker(
           'File',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('choose 1\rchoose 2\r\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -78,7 +78,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeFilesystemPrompt.directoryPicker(
           'Directory',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('choose\r\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -110,7 +110,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeFilesystemPrompt.filePicker(
           'File',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('/cancel\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -131,7 +131,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.ipAddress(
         'Address',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('not-an-ip\r${'\x7f' * 9}2001:db8::1/64\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -153,7 +153,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.url(
         'Endpoint',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value(
             'ftp://example.org\r${'\x7f' * 17}https://bücher.example/a\r',
           ),
@@ -177,7 +177,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.email(
         'Contact',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value(
             'bad address\r${'\x7f' * 11}üser@bücher.example\r',
           ),
@@ -218,7 +218,7 @@ void main() {
           final rich = interaction.mode == PromptMode.rich;
           final prompt = _make(
             kind,
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value(_answer(kind)),
               output: output,
               profile: rich
@@ -261,7 +261,7 @@ void main() {
           ]) {
             final result = await _make(
               kind,
-              io: TerminalEnvironment.scripted(
+              io: IoEnvironment.scripted(
                 input: Stream.value(input),
                 output: StringBuffer(),
                 profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -287,7 +287,7 @@ void main() {
         var resolutions = 0;
         final pathPrompt = ThemeFilesystemPrompt.path(
           'Path',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: _AnswersPerListen(['x\r\r', '\r\r']),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -308,7 +308,7 @@ void main() {
 
         final emailPrompt = ThemeFilesystemPrompt.email(
           'Contact',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: _AnswersPerListen(['x\r', '\r']),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -336,7 +336,7 @@ void main() {
         var resolutions = 0;
         final prompt = ThemeFilesystemPrompt.path(
           'Path',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: input.stream,
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -376,7 +376,7 @@ void main() {
         );
         final prompt = ThemeFilesystemPrompt.path(
           'Path',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\rfile\r\r'),
             output: output,
             profile: OutputProfile(
@@ -411,7 +411,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.email(
         'Contact',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('user@example.org\r'),
           output: output,
           profile: OutputProfile(
@@ -441,7 +441,7 @@ void main() {
           final output = StringBuffer();
           final prompt = ThemeFilesystemPrompt.path(
             'Path',
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('draft\r\r'),
               output: output,
               profile: rich
@@ -471,7 +471,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.url(
         'Endpoint',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('$draft\x1bOP\x1b\r\r'),
           output: output,
           profile: _richProfile,
@@ -498,7 +498,7 @@ void main() {
         var resolutions = 0;
         final prompt = ThemeFilesystemPrompt.filePicker(
           'File',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: input.stream,
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -539,7 +539,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.path(
         'Path',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\\/help\r\r\x1bq'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -567,7 +567,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeFilesystemPrompt.url(
           'Endpoint',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value(
               '\x1b[200~/cancel\x1b[201~\r'
               '${'\x7f' * 8}'
@@ -603,7 +603,7 @@ void main() {
             : 'x\x1bOP\x1bq\x7f\x7f${_answer(kind)}';
         final helped = _make(
           kind,
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value(helpedInput),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -624,7 +624,7 @@ void main() {
             : 'x\r\x7f/cancel\r';
         final cancelled = await _make(
           kind,
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value(cancelInput),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -640,7 +640,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.path(
         'Path',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[D\x1bOP\x1bX\r\r'),
           output: output,
           profile: _richProfile,
@@ -666,7 +666,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeFilesystemPrompt.path(
           'Path',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\x1b[200~line1\nline2\x1b[201~\r\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -693,7 +693,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFilesystemPrompt.path(
         'Path',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -725,7 +725,7 @@ void main() {
           final output = StringBuffer();
           final result = await _make(
             kind,
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value(_answer(kind)),
               output: output,
               profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -783,7 +783,7 @@ String _essential(ThemeFilesystemKind kind) => switch (kind) {
 
 ThemeFilesystemPrompt<dynamic> _make(
   ThemeFilesystemKind kind, {
-  required TerminalEnvironment io,
+  required IoEnvironment io,
   required InteractionPreferences interaction,
   required String base,
 }) {

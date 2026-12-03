@@ -64,7 +64,7 @@ final class ThemeTextPrompt {
   ThemeTextPrompt._({
     required this.label,
     required this.kind,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.initialValue = '',
     this.required = false,
@@ -95,7 +95,7 @@ final class ThemeTextPrompt {
   /// A single-line text answer.
   factory ThemeTextPrompt.text(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String initialValue = '',
     bool required = false,
@@ -133,7 +133,7 @@ final class ThemeTextPrompt {
   /// A hidden answer with its own safe help and action route.
   factory ThemeTextPrompt.secret(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String initialValue = '',
     bool mask = false,
@@ -171,7 +171,7 @@ final class ThemeTextPrompt {
   /// A multiline answer retaining the real component's line editing.
   factory ThemeTextPrompt.multiline(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String initialValue = '',
     bool required = false,
