@@ -598,7 +598,6 @@ void main() {
       expect(restricted, contains('Done'));
     },
   );
-
 }
 
 Future<void> _waitUntil(bool Function() predicate) async {
