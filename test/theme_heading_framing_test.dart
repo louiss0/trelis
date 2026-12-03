@@ -287,10 +287,8 @@ List<_Case> _cases() => [
     'TagInput',
     'Tags',
     'NewTag\r/done\r',
-    (mode, input, structure) => TagInput(
-      'Tags',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).tagInput('Tags').prompt(),
     richAnswer: 'NewTag\r\t\r',
   ),
   _Case(

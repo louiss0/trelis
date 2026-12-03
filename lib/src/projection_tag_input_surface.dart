@@ -55,7 +55,7 @@ final class ProjectionTagInputSessionAdapter implements PromptSurface {
   @override
   Future<PromptInputEvent> nextEvent() => lineEditor.nextEvent();
 
-  _StructureSpine _spine() => _structureSpine(
+  late final _StructureSpine _spine = _structureSpine(
     profile,
     structure: structure,
     width: switch (profile) {
@@ -88,7 +88,7 @@ final class ProjectionTagInputSessionAdapter implements PromptSurface {
             text: projection.label.value,
           );
           _writeStructureIntro(
-            _spine(),
+            _spine,
             runtime.output,
             parts: (
               title: projection.title?.value ?? '',
@@ -99,7 +99,7 @@ final class ProjectionTagInputSessionAdapter implements PromptSurface {
         case TagInputProjectionKind.notice:
           final notice = projection.notice;
           if (notice != null) {
-            _spine().write(
+            _spine.write(
               runtime.output,
               notice.text.value,
               foreground: colors.foreground,
@@ -108,7 +108,7 @@ final class ProjectionTagInputSessionAdapter implements PromptSurface {
         case TagInputProjectionKind.listEntry:
           final index = projection.tagIndex;
           if (index != null && index >= 0 && index < projection.tags.length) {
-            _spine().write(
+            _spine.write(
               runtime.output,
               '${index + 1}. ${projection.tags[index]}',
               foreground: colors.foreground,

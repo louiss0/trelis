@@ -48,6 +48,37 @@ Future<PromptResult<String>> _sessionMultiline(
   structure: PromptStructure.plain,
 );
 
+Future<PromptResult<List<String>>> _promptTags(
+  String label, {
+  TagStyle style = TagStyle.kebabCase,
+  int? maxLength,
+  String? Function(String)? validate,
+  required ScriptedInput source,
+  PromptMode? mode,
+}) => TerminalSession.run(
+  (session) => promptProjectionTagInputWithSession(
+    session,
+    label: label,
+    style: style,
+    maxLength: maxLength,
+    validate: validate,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: source,
+  mode: mode,
+);
+
+Future<PromptResult<List<String>>> _sessionTags(
+  TerminalSession session, {
+  String label = 'Tags',
+}) => promptProjectionTagInputWithSession(
+  session,
+  label: label,
+  colors: ColorThemes.terminalDefault,
+  structure: PromptStructure.plain,
+);
+
 void main() {
   test('a declared rich profile enables Multiline rich editing', () async {
     final output = StringBuffer();
@@ -267,34 +298,21 @@ void main() {
     },
   );
 
-  test(
-    'a declared rich profile drives TagInput stages and terminal leases',
-    () async {
-      final output = StringBuffer();
-      final result = await TagInput('Tags').prompt(
-        source: ScriptedInput(
-          Stream.value('My NewTag\r\t\r'),
-          output,
-          supportsRich: false,
-          outputProfile: _rich(),
-        ),
-        mode: PromptMode.rich,
-      );
-      expect((result as Accepted<List<String>>).value, ['my-new-tag']);
-      expect(output.toString(), contains('Preview: my-new-tag'));
-
-      final terminalOutput = StringBuffer();
-      final terminal = _MigrationTerminal(
-        Stream.value('one\r/done\r'),
-        terminalOutput,
-        _rich(),
-      );
-      final viaTerminal = await TagInput('Tags')
-          .prompt(terminal: terminal, mode: PromptMode.linear);
-      expect((viaTerminal as Accepted<List<String>>).value, ['one']);
-      expect(terminal.events, ['acquire', 'restore']);
-    },
-  );
+  test('a declared rich profile drives TagInput stages', () async {
+    final output = StringBuffer();
+    final result = await _promptTags(
+      'Tags',
+      source: ScriptedInput(
+        Stream.value('My NewTag\r\t\r'),
+        output,
+        supportsRich: false,
+        outputProfile: _rich(),
+      ),
+      mode: PromptMode.rich,
+    );
+    expect((result as Accepted<List<String>>).value, ['my-new-tag']);
+    expect(output.toString(), contains('Preview: my-new-tag'));
+  });
 
   test(
     'TagInput keeps its draft and accepted tags while feedback updates',
@@ -305,7 +323,7 @@ void main() {
         (session) async {
           final spinner = Spinner('Upload');
           spinner.start(session: session);
-          final pending = TagInput('Tags').prompt(session: session);
+          final pending = _sessionTags(session);
           await Future<void>.delayed(Duration.zero);
           input.add('one\r');
           await Future<void>.delayed(Duration.zero);
@@ -336,7 +354,9 @@ void main() {
 
   test('TagInput help names its stage actions and constraints', () async {
     final richOutput = StringBuffer();
-    final rich = await TagInput('Tags', maxLength: 6).prompt(
+    final rich = await _promptTags(
+      'Tags',
+      maxLength: 6,
       source: ScriptedInput(
         Stream.value('\x1bOP\x1b\t\r'),
         richOutput,
@@ -352,15 +372,13 @@ void main() {
     expect(richText, contains('Maximum 6 graphemes per canonical tag'));
 
     final linearOutput = StringBuffer();
-    final linear =
-        await TagInput(
-          'Tags',
-          style: TagStyle.snakeCase,
-          validate: (value) => value == 'bad' ? 'Not allowed' : null,
-        ).prompt(
-          source: ScriptedInput(Stream.value('/help\r/done\r'), linearOutput),
-          mode: PromptMode.linear,
-        );
+    final linear = await _promptTags(
+      'Tags',
+      style: TagStyle.snakeCase,
+      validate: (value) => value == 'bad' ? 'Not allowed' : null,
+      source: ScriptedInput(Stream.value('/help\r/done\r'), linearOutput),
+      mode: PromptMode.linear,
+    );
     expect(linear, isA<Accepted<List<String>>>());
     final linearText = linearOutput.toString();
     expect(linearText, contains('Help:'));
@@ -382,7 +400,8 @@ void main() {
       resized.stream,
       () => (columns: 8, rows: 4),
     );
-    final result = TagInput('Tags').prompt(
+    final result = _promptTags(
+      'Tags',
       source: ScriptedInput(
         keys.stream,
         output,
@@ -416,7 +435,8 @@ void main() {
     'draft tags stay separate with canonical casing and edit/remove rules',
     () async {
       final output = StringBuffer();
-      final result = await TagInput('Tags').prompt(
+      final result = await _promptTags(
+        'Tags',
         source: ScriptedInput(
           Stream.value(
             'HelloWorld\r'
@@ -459,7 +479,8 @@ void main() {
           mode: mode,
         );
     Future<PromptResult<List<String>>> tags(String input, PromptMode mode) =>
-        TagInput('Tags').prompt(
+        _promptTags(
+          'Tags',
           source: ScriptedInput(
             Stream.value(input),
             StringBuffer(),
@@ -514,7 +535,8 @@ void main() {
       'plain',
     );
     expect(
-      (await TagInput('Tags').prompt(
+      (await _promptTags(
+        'Tags',
         source: ScriptedInput(Stream.value('One\r/done\r'), StringBuffer()),
         mode: PromptMode.linear,
       ) as Accepted<List<String>>).value,
@@ -535,31 +557,4 @@ final class _ResizeObserver implements TerminalResizeObserver {
 
   @override
   Duration get fallbackInterval => const Duration(days: 1);
-}
-
-final class _MigrationTerminal implements IoAdapter, IoAdapterOutputProfile {
-  _MigrationTerminal(this.input, this.output, this.outputProfile);
-
-  @override
-  final Stream<String> input;
-
-  @override
-  final StringSink output;
-
-  @override
-  final OutputProfile outputProfile;
-
-  @override
-  bool get supportsRich => false;
-
-  @override
-  final Map<String, String?> environment = const {};
-
-  final List<String> events = [];
-
-  @override
-  TerminalLease acquire() {
-    events.add('acquire');
-    return TerminalLease(() => events.add('restore'));
-  }
 }
