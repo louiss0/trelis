@@ -1,90 +1,93 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/prompt_surface.dart' show BooleanProjectionKind;
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   test(
-    'linear modal help coordinates deferred feedback in legacy order',
+    'linear modal help defers feedback until help is dismissed',
     () async {
-      final legacy = await _runModalFeedbackCase(projection: false);
-      final projection = await _runModalFeedbackCase(projection: true);
+      final output = await _runModalFeedbackCase();
 
-      expect(projection, legacy);
+      final help = output.indexOf('Help:');
+      final dismissed = output.indexOf('Help dismissed.');
+      final update = output.indexOf('Index: reading cache');
+      final completed = output.indexOf('Index: completed');
+      expect(help, isNonNegative);
+      expect(dismissed, greaterThan(help));
+      expect(update, greaterThan(dismissed));
+      expect(completed, greaterThan(update));
     },
   );
 
   test('linear modal help aborts and restores feedback on input end', () async {
-    final legacy = await _runModalAbortCase(projection: false);
-    final projection = await _runModalAbortCase(projection: true);
+    final output = await _runModalAbortCase();
 
-    expect(projection, legacy);
+    final help = output.indexOf('Help:');
+    final update = output.indexOf('Index: reading cache');
+    final completed = output.indexOf('Index: completed');
+    expect(help, isNonNegative);
+    expect(update, greaterThan(help));
+    expect(completed, greaterThan(update));
+    expect(output, isNot(contains('Help dismissed.')));
   });
 
   test(
     'linear modal help aborts and restores feedback on interruption',
     () async {
-      final legacy = await _runModalInterruptCase(projection: false);
-      final projection = await _runModalInterruptCase(projection: true);
+      final output = await _runModalInterruptCase();
 
-      expect(projection, legacy);
+      final help = output.indexOf('Help:');
+      final update = output.indexOf('Index: reading cache');
+      final completed = output.indexOf('Index: completed');
+      expect(help, isNonNegative);
+      expect(update, greaterThan(help));
+      expect(completed, greaterThan(update));
+      expect(output, isNot(contains('Help dismissed.')));
     },
   );
 
-  test(
-    'rich feedback coexistence repaints the draft in legacy order',
-    () async {
-      final legacy = await _runRichFeedbackCase(projection: false);
-      final projection = await _runRichFeedbackCase(projection: true);
+  test('rich feedback coexistence preserves draft and status ordering', () async {
+    final output = await _runRichFeedbackCase();
 
-      expect(projection, legacy);
-      expect(projection, contains('Draft: off'));
-      expect(projection, contains('Draft: on'));
-    },
-  );
+    final opened = output.indexOf('Default: off. Draft: off.');
+    final toggled = output.indexOf('Draft: on.');
+    final checking = output.indexOf('Policy: checking');
+    final accepted = output.indexOf('Accepted: on.');
+    final completed = output.indexOf('Policy: completed');
+    expect(opened, isNonNegative);
+    expect(toggled, greaterThan(opened));
+    expect(checking, greaterThan(toggled));
+    expect(accepted, greaterThan(checking));
+    expect(completed, greaterThan(accepted));
+  });
 }
 
 Future<PromptResult<bool>> _booleanPrompt(
   TerminalSession session, {
-  required bool projection,
   BooleanProjectionKind kind = BooleanProjectionKind.confirm,
 }) {
-  if (projection) {
-    return promptProjectionBooleanWithSession(
-      session,
-      label: 'Proceed',
-      kind: kind,
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    );
-  }
-  return switch (kind) {
-    BooleanProjectionKind.confirm => Confirm(
-      'Proceed',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ).prompt(session: session),
-    BooleanProjectionKind.checkbox => Checkbox(
-      'Proceed',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ).prompt(session: session),
-    BooleanProjectionKind.toggle => Toggle(
-      'Proceed',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ).prompt(session: session),
-  };
+  return promptProjectionBooleanWithSession(
+    session,
+    label: 'Proceed',
+    kind: kind,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  );
 }
 
-Future<String> _runModalFeedbackCase({required bool projection}) async {
+Future<String> _runModalFeedbackCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Index')..start(session: session);
-      final prompt = _booleanPrompt(session, projection: projection);
+      final prompt = _booleanPrompt(session);
       await Future<void>.delayed(Duration.zero);
       input.add('ye\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -105,13 +108,13 @@ Future<String> _runModalFeedbackCase({required bool projection}) async {
   return output.toString();
 }
 
-Future<String> _runModalAbortCase({required bool projection}) async {
+Future<String> _runModalAbortCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Index')..start(session: session);
-      final prompt = _booleanPrompt(session, projection: projection);
+      final prompt = _booleanPrompt(session);
       await Future<void>.delayed(Duration.zero);
       input.add('ye\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -131,13 +134,13 @@ Future<String> _runModalAbortCase({required bool projection}) async {
   return output.toString();
 }
 
-Future<String> _runModalInterruptCase({required bool projection}) async {
+Future<String> _runModalInterruptCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Index')..start(session: session);
-      final prompt = _booleanPrompt(session, projection: projection);
+      final prompt = _booleanPrompt(session);
       await Future<void>.delayed(Duration.zero);
       input.add('ye\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -158,7 +161,7 @@ Future<String> _runModalInterruptCase({required bool projection}) async {
   return output.toString();
 }
 
-Future<String> _runRichFeedbackCase({required bool projection}) async {
+Future<String> _runRichFeedbackCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   final profile = OutputProfile(
@@ -170,7 +173,6 @@ Future<String> _runRichFeedbackCase({required bool projection}) async {
       final spinner = Spinner('Policy')..start(session: session);
       final prompt = _booleanPrompt(
         session,
-        projection: projection,
         kind: BooleanProjectionKind.toggle,
       );
       await Future<void>.delayed(Duration.zero);
