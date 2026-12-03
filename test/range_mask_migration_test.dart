@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:characters/characters.dart';
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/projection_masked_input.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
@@ -31,33 +34,6 @@ final class _ResizeObserver implements TerminalResizeObserver {
   Duration get fallbackInterval => const Duration(days: 1);
 }
 
-final class _FakeTerminal implements IoAdapter, IoAdapterOutputProfile {
-  _FakeTerminal(this.input, this.output, this.outputProfile);
-
-  @override
-  final Stream<String> input;
-
-  @override
-  final StringSink output;
-
-  @override
-  final OutputProfile outputProfile;
-
-  @override
-  Map<String, String?> get environment => const {};
-
-  final List<String> events = [];
-
-  @override
-  bool get supportsRich => false;
-
-  @override
-  TerminalLease acquire() {
-    events.add('acquire');
-    return TerminalLease(() => events.add('restore'));
-  }
-}
-
 /// Renders the emitted transcript as physical terminal lines: a carriage
 /// return followed by an erase-line sequence leaves only the rewritten tail of
 /// that line, so a repainted editable line is measured once.
@@ -71,9 +47,62 @@ Iterable<String> _visibleLines(String text) => text
     )
     .where((line) => line.isNotEmpty);
 
+final class _ProjectionMaskedPrompt {
+  _ProjectionMaskedPrompt(
+    this.label, {
+    required this.templates,
+    this.initialValue,
+    this.interpretation = MaskInterpretation.automatic,
+  });
+
+  final String label;
+  final List<MaskTemplate> templates;
+  final MaskedValue? initialValue;
+  final MaskInterpretation interpretation;
+
+  List<MaskedValue> decode(String text) => ProjectionMaskedInput(
+    label,
+    templates: templates,
+    initialValue: initialValue,
+    interpretation: interpretation,
+  ).decode(text);
+
+  Future<PromptResult<MaskedValue>> prompt({
+    required ScriptedInput source,
+    PromptMode? mode,
+  }) => TerminalSession.run(
+    (session) => promptInSession(session),
+    source: source,
+    mode: mode,
+  );
+
+  Future<PromptResult<MaskedValue>> promptInSession(TerminalSession session) =>
+      promptProjectionMaskedInputWithSession(
+        session,
+        label: label,
+        templates: templates,
+        initialValue: initialValue,
+        interpretation: interpretation,
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      );
+}
+
+_ProjectionMaskedPrompt _maskedInput(
+  String label, {
+  required List<MaskTemplate> templates,
+  MaskedValue? initialValue,
+  MaskInterpretation interpretation = MaskInterpretation.automatic,
+}) => _ProjectionMaskedPrompt(
+  label,
+  templates: templates,
+  initialValue: initialValue,
+  interpretation: interpretation,
+);
+
 void main() {
   test('masked input honours declared rich facts and refuses undeclared rich output', () async {
-    MaskedInput code() => MaskedInput(
+    _ProjectionMaskedPrompt code() => _maskedInput(
       'Code',
       templates: [
         MaskTemplate('code', [
@@ -118,7 +147,7 @@ void main() {
       (session) async {
         final spinner = Spinner('Code');
         spinner.start(session: session);
-        final pending = MaskedInput(
+        final pending = _maskedInput(
           'Code',
           templates: [
             MaskTemplate('code', [
@@ -127,7 +156,7 @@ void main() {
               MaskSlot('digit', (s) => '0123456789'.contains(s)),
             ]),
           ],
-        ).prompt(session: session);
+        ).promptInSession(session);
         await pumpEventQueue();
         spinner.update('checking');
         await pumpEventQueue();
@@ -144,31 +173,6 @@ void main() {
     expect((result as Accepted<MaskedValue>).value.formatted, '1-2');
     expect(output.toString(), contains('[status] - Code: checking'));
   });
-
-  test(
-    'masked input acquires and restores an explicit terminal adapter',
-    () async {
-      final output = StringBuffer();
-      final terminal = _FakeTerminal(
-        Stream.value('12\r/done\r'),
-        output,
-        _richProfile,
-      );
-      final result = await MaskedInput(
-        'Code',
-        templates: [
-          MaskTemplate('code', [
-            MaskSlot('digit', (s) => '0123456789'.contains(s)),
-            MaskLiteral('-'),
-            MaskSlot('digit', (s) => '0123456789'.contains(s)),
-          ]),
-        ],
-      ).prompt(terminal: terminal, mode: PromptMode.linear);
-
-      expect((result as Accepted<MaskedValue>).value.formatted, '1-2');
-      expect(terminal.events, ['acquire', 'restore']);
-    },
-  );
 
   test(
     'narrow masked input keeps guidance inside the declared width',
@@ -188,20 +192,21 @@ void main() {
         ];
         for (final mode in [PromptMode.rich, PromptMode.linear]) {
           final output = StringBuffer();
-          final result = await MaskedInput('Code', templates: templates).prompt(
-            source: ScriptedInput(
-              Stream.value(
-                !adaptive
-                    ? (mode == PromptMode.rich ? '12\r' : '12\r/done\r')
-                    : (mode == PromptMode.rich
-                          ? '12\r2\r\r'
-                          : '12\r/template\r2\r/done\r'),
-              ),
-              output,
-              outputProfile: _narrowProfile,
-            ),
-            mode: mode,
-          );
+          final result = await _maskedInput('Code', templates: templates)
+              .prompt(
+                source: ScriptedInput(
+                  Stream.value(
+                    !adaptive
+                        ? (mode == PromptMode.rich ? '12\r' : '12\r/done\r')
+                        : (mode == PromptMode.rich
+                              ? '12\r2\r\r'
+                              : '12\r/template\r2\r/done\r'),
+                  ),
+                  output,
+                  outputProfile: _narrowProfile,
+                ),
+                mode: mode,
+              );
           expect(result, isA<Accepted<MaskedValue>>());
           final lines = _visibleLines(output.toString()).toList();
           for (final line in lines) {
@@ -223,7 +228,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final result =
-          await MaskedInput(
+          await _maskedInput(
             'Code',
             templates: [
               MaskTemplate('code', [
@@ -257,7 +262,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final result =
-          await MaskedInput(
+          await _maskedInput(
             'Code',
             templates: [
               MaskTemplate('code', [
@@ -284,7 +289,7 @@ void main() {
   );
 
   test('masked rich layout clips and stacks around the focused slot', () async {
-    MaskedInput code() => MaskedInput(
+    _ProjectionMaskedPrompt code() => _maskedInput(
       'Code',
       templates: [
         MaskTemplate('code', [
@@ -325,7 +330,7 @@ void main() {
 
     final stackedOutput = StringBuffer();
     final stacked =
-        await MaskedInput(
+        await _maskedInput(
           'Glyph',
           templates: [
             MaskTemplate('pair', [
@@ -371,7 +376,7 @@ void main() {
       );
 
       final pending =
-          MaskedInput(
+          _maskedInput(
             'Code',
             templates: [
               MaskTemplate('code', [
@@ -416,7 +421,7 @@ void main() {
   test(
     'masked input keeps partial drafts, validation and every terminal outcome',
     () async {
-      MaskedInput code() => MaskedInput(
+      _ProjectionMaskedPrompt code() => _maskedInput(
         'Code',
         templates: [
           MaskTemplate('code', [
@@ -469,10 +474,7 @@ void main() {
         ),
         isA<InputEnded<MaskedValue>>(),
       );
-      expect(
-        await code().prompt(source: SuppliedAnswer('1-2-3')),
-        isA<Unavailable<MaskedValue>>(),
-      );
+      expect(code().decode('1-2-3'), isEmpty);
     },
   );
 }

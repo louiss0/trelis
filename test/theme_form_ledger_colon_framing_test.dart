@@ -323,18 +323,19 @@ List<_Case> _cases() => [
     'MaskedInput',
     'Code',
     '/value\r\x7f3\r/done\r',
-    (mode, input, structure) => MaskedInput(
-      'Code',
-      templates: [
-        MaskTemplate('code', [
-          MaskSlot('digit', (s) => '0123456789'.contains(s)),
-          MaskLiteral('-'),
-          MaskSlot('digit', (s) => '0123456789'.contains(s)),
-        ]),
-      ],
-      initialValue: MaskedValue('code', ['1', '2'], '1-2'),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .maskedInput(
+          'Code',
+          templates: [
+            MaskTemplate('code', [
+              MaskSlot('digit', (s) => '0123456789'.contains(s)),
+              MaskLiteral('-'),
+              MaskSlot('digit', (s) => '0123456789'.contains(s)),
+            ]),
+          ],
+          initialValue: MaskedValue('code', ['1', '2'], '1-2'),
+        )
+        .prompt(),
     richAnswer: '\x7f3\r',
   ),
   _Case(
@@ -1380,17 +1381,20 @@ void main() {
         'digit',
         (value) => RegExp(r'^[0-9]$').hasMatch(value),
       );
+      final input = _scripted(PromptMode.rich, '\r12\r', out);
       final result =
-          await MaskedInput(
-            'Code',
-            templates: [
-              MaskTemplate('pair', [digit, MaskLiteral('-'), digit]),
-            ],
-            structure: PromptStructure.colon,
-          ).prompt(
-            source: _scripted(PromptMode.rich, '\r12\r', out),
-            mode: PromptMode.rich,
-          );
+          await _strictPublicTheme(
+                PromptMode.rich,
+                input,
+                PromptStructure.colon,
+              )
+              .maskedInput(
+                'Code',
+                templates: [
+                  MaskTemplate('pair', [digit, MaskLiteral('-'), digit]),
+                ],
+              )
+              .prompt();
       expect(result, isA<Accepted<MaskedValue>>());
       expect(
         _visibleLines(out.toString()),
