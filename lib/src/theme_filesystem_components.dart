@@ -26,15 +26,15 @@ import 'state_help_presentation.dart'
 import 'terminal_io.dart';
 import 'text_input.dart'
     show
-        EmailInput,
-        IPAddressInput,
         IPAddressValue,
         InstructionDisplay,
         PathTarget,
         PromptResult,
-        URLInput,
+        promptProjectionEmailInputWithSession,
         promptProjectionFilesystemPickerWithSession,
-        promptProjectionPathInputWithSession;
+        promptProjectionIPAddressInputWithSession,
+        promptProjectionPathInputWithSession,
+        promptProjectionURLInputWithSession;
 import 'theme_session.dart';
 
 /// Which real component a [ThemeFilesystemPrompt] delegates to.
@@ -371,33 +371,36 @@ final class ThemeFilesystemPrompt<T> {
     ColorTheme palette,
   ) async {
     final PromptResult<dynamic> result = switch (kind) {
-      ThemeFilesystemKind.ipAddress => await IPAddressInput(
-        label,
-        cidr: cidr,
-        scoped: scoped,
-        initialValue: initialValue,
-        colors: palette,
-        structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      ThemeFilesystemKind.url => await URLInput(
-        label,
+      ThemeFilesystemKind.ipAddress =>
+        await promptProjectionIPAddressInputWithSession(
+          handle.session,
+          label: label,
+          cidr: cidr,
+          scoped: scoped,
+          initialValue: initialValue,
+          instructions: instructions,
+          supplementaryHelp: supplementaryHelp,
+          colors: palette,
+          structure: structure,
+        ),
+      ThemeFilesystemKind.url => await promptProjectionURLInputWithSession(
+        handle.session,
+        label: label,
         allowedSchemes: allowedSchemes,
+        supplementaryHelp: supplementaryHelp,
         colors: palette,
         structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      ThemeFilesystemKind.email => await EmailInput(
-        label,
+      ),
+      ThemeFilesystemKind.email => await promptProjectionEmailInputWithSession(
+        handle.session,
+        label: label,
         smtpUtf8: smtpUtf8,
         initialValue: initialValue,
-        colors: palette,
-        structure: structure,
         instructions: instructions,
         supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
+        colors: palette,
+        structure: structure,
+      ),
       _ => throw StateError('Not a network input: $kind'),
     };
     return result as PromptResult<T>;
