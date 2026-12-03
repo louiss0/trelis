@@ -1198,6 +1198,33 @@ final class TerminalSession {
     region.retire();
   }
 
+  /// Writes one compact prompt-action hint with the owning component's
+  /// structural grammar, width and palette.
+  ///
+  /// This is prompt chrome, not an informational feedback line: enclosing
+  /// grammars wrap it outside their closed frame and heading grammars mark it
+  /// with their own hint vocabulary. It is coordinated through the session so
+  /// feedback and modal output cannot interleave inside the row.
+  void presentStructuredHint(
+    String text, {
+    required PromptStructure structure,
+    required ColorTheme colors,
+    required OutputProfile? outputProfile,
+  }) {
+    if (_closed) throw StateError('Terminal session is closed.');
+    _writeShared(() {
+      final spine = _structureSpine(
+        outputProfile,
+        structure: structure,
+        width: outputProfile == null ? null : _textInputWidth(outputProfile),
+        background: colors.background,
+        border: colors.border,
+        session: this,
+      );
+      spine.hint(_output, text, foreground: colors.muted);
+    });
+  }
+
   void _setPromptRepaint(void Function()? repaint) {
     if (repaint == null || _promptRepaint == null) {
       // A released or freshly registered repaint starts a new transcript

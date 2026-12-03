@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:trelis/trelis.dart' show StructuralTheme;
 import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
@@ -8,6 +9,8 @@ import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
+
+import 'support/structural_theme_fixture.dart';
 
 /// Verification of the form, ledger and diagnostic colon grammars.
 ///
@@ -74,6 +77,20 @@ List<String> _visibleLines(String text) => [
 ];
 
 int _cells(String line) => TextDisplayMap(line).cellWidth;
+
+/// The public end-state route for one migrated strict-framing row.
+StructuralTheme _strictPublicTheme(
+  PromptMode mode,
+  ScriptedInput input,
+  PromptStructure structure,
+) => structuralThemeForIO(
+  structure,
+  mode,
+  input: input.input,
+  output: input.output,
+  profile: input.outputProfile,
+  resizeObserver: input.resizeObserver,
+);
 
 class _Case {
   const _Case(
@@ -280,11 +297,11 @@ List<_Case> _cases() => [
     'Autocomplete',
     'Suggestion',
     'A\r1\r/submit\r',
-    (mode, input, structure) => Autocomplete(
-      'Suggestion',
-      suggestions: (_) => ['Ada'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).autocomplete('Suggestion', suggestions: (_) => ['Ada']).prompt(),
     richAnswer: 'A\x1b[B\r\r',
   ),
   _Case(
@@ -328,49 +345,45 @@ List<_Case> _cases() => [
     'NumberInput',
     'Count',
     '12\r',
-    (mode, input, structure) => NumberInput(
-      'Count',
-      convention: NumericConvention.ascii(),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).numberInput('Count', convention: NumericConvention.ascii()).prompt(),
   ),
   _Case(
     'PortInput',
     'Port',
     '99999\r\x7f\x7f\x7f\x7f\x7f443\r',
-    (mode, input, structure) => PortInput(
-      'Port',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).portInput('Port').prompt(),
   ),
   _Case(
     'IPAddressInput',
     'Address',
     '192.0.2.7/24\r',
-    (mode, input, structure) => IPAddressInput(
-      'Address',
-      cidr: true,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).ipAddressInput('Address', cidr: true).prompt(),
   ),
   _Case(
     'URLInput',
     'URL',
     'https://example.com/\r',
-    (mode, input, structure) => URLInput(
-      'URL',
-      allowedSchemes: {'https'},
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).urlInput('URL', allowedSchemes: {'https'}).prompt(),
   ),
   _Case(
     'EmailInput',
     'Email',
     'Case@example.com\r',
-    (mode, input, structure) => EmailInput(
-      'Email',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).emailInput('Email').prompt(),
   ),
   _Case(
     'ColorInput',
@@ -406,74 +419,74 @@ List<_Case> _cases() => [
     'CronInput',
     'Schedule',
     '* * * * *\r/submit\r',
-    (mode, input, structure) => CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).cronInput('Schedule', profile: CronProfile.unix).prompt(),
     richAnswer: '*\t*\t*\t*\t*\r',
   ),
   _Case(
     'PathInput',
     'Path',
     '\r\r',
-    (mode, input, structure) => PathInput(
-      'Path',
-      initialValue: 'draft',
-      allowNonexistent: true,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).pathInput('Path', initialValue: 'draft', allowNonexistent: true).prompt(),
   ),
   _Case(
     'FilePicker',
     'Workspace',
     'choose 1\r\r',
-    (mode, input, structure) => FilePicker(
-      'Workspace',
-      base: _pickerBase,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).filePicker('Workspace', base: _pickerBase).prompt(),
   ),
   _Case(
     'DirectoryPicker',
     'Workspace',
     'choose\r\r',
-    (mode, input, structure) => DirectoryPicker(
-      'Workspace',
-      base: _pickerBase,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).directoryPicker('Workspace', base: _pickerBase).prompt(),
   ),
   _Case(
     'Keypress',
     'Shortcut',
     '/capture\ra/done\r',
-    (mode, input, structure) => Keypress(
-      'Shortcut',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).keypress('Shortcut').prompt(),
     richAnswer: 'ca\r',
   ),
   _Case(
     'Keybind',
     'Sequence',
     'Ctrl,b\r',
-    (mode, input, structure) => Keybind<List<String>>(
-      'Sequence',
-      symbols: const ['a', 'b'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).keybind('Sequence', symbols: const ['a', 'b']).prompt(),
     richAnswer: '\x1b[B\t\x1b[B\r',
   ),
   _Case(
     'JoinedKeybind',
     'Sequence',
     'Ctrl,b\r',
-    (mode, input, structure) => Keybind<String>.joined(
-      'Sequence',
-      symbols: const ['a', 'b'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).joinedKeybind('Sequence', symbols: const ['a', 'b']).prompt(),
     richAnswer: '\x1b[B\t\x1b[B\r',
   ),
 ];

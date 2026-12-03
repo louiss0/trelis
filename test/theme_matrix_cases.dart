@@ -1,6 +1,8 @@
 import 'package:trelis/trelis.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/structural_theme_fixture.dart';
+
 /// One public component's real render/task path for a structural theme.
 ///
 /// The matrix is the whole public interactive surface (34 components), not a
@@ -391,6 +393,26 @@ class LegacyThemeMatrixCase {
       mode == PromptMode.rich ? (richAnswer ?? answer) : answer;
 }
 
+/// The public end-state route for one migrated strict-matrix row.
+///
+/// Strict framing suites still pass their original scripted input record. This
+/// adapter turns that record into declarative theme-owned I/O so the row
+/// exercises the public composition route instead of constructing a legacy
+/// component. It is test-fixture plumbing only; no invocation-level source or
+/// mode reaches the prompt itself.
+StructuralTheme _strictPublicTheme(
+  PromptMode mode,
+  ScriptedInput input,
+  PromptStructure structure,
+) => structuralThemeForIO(
+  structure,
+  mode,
+  input: input.input,
+  output: input.output,
+  profile: input.outputProfile,
+  resizeObserver: input.resizeObserver,
+);
+
 /// The interactive components, each with a real render/task path per structure
 /// and mode.
 ///
@@ -571,11 +593,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Autocomplete',
     'Suggestion',
     'A\r1\r/submit\r',
-    (mode, input, structure) => Autocomplete(
-      'Suggestion',
-      suggestions: (_) => ['Ada'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).autocomplete('Suggestion', suggestions: (_) => ['Ada']).prompt(),
     richAnswer: 'A\x1b[B\r\r',
   ),
   LegacyThemeMatrixCase(
@@ -620,49 +642,45 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'NumberInput',
     'Count',
     '12\r',
-    (mode, input, structure) => NumberInput(
-      'Count',
-      convention: NumericConvention.ascii(),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).numberInput('Count', convention: NumericConvention.ascii()).prompt(),
   ),
   LegacyThemeMatrixCase(
     'PortInput',
     'Port',
     '99999\r\x7f\x7f\x7f\x7f\x7f443\r',
-    (mode, input, structure) => PortInput(
-      'Port',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).portInput('Port').prompt(),
   ),
   LegacyThemeMatrixCase(
     'IPAddressInput',
     'Address',
     '192.0.2.7/24\r',
-    (mode, input, structure) => IPAddressInput(
-      'Address',
-      cidr: true,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).ipAddressInput('Address', cidr: true).prompt(),
   ),
   LegacyThemeMatrixCase(
     'URLInput',
     'URL',
     'https://example.com/\r',
-    (mode, input, structure) => URLInput(
-      'URL',
-      allowedSchemes: {'https'},
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).urlInput('URL', allowedSchemes: {'https'}).prompt(),
   ),
   LegacyThemeMatrixCase(
     'EmailInput',
     'Email',
     'Case@example.com\r',
-    (mode, input, structure) => EmailInput(
-      'Email',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).emailInput('Email').prompt(),
   ),
   LegacyThemeMatrixCase(
     'ColorInput',
@@ -698,74 +716,74 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'CronInput',
     'Schedule',
     '* * * * *\r/submit\r',
-    (mode, input, structure) => CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).cronInput('Schedule', profile: CronProfile.unix).prompt(),
     richAnswer: '*\t*\t*\t*\t*\r',
   ),
   LegacyThemeMatrixCase(
     'PathInput',
     'Path',
     '\r\r',
-    (mode, input, structure) => PathInput(
-      'Path',
-      initialValue: 'draft',
-      allowNonexistent: true,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).pathInput('Path', initialValue: 'draft', allowNonexistent: true).prompt(),
   ),
   LegacyThemeMatrixCase(
     'FilePicker',
     'Workspace',
     'choose 1\r\r',
-    (mode, input, structure) => FilePicker(
-      'Workspace',
-      base: pickerBase(),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).filePicker('Workspace', base: pickerBase()).prompt(),
   ),
   LegacyThemeMatrixCase(
     'DirectoryPicker',
     'Workspace',
     'choose\r\r',
-    (mode, input, structure) => DirectoryPicker(
-      'Workspace',
-      base: pickerBase(),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).directoryPicker('Workspace', base: pickerBase()).prompt(),
   ),
   LegacyThemeMatrixCase(
     'Keypress',
     'Shortcut',
     '/capture\ra/done\r',
-    (mode, input, structure) => Keypress(
-      'Shortcut',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).keypress('Shortcut').prompt(),
     richAnswer: 'ca\r',
   ),
   LegacyThemeMatrixCase(
     'Keybind',
     'Sequence',
     'Ctrl,B\r',
-    (mode, input, structure) => Keybind<List<String>>(
-      'Sequence',
-      symbols: const ['A', 'B'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).keybind('Sequence', symbols: const ['A', 'B']).prompt(),
     richAnswer: '\x1b[B\t\x1b[B\x1b[B\r',
   ),
   LegacyThemeMatrixCase(
     'JoinedKeybind',
     'Sequence',
     'Ctrl,B\r',
-    (mode, input, structure) => Keybind<String>.joined(
-      'Sequence',
-      symbols: const ['A', 'B'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).joinedKeybind('Sequence', symbols: const ['A', 'B']).prompt(),
     richAnswer: '\x1b[B\t\x1b[B\x1b[B\r',
   ),
 ];

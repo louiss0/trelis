@@ -274,12 +274,15 @@ final class ThemeKeyCapturePrompt<T> {
           Unavailable<Object>(:final reason) => Unavailable<T>(reason),
         },
     };
-
     if (mode != PresentationMode.screenReader) {
-      // The real component advertises its actions while the prompt is live;
-      // the themed presentation closes it with the mandatory compact hint in
-      // the transcript, after the reviewed state.
-      handle.session.presentText(_hint(mode).text);
+      // The compact primary-action and help footer is prompt chrome. Route it
+      // through the structural owner instead of appending a raw transcript row.
+      handle.session.presentStructuredHint(
+        _hint(mode).text,
+        structure: structure,
+        colors: palette,
+        outputProfile: handle.colors.outputProfile,
+      );
     }
     return result;
   });

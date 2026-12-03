@@ -334,10 +334,15 @@ final class ThemeFilesystemPrompt<T> {
       ThemeFilesystemKind.email => await _network(handle, palette),
     };
     if (mode != PresentationMode.screenReader) {
-      // The real component describes its stage while it is live; the themed
-      // presentation closes it with the mandatory compact primary-action and
-      // help hint.
-      handle.session.presentText(_hintText(handle, mode));
+      // The compact primary-action and help footer is prompt chrome. It is
+      // written through the structural owner rather than as a raw transcript
+      // line so enclosure, heading and width contracts hold on the public route.
+      handle.session.presentStructuredHint(
+        _hintText(handle, mode),
+        structure: structure,
+        colors: palette,
+        outputProfile: handle.colors.outputProfile,
+      );
     }
     return result;
   });
