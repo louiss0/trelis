@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// Explicit ASCII/no-colour profile for the visible fallback scenario.
 final asciiOutputProfile = OutputProfile(

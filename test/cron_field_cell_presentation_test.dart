@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
+
+import 'support/structural_theme_fixture.dart';
 
 OutputProfile _profile({int columns = 80, GlyphSet glyphs = GlyphSet.ascii}) =>
     OutputProfile(
@@ -36,6 +38,34 @@ Iterable<String> _visibleLines(String text) => text
 
 int _cells(String line) => TextDisplayMap(line).cellWidth;
 
+/// Runs the real theme-instance cron route for one scripted fixture.
+Future<PromptResult<CronExpression>> _runCron(
+  ScriptedThemeFixture fixture,
+  PromptMode mode, {
+  PromptStructure structure = PromptStructure.plain,
+  String label = 'Schedule',
+  CronProfile profile = CronProfile.unix,
+  CronPreviewConfig? preview,
+  InstructionDisplay instructions = InstructionDisplay.themeDefault,
+  CronCellFrame cellFrame = CronCellFrame.square,
+}) =>
+    structuralThemeForIO(
+          structure,
+          mode,
+          input: fixture.input,
+          output: fixture.output,
+          profile: fixture.outputProfile,
+          resizeObserver: fixture.resizeObserver,
+        )
+        .cronInput(
+          label,
+          profile: profile,
+          preview: preview,
+          instructions: instructions,
+          cellFrame: cellFrame,
+        )
+        .prompt();
+
 final class _ResizeObserver implements TerminalResizeObserver {
   _ResizeObserver(this.notifications, this._dimensions);
 
@@ -55,15 +85,14 @@ void main() {
     'rich stage shows the clean label, padded cells, cue and compact hint',
     () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
-            source: ScriptedInput(
-              Stream.value('*\t*\t*\t*\t*\t\r'),
-              output,
-              outputProfile: _profile(),
-            ),
-            mode: PromptMode.rich,
-          );
+      final result = await _runCron(
+        ScriptedThemeFixture(
+          Stream.value('*\t*\t*\t*\t*\t\r'),
+          output,
+          outputProfile: _profile(),
+        ),
+        PromptMode.rich,
+      );
       expect(
         (result as Accepted<CronExpression>).value.expression,
         '* * * * *',
@@ -92,19 +121,15 @@ void main() {
 
   test('preview configuration switches the cue and hint to review', () async {
     final output = StringBuffer();
-    final result =
-        await CronInput(
-          'Schedule',
-          profile: CronProfile.unix,
-          preview: _config(),
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('*\t*\t*\t*\t*\t\x1b'),
-            output,
-            outputProfile: _profile(),
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _runCron(
+      ScriptedThemeFixture(
+        Stream.value('*\t*\t*\t*\t*\t\x1b'),
+        output,
+        outputProfile: _profile(),
+      ),
+      PromptMode.rich,
+      preview: _config(),
+    );
     // The trailing Escape lands as the stream ends, so the prompt reports
     // InputEnded after the wrapped cue was emitted.
     expect(result, isA<InputEnded<CronExpression>>());
@@ -116,15 +141,15 @@ void main() {
 
   test('quartz marks the optional year cell in the cue', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.quartz)
-        .prompt(
-          source: ScriptedInput(
-            Stream.value('0\t0\t0\t?\t*\tMON\t\x1b'),
-            output,
-            outputProfile: _profile(),
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _runCron(
+      ScriptedThemeFixture(
+        Stream.value('0\t0\t0\t?\t*\tMON\t\x1b'),
+        output,
+        outputProfile: _profile(),
+      ),
+      PromptMode.rich,
+      profile: CronProfile.quartz,
+    );
     // A trailing bare Escape is indistinguishable from stream end, so the
     // prompt reports InputEnded after the year cell's cue was emitted.
     expect(result, isA<InputEnded<CronExpression>>());
@@ -136,17 +161,14 @@ void main() {
 
   test('the active-format cue survives hidden instructions', () async {
     final output = StringBuffer();
-    await CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-      instructions: InstructionDisplay.hidden,
-    ).prompt(
-      source: ScriptedInput(
+    await _runCron(
+      ScriptedThemeFixture(
         Stream.value('\x1b'),
         output,
         outputProfile: _profile(),
       ),
-      mode: PromptMode.rich,
+      PromptMode.rich,
+      instructions: InstructionDisplay.hidden,
     );
     final text = output.toString();
     // The cue is protected content: it stays visible when optional
@@ -161,13 +183,13 @@ void main() {
     () async {
       Future<String> run(GlyphSet glyphs) async {
         final output = StringBuffer();
-        await CronInput('Schedule', profile: CronProfile.unix).prompt(
-          source: ScriptedInput(
+        await _runCron(
+          ScriptedThemeFixture(
             Stream.value('*\t'),
             output,
             outputProfile: _profile(glyphs: glyphs),
           ),
-          mode: PromptMode.rich,
+          PromptMode.rich,
         );
         return output.toString();
       }
@@ -189,18 +211,15 @@ void main() {
     () async {
       Future<String> run(GlyphSet glyphs) async {
         final output = StringBuffer();
-        await CronInput(
-          'Schedule',
-          profile: CronProfile.unix,
-          cellFrame: CronCellFrame.circle,
-        ).prompt(
-          source: ScriptedInput(
+        await _runCron(
+          ScriptedThemeFixture(
             // '*' fills cell0; Tab moves focus to the empty cell1.
             Stream.value('*\t'),
             output,
             outputProfile: _profile(glyphs: glyphs),
           ),
-          mode: PromptMode.rich,
+          PromptMode.rich,
+          cellFrame: CronCellFrame.circle,
         );
         return output.toString();
       }
@@ -225,19 +244,15 @@ void main() {
 
   test('the circle frame reaches the theme cronInput seam', () async {
     final output = StringBuffer();
-    final result =
-        await PlainTheme.cronInput(
-          'Schedule',
-          profile: CronProfile.unix,
-          cellFrame: CronCellFrame.circle,
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('*\t*\t*\t*\t*\t\r'),
-            output,
-            outputProfile: _profile(),
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _runCron(
+      ScriptedThemeFixture(
+        Stream.value('*\t*\t*\t*\t*\t\r'),
+        output,
+        outputProfile: _profile(),
+      ),
+      PromptMode.rich,
+      cellFrame: CronCellFrame.circle,
+    );
     expect((result as Accepted<CronExpression>).value.expression, '* * * * *');
     expect(output.toString(), contains('( * )'));
     expect(output.toString(), isNot(contains('[ * ]')));
@@ -245,15 +260,14 @@ void main() {
 
   test('narrow geometry wraps between whole cells without overflow', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.unix)
-        .prompt(
-          source: ScriptedInput(
-            Stream.value('*\t*/15\t1-5\tJAN-MAR\tMON-FRI\t\r'),
-            output,
-            outputProfile: _profile(columns: 36),
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _runCron(
+      ScriptedThemeFixture(
+        Stream.value('*\t*/15\t1-5\tJAN-MAR\tMON-FRI\t\r'),
+        output,
+        outputProfile: _profile(columns: 36),
+      ),
+      PromptMode.rich,
+    );
     expect(
       (result as Accepted<CronExpression>).value.expression,
       '* */15 1-5 JAN-MAR MON-FRI',
@@ -275,21 +289,23 @@ void main() {
     // The spec calls out ~40-column profiles across enclosing and rail
     // structural themes: the cell row must wrap between whole cells inside
     // the theme chrome without overflowing the declared width.
-    final factories = <(String, CronInput Function(String))>[
-      ('rail', (l) => RailTheme.cronInput(l, profile: CronProfile.unix)),
-      ('box', (l) => BoxTheme.cronInput(l, profile: CronProfile.unix)),
-      ('round', (l) => RoundTheme.cronInput(l, profile: CronProfile.unix)),
-      ('double', (l) => DoubleTheme.cronInput(l, profile: CronProfile.unix)),
+    final structures = [
+      PromptStructure.rail,
+      PromptStructure.box,
+      PromptStructure.round,
+      PromptStructure.double,
     ];
-    for (final (name, factory) in factories) {
+    for (final structure in structures) {
+      final name = structure.name;
       final output = StringBuffer();
-      final result = await factory('Schedule').prompt(
-        source: ScriptedInput(
+      final result = await _runCron(
+        ScriptedThemeFixture(
           Stream.value('*\t*/15\t1-5\tJAN-MAR\tMON-FRI\t\r'),
           output,
           outputProfile: _profile(columns: 40),
         ),
-        mode: PromptMode.rich,
+        PromptMode.rich,
+        structure: structure,
       );
       expect(
         (result as Accepted<CronExpression>).value.expression,
@@ -318,14 +334,14 @@ void main() {
   test('a single over-wide cell windows inside the declared width', () async {
     final output = StringBuffer();
     final wide = List.filled(20, '1-2').join(','); // 79 cells of content.
-    await CronInput('Schedule', profile: CronProfile.unix).prompt(
-      source: ScriptedInput(
+    await _runCron(
+      ScriptedThemeFixture(
         // Tab leaves the cell so the stage row repaints with the wide draft.
         Stream.value('\x1b[200~$wide\x1b[201~\t'),
         output,
         outputProfile: _profile(columns: 36),
       ),
-      mode: PromptMode.rich,
+      PromptMode.rich,
     );
     final lines = _visibleLines(output.toString()).toList();
     for (final line in lines) {
@@ -341,18 +357,17 @@ void main() {
     () async {
       final output = StringBuffer();
       final wide = List.filled(20, '1-2').join(','); // 79 cells of content.
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
-            source: ScriptedInput(
-              // Paste the wide draft, move the caret to the head with Home,
-              // leave the cell and fill the rest so the wide cell repaints
-              // unfocused with its caret still at the head.
-              Stream.value('\x1b[200~$wide\x1b[201~\x1b[H\t*\t*\t*\t*\r'),
-              output,
-              outputProfile: _profile(columns: 36),
-            ),
-            mode: PromptMode.rich,
-          );
+      final result = await _runCron(
+        ScriptedThemeFixture(
+          // Paste the wide draft, move the caret to the head with Home,
+          // leave the cell and fill the rest so the wide cell repaints
+          // unfocused with its caret still at the head.
+          Stream.value('\x1b[200~$wide\x1b[201~\x1b[H\t*\t*\t*\t*\r'),
+          output,
+          outputProfile: _profile(columns: 36),
+        ),
+        PromptMode.rich,
+      );
       expect(
         (result as Accepted<CronExpression>).value.expression,
         '$wide * * * *',
@@ -379,14 +394,14 @@ void main() {
       () => (columns: 30, rows: 8),
     );
 
-    final pending = CronInput('Schedule', profile: CronProfile.unix).prompt(
-      source: ScriptedInput(
+    final pending = _runCron(
+      ScriptedThemeFixture(
         keys.stream,
         output,
         outputProfile: _profile(),
         resizeObserver: observer,
       ),
-      mode: PromptMode.rich,
+      PromptMode.rich,
     );
     await pumpEventQueue();
     keys.add('*\t*\t*\t');
@@ -413,32 +428,17 @@ void main() {
   });
 
   test('field cells compose inside every structural theme', () async {
-    final cases = <(String, CronInput Function(String))>[
-      ('plain', (l) => PlainTheme.cronInput(l, profile: CronProfile.unix)),
-      ('rail', (l) => RailTheme.cronInput(l, profile: CronProfile.unix)),
-      ('branch', (l) => BranchTheme.cronInput(l, profile: CronProfile.unix)),
-      ('box', (l) => BoxTheme.cronInput(l, profile: CronProfile.unix)),
-      ('round', (l) => RoundTheme.cronInput(l, profile: CronProfile.unix)),
-      ('double', (l) => DoubleTheme.cronInput(l, profile: CronProfile.unix)),
-      ('minimal', (l) => MinimalTheme.cronInput(l, profile: CronProfile.unix)),
-      ('ascii', (l) => AsciiTheme.cronInput(l, profile: CronProfile.unix)),
-      ('chevron', (l) => ChevronTheme.cronInput(l, profile: CronProfile.unix)),
-      ('bracket', (l) => BracketTheme.cronInput(l, profile: CronProfile.unix)),
-      ('form', (l) => FormTheme.cronInput(l, profile: CronProfile.unix)),
-      ('ledger', (l) => LedgerTheme.cronInput(l, profile: CronProfile.unix)),
-      ('colon', (l) => ColonTheme.cronInput(l, profile: CronProfile.unix)),
-      ('line', (l) => LineTheme.cronInput(l, profile: CronProfile.unix)),
-      ('block', (l) => BlockTheme.cronInput(l, profile: CronProfile.unix)),
-    ];
-    for (final (name, factory) in cases) {
+    for (final structure in PromptStructure.values) {
+      final name = structure.name;
       final output = StringBuffer();
-      final result = await factory('Schedule').prompt(
-        source: ScriptedInput(
+      final result = await _runCron(
+        ScriptedThemeFixture(
           Stream.value('*\t*\t*\t*\t*\t\r'),
           output,
           outputProfile: _profile(),
         ),
-        mode: PromptMode.rich,
+        PromptMode.rich,
+        structure: structure,
       );
       expect(result, isA<Accepted<CronExpression>>(), reason: '$name theme');
       expect(

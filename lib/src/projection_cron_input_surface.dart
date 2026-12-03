@@ -939,6 +939,8 @@ final class ProjectionCronInputSessionAdapter implements PromptSurface {
   void _repaintCellRegionNow(CronProjection projection) {
     final spine = _cellSpine;
     if (spine == null) return;
+    final activeProfile = profile;
+    spine.width = activeProfile == null ? null : _textInputWidth(activeProfile);
     final out = runtime.output;
     final region = _renderCellRegion(projection, spine, spine.ascii);
     final count = region.lines.length;

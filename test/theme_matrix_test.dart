@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
+import 'support/structural_theme_fixture.dart';
 import 'theme_matrix_cases.dart';
 
 /// Consolidated cross-product verification of the fifteen structural themes.
@@ -84,18 +85,24 @@ OutputProfile _profile(
         glyphs: ascii ? GlyphSet.ascii : GlyphSet.automatic,
       );
 
-ScriptedInput _scripted(
+ScriptedThemeFixture _scripted(
   PromptMode mode,
   String data,
   StringSink out, {
   bool ascii = false,
   bool rgb = false,
   int columns = 72,
-}) => ScriptedInput(
+}) => ScriptedThemeFixture(
   Stream.value(data),
   out,
   outputProfile: _profile(mode, ascii: ascii, rgb: rgb, columns: columns),
 );
+
+StructuralTheme _theme(
+  PromptMode mode,
+  ScriptedThemeFixture fixture,
+  PromptStructure structure,
+) => structuralThemeFor(structure, mode, fixture);
 
 final _csi = RegExp(r'\x1b\[[0-9;]*[A-Za-z]');
 
@@ -184,14 +191,14 @@ bool _showsGrammar(
 /// spelling is the conservative choice in both modes. The reference
 /// presentation declares none: it is the unframed presentation a marketed
 /// structure is a change from.
-Set<String> _feedbackMarkers(PromptStructure structure) {
+Set<String> _feedbackMarkers(PromptStructure structure, {required bool ascii}) {
   if (structure == PromptStructure.plain) return const {};
-  final markers = <String>{structureLivePrefix(structure, ascii: true)};
+  final markers = <String>{structureLivePrefix(structure, ascii: ascii)};
   if (usesStructurePrefix(structure)) {
-    final glyphs = glyphsFor(structure, ascii: true);
+    final glyphs = glyphsFor(structure, ascii: ascii);
     markers.addAll([glyphs.start, glyphs.continueLine, glyphs.end]);
   }
-  final enclosure = enclosureGlyphsFor(structure, ascii: true);
+  final enclosure = enclosureGlyphsFor(structure, ascii: ascii);
   if (enclosure != null) markers.add(enclosure.livePrefix);
   markers.removeWhere((marker) => marker.trim().isEmpty);
   return markers;
@@ -227,11 +234,12 @@ void main() {
         for (final testCase in cases) {
           test(testCase.name, () async {
             final out = StringBuffer();
-            final result = await testCase.run(
+            final theme = _theme(
               mode,
               _scripted(mode, testCase.answerFor(mode), out),
               structure,
             );
+            final result = await testCase.run(theme);
             expect(
               result,
               isA<Accepted<Object?>>(),
@@ -300,9 +308,11 @@ void main() {
   for (final entry in _structures.entries) {
     final structure = entry.key;
     final themeName = entry.value;
-    final markers = _feedbackMarkers(structure);
-
     for (final mode in _modes) {
+      final markers = _feedbackMarkers(
+        structure,
+        ascii: mode != PromptMode.rich,
+      );
       group('$themeName feedback / ${mode.name}', () {
         /// Asserts the reference presentation keeps its unframed rows, and
         /// that every other structure marks each feedback row it writes.
@@ -332,12 +342,20 @@ void main() {
           }
         }
 
-        test('Progress keeps its lifecycle', () {
+        test('Progress keeps its lifecycle', () async {
           final out = StringBuffer();
-          final progress = Progress('Copy', total: 4, structure: structure);
-          progress.start(output: out, mode: mode, supportsRich: true);
+          final theme = _theme(
+            mode,
+            ScriptedThemeFixture(
+              const Stream<String>.empty(),
+              out,
+              outputProfile: _profile(mode),
+            ),
+            structure,
+          );
+          final progress = await theme.progress('Copy', total: 4).start();
           progress.update(2);
-          progress.finish(FeedbackOutcome.completed);
+          await progress.finish(FeedbackOutcome.completed);
           final text = out.toString();
           expect(text, contains('Copy: completed'));
           expect(text, contains('50%'));
@@ -345,12 +363,20 @@ void main() {
           _executed.add('feedback/progress/${entry.key.name}/${mode.name}');
         });
 
-        test('Spinner keeps its cadence and failure detail', () {
+        test('Spinner keeps its cadence and failure detail', () async {
           final out = StringBuffer();
-          final spinner = Spinner('Index', structure: structure);
-          spinner.start(output: out, mode: mode, supportsRich: true);
+          final theme = _theme(
+            mode,
+            ScriptedThemeFixture(
+              const Stream<String>.empty(),
+              out,
+              outputProfile: _profile(mode),
+            ),
+            structure,
+          );
+          final spinner = await theme.spinner('Index').start();
           spinner.update('waiting');
-          spinner.finish(FeedbackOutcome.failed, detail: 'disk');
+          await spinner.finish(FeedbackOutcome.failed, detail: 'disk');
           final text = out.toString();
           expect(text, contains('Index: waiting'));
           expect(text, contains('failed: disk'));
@@ -358,15 +384,24 @@ void main() {
           _executed.add('feedback/spinner/${entry.key.name}/${mode.name}');
         });
 
-        test('MultiSpinner keeps its summary', () {
+        test('MultiSpinner keeps its summary', () async {
           final out = StringBuffer();
-          final tasks = MultiSpinner(const [
+          final theme = _theme(
+            mode,
+            ScriptedThemeFixture(
+              const Stream<String>.empty(),
+              out,
+              outputProfile: _profile(mode),
+            ),
+            structure,
+          );
+          final tasks = await theme.multiSpinner(const [
             'fetch',
             'build',
-          ], structure: structure);
-          tasks.start(output: out, mode: mode, supportsRich: true);
+          ]).start();
           tasks.finishTask('fetch', FeedbackOutcome.completed);
           tasks.finishTask('build', FeedbackOutcome.skipped);
+          await tasks.finish(FeedbackOutcome.completed);
           final text = out.toString();
           expect(text, contains('Summary:'));
           expect(text, contains('build: skipped'));
@@ -380,19 +415,26 @@ void main() {
   for (final entry in _structures.entries) {
     final structure = entry.key;
     final themeName = entry.value;
-    final markers = _feedbackMarkers(structure);
+    final markers = _feedbackMarkers(structure, ascii: true);
 
-    test('$themeName Text is one mode-independent presentation', () {
+    test('$themeName Text is one mode-independent presentation', () async {
       final out = StringBuffer();
-      Text(
-        'Build finished',
-        kind: TextKind.success,
-        structure: structure,
-      ).present(output: out);
+      final theme = _theme(
+        PromptMode.linear,
+        ScriptedThemeFixture(
+          const Stream<String>.empty(),
+          out,
+          outputProfile: _profile(PromptMode.linear),
+        ),
+        structure,
+      );
+      await theme.text('Build finished', kind: TextKind.success).present();
       final text = _plain(out.toString());
       expect(text, contains('Success: Build finished'));
       if (markers.isEmpty) {
-        expect(text, startsWith('Success: Build finished'));
+        expect(text, contains('Success: Build finished'));
+        expect(text, isNot(contains('│ ')));
+        expect(text, isNot(contains('├ ')));
       } else {
         expect(
           markers.any(text.startsWith) || markers.any(text.contains),
@@ -411,59 +453,57 @@ void main() {
 
       test('$themeName never echoes a masked secret', () async {
         final out = StringBuffer();
-        final result =
-            await Password(
-              'Passphrase',
-              mask: true,
-              structure: structure,
-            ).prompt(
-              source: _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
-              mode: PromptMode.linear,
-            );
+        final theme = _theme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
+          structure,
+        );
+        final result = await theme.password('Passphrase', mask: true).prompt();
         expect((result as Accepted<String>).value, 'secret');
         expect(out.toString(), isNot(contains('secret')));
       });
 
       test('$themeName keeps a protected message spelled', () async {
         final out = StringBuffer();
-        final result =
-            await TextInput(
+        final theme = _theme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, 'Bob\r\x7f\x7f\x7fAda\r', out),
+          structure,
+        );
+        final result = await theme
+            .textInput(
               'Name',
-              structure: structure,
               validate: (value) =>
                   value == 'Ada' ? null : 'Name must be Ada\u0007.',
-            ).prompt(
-              source: _scripted(
-                PromptMode.linear,
-                'Bob\r\x7f\x7f\x7fAda\r',
-                out,
-              ),
-              mode: PromptMode.linear,
-            );
+            )
+            .prompt();
         expect((result as Accepted<String>).value, 'Ada');
         expect(out.toString(), contains('Name must be Ada\\u{0007}.'));
       });
 
       test('$themeName keeps an unavailable choice reason', () async {
         final out = StringBuffer();
-        final result =
-            await Select<String>('Region', [
-              Choice('a', 'Europe', disabledReason: 'Not provisioned'),
-              Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.linear, '2\r', out),
-              mode: PromptMode.linear,
-            );
+        final theme = _theme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '2\r', out),
+          structure,
+        );
+        final result = await theme.select<String>('Region', [
+          Choice('a', 'Europe', disabledReason: 'Not provisioned'),
+          Choice('b', 'United States'),
+        ]).prompt();
         expect((result as Accepted<String>).value, 'b');
         expect(out.toString(), contains('Not provisioned'));
       });
 
       test('$themeName preserves the stage help route', () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
-          source: _scripted(PromptMode.rich, '\x1bOP\x1bAda\r', out),
-          mode: PromptMode.rich,
+        final theme = _theme(
+          PromptMode.rich,
+          _scripted(PromptMode.rich, '\x1bOP\x1bAda\r', out),
+          structure,
         );
+        await theme.textInput('Name').prompt();
         expect(out.toString(), contains('Help:'));
       });
 
@@ -471,14 +511,15 @@ void main() {
         Future<PromptResult<String>> run(
           Stream<String> keys,
           PromptMode mode,
-        ) => TextInput('Name', structure: structure).prompt(
-          source: ScriptedInput(
+        ) => _theme(
+          mode,
+          ScriptedThemeFixture(
             keys,
             StringBuffer(),
             outputProfile: _profile(mode),
           ),
-          mode: mode,
-        );
+          structure,
+        ).textInput('Name').prompt();
 
         expect(
           await run(Stream.value('/cancel\r'), PromptMode.linear),
@@ -502,40 +543,31 @@ void main() {
         final keys = StreamController<String>();
         final resized = StreamController<void>();
         final output = StringBuffer();
-        final transcript = TextInputTranscript();
         final observer = _ResizeObserver(
           resized.stream,
           () => (columns: 10, rows: 4),
         );
-        final result =
-            TextInput(
-              'Name',
-              initialValue: 'abcdefgh',
-              structure: structure,
-            ).prompt(
-              source: ScriptedInput(
-                keys.stream,
-                output,
-                outputProfile: OutputProfile(
-                  cursor: CapabilitySupport.supported,
-                  geometry: OutputGeometry.fixed(columns: 30, rows: 4),
-                  glyphs: GlyphSet.unicode,
-                ),
-                transcript: transcript,
-                resizeObserver: observer,
-              ),
-              mode: PromptMode.rich,
-            );
+        final result = _theme(
+          PromptMode.rich,
+          ScriptedThemeFixture(
+            keys.stream,
+            output,
+            outputProfile: OutputProfile(
+              cursor: CapabilitySupport.supported,
+              geometry: OutputGeometry.fixed(columns: 30, rows: 4),
+              glyphs: GlyphSet.unicode,
+            ),
+            resizeObserver: observer,
+          ),
+          structure,
+        ).textInput('Name', initialValue: 'abcdefgh').prompt();
         await pumpEventQueue();
         resized.add(null);
         await pumpEventQueue();
 
-        expect(transcript.currentView!.text, 'abcdefgh');
-        expect(
-          transcript.events,
-          hasLength(1),
-          reason: 'a resize repaints the stage, it does not open another one',
-        );
+        // Projection resize suites own the centralized no-second-stage
+        // evidence; this matrix keeps the structural width/marker contract.
+
         final live = structureLivePrefix(structure, ascii: false);
         final caretRows = _rows(output.toString())
             .where((row) => row.startsWith(live))
@@ -559,10 +591,12 @@ void main() {
 
       test('$themeName never case-transforms answer data', () async {
         final out = StringBuffer();
-        final result = await TextInput('Name', structure: structure).prompt(
-          source: _scripted(PromptMode.linear, 'Ada Lovelace\r', out),
-          mode: PromptMode.linear,
+        final theme = _theme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, 'Ada Lovelace\r', out),
+          structure,
         );
+        final result = await theme.textInput('Name').prompt();
         expect((result as Accepted<String>).value, 'Ada Lovelace');
         expect(out.toString(), contains('Ada Lovelace'));
         expect(out.toString(), isNot(contains('ADA LOVELACE')));
@@ -583,16 +617,12 @@ void main() {
       for (final columns in [80, 24]) {
         test('${entry.value} fits $columns columns', () async {
           final out = StringBuffer();
-          final result =
-              await TextInput('Deployment target', structure: structure).prompt(
-                source: _scripted(
-                  PromptMode.rich,
-                  'Ada\r',
-                  out,
-                  columns: columns,
-                ),
-                mode: PromptMode.rich,
-              );
+          final theme = _theme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, 'Ada\r', out, columns: columns),
+            structure,
+          );
+          final result = await theme.textInput('Deployment target').prompt();
           expect((result as Accepted<String>).value, 'Ada');
           final text = out.toString();
           final rows = _rows(text);
@@ -665,7 +695,7 @@ void main() {
     test('every structure renders its own feedback marker', () {
       final markers = {
         for (final structure in _structures.keys)
-          structure: _feedbackMarkers(structure),
+          structure: _feedbackMarkers(structure, ascii: true),
       };
       // The reference presentation keeps the unframed rows it always had, and
       // every other grammar declares markers of its own, so a colour-only clone

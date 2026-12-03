@@ -1,4 +1,4 @@
-import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/trelis.dart';
 import 'package:trelis/src/text_input.dart';
 
 /// One public component's real render/task path for a structural theme.
@@ -10,6 +10,350 @@ import 'package:trelis/src/text_input.dart';
 /// its rich key set, the rich spelling separately.
 class ThemeMatrixCase {
   const ThemeMatrixCase(
+    this.name,
+    this.label,
+    this.answer,
+    this.run, {
+    this.richAnswer,
+    this.outcome,
+  });
+
+  /// The component name, used as the test name.
+  final String name;
+
+  /// The label the component must present as its stage heading.
+  final String label;
+
+  /// Input that completes the task in linear output.
+  final String answer;
+
+  /// Input that completes the task in rich output, when it differs.
+  final String? richAnswer;
+
+  /// A reported outcome or notice that must be presented outside a closed
+  /// frame, never swallowed as a body row of a frame left open.
+  final String? outcome;
+
+  /// Runs the component's real task through its public theme instance.
+  final Future<Object?> Function(StructuralTheme theme) run;
+
+  /// The input spelling this case needs in [mode].
+  String answerFor(PromptMode mode) =>
+      mode == PromptMode.rich ? (richAnswer ?? answer) : answer;
+}
+
+/// The interactive components, each with a real render/task path per structure
+/// and mode.
+///
+/// The case table is shared by the per-ticket framing suites and the
+/// consolidated theme matrix, so a new component or a new structure is added
+/// once and both proofs cover it. [pickerBase] is read when a case runs, not
+/// when the table is built, because the fixture directory is created in
+/// `setUpAll`.
+List<ThemeMatrixCase> themeMatrixCases({
+  required String Function() pickerBase,
+}) => [
+  ThemeMatrixCase(
+    'TextInput',
+    'Deployment target',
+    'Ada\r',
+    (theme) => theme.textInput('Deployment target').prompt(),
+  ),
+  ThemeMatrixCase(
+    'Password',
+    'Passphrase',
+    'secret\rsubmit\r',
+    (theme) => theme.password('Passphrase').prompt(),
+  ),
+  ThemeMatrixCase(
+    'Confirm',
+    'Decision',
+    'yes\r',
+    (theme) => theme.confirm('Decision').prompt(),
+    richAnswer: 'y\r',
+    outcome: 'Accepted: Yes.',
+  ),
+  ThemeMatrixCase(
+    'Checkbox',
+    'Terms',
+    'yes\r',
+    (theme) => theme.checkbox('Terms').prompt(),
+    richAnswer: 'y\r',
+  ),
+  ThemeMatrixCase(
+    'Toggle',
+    'Cache',
+    'yes\r',
+    (theme) => theme.toggle('Cache').prompt(),
+    richAnswer: 'y\r',
+  ),
+  ThemeMatrixCase(
+    'Multiline',
+    'Notes',
+    'abc\r/done\r',
+    (theme) => theme.multiline('Notes').prompt(),
+    richAnswer: 'abc\t\r',
+  ),
+  ThemeMatrixCase(
+    'Select',
+    'Choice',
+    '2\r',
+    (theme) => theme.select<String>('Choice', [
+      Choice('a', 'First'),
+      Choice('b', 'Second'),
+    ]).prompt(),
+    richAnswer: '\x1b[B\r',
+    outcome: 'Accepted: Second.',
+  ),
+  ThemeMatrixCase(
+    'Radio',
+    'Signal',
+    '2\r',
+    (theme) => theme.radio<String>('Signal', [
+      Choice('a', 'Red'),
+      Choice('b', 'Green'),
+    ]).prompt(),
+    richAnswer: '\x1b[B\r',
+    outcome: 'Accepted: Green.',
+  ),
+  ThemeMatrixCase(
+    'MultiSelect',
+    'Choices',
+    '2\r1\r/done\r',
+    (theme) => theme.multiSelect<String>('Choices', [
+      Choice('a', 'Alpha'),
+      Choice('b', 'Beta'),
+    ]).prompt(),
+    richAnswer: '\x1b[B \x1b[A \r',
+    outcome: 'Beta: checked.',
+  ),
+  ThemeMatrixCase(
+    'Slider',
+    'Volume',
+    '\x7f\x7f\x7f0.6\r',
+    (theme) => theme
+        .slider(
+          'Volume',
+          minimum: '0',
+          maximum: '1',
+          step: '0.2',
+          initialValue: '0.4',
+        )
+        .prompt(),
+    richAnswer: '\x1b[C\t\t\r',
+  ),
+  ThemeMatrixCase(
+    'RangeSlider',
+    'Window',
+    '\x7f2\r\x7f8\r\r',
+    (theme) => theme
+        .rangeSlider(
+          'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '3',
+          initialUpper: '5',
+          minimumGap: '2',
+        )
+        .prompt(),
+    richAnswer: '\x1b[C\t\x1b[C\t\t\t\r',
+  ),
+  ThemeMatrixCase(
+    'TreeSelect',
+    'Tree',
+    '/choose\r2\r',
+    (theme) => theme.treeSelect<String>('Tree', [
+      TreeNode('a', 'A'),
+      TreeNode('b', 'B'),
+    ], defaultValue: 'b').prompt(),
+    richAnswer: '\r',
+    outcome: 'Accepted: B.',
+  ),
+  ThemeMatrixCase(
+    'SortableSelect',
+    'Order',
+    '/move\r2\r1\r/done\r',
+    (theme) => theme.sortableSelect<String>('Order', [
+      Choice('a', 'A'),
+      Choice('b', 'B'),
+    ]).prompt(),
+    richAnswer: ' \x1b[B\r\r',
+    outcome: 'moved to position ',
+  ),
+  ThemeMatrixCase(
+    'TimeInput',
+    'Time',
+    '\r',
+    (theme) => theme.timeInput('Time', initialValue: '23:59').prompt(),
+    richAnswer: '+\t+\t\t\r',
+  ),
+  ThemeMatrixCase(
+    'TagInput',
+    'Tags',
+    'NewTag\r/done\r',
+    (theme) => theme.tagInput('Tags').prompt(),
+    richAnswer: 'NewTag\r\t\r',
+  ),
+  ThemeMatrixCase(
+    'Autocomplete',
+    'Suggestion',
+    'A\r1\r/submit\r',
+    (theme) =>
+        theme.autocomplete('Suggestion', suggestions: (_) => ['Ada']).prompt(),
+    richAnswer: 'A\x1b[B\r\r',
+  ),
+  ThemeMatrixCase(
+    'SearchSelect',
+    'Fruit',
+    '\r1\r',
+    (theme) =>
+        theme.searchSelect<String>('Fruit', [Choice('a', 'Apple')]).prompt(),
+    richAnswer: '\r\r',
+  ),
+
+  ThemeMatrixCase(
+    'TimezoneSelect',
+    'Zone',
+    'US/Eastern\r105\r',
+    (theme) => theme.timezoneSelect('Zone').prompt(),
+    richAnswer: 'US/Eastern\r\r',
+  ),
+  ThemeMatrixCase(
+    'MaskedInput',
+    'Code',
+    '/value\r\x7f3\r/done\r',
+    (theme) => theme
+        .maskedInput(
+          'Code',
+          templates: [
+            MaskTemplate('code', [
+              MaskSlot('digit', (s) => '0123456789'.contains(s)),
+              MaskLiteral('-'),
+              MaskSlot('digit', (s) => '0123456789'.contains(s)),
+            ]),
+          ],
+          initialValue: MaskedValue('code', ['1', '2'], '1-2'),
+        )
+        .prompt(),
+    richAnswer: '\x7f3\r',
+  ),
+  ThemeMatrixCase(
+    'NumberInput',
+    'Count',
+    '12\r',
+    (theme) => theme
+        .numberInput('Count', convention: NumericConvention.ascii())
+        .prompt(),
+  ),
+  ThemeMatrixCase(
+    'PortInput',
+    'Port',
+    '99999\r\x7f\x7f\x7f\x7f\x7f443\r',
+    (theme) => theme.portInput('Port').prompt(),
+  ),
+  ThemeMatrixCase(
+    'IPAddressInput',
+    'Address',
+    '192.0.2.7/24\r',
+    (theme) => theme.ipAddressInput('Address', cidr: true).prompt(),
+  ),
+  ThemeMatrixCase(
+    'URLInput',
+    'URL',
+    'https://example.com/\r',
+    (theme) => theme.urlInput('URL', allowedSchemes: {'https'}).prompt(),
+  ),
+  ThemeMatrixCase(
+    'EmailInput',
+    'Email',
+    'Case@example.com\r',
+    (theme) => theme.emailInput('Email').prompt(),
+  ),
+  ThemeMatrixCase(
+    'ColorInput',
+    'Colour',
+    '\r',
+    (theme) => theme.colorInput('Colour', initialValue: '#fff').prompt(),
+  ),
+  ThemeMatrixCase(
+    'DurationInput',
+    'Span',
+    '1s\r',
+    (theme) => theme
+        .durationInput('Span', durationMode: DurationInputMode.elapsed)
+        .prompt(),
+  ),
+  ThemeMatrixCase(
+    'DateInput',
+    'Date',
+    '29/02/2024\r/submit\r',
+    (theme) =>
+        theme.dateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(),
+  ),
+  ThemeMatrixCase(
+    'CronInput',
+    'Schedule',
+    '* * * * *\r/submit\r',
+    (theme) => theme.cronInput('Schedule', profile: CronProfile.unix).prompt(),
+    richAnswer: '*\t*\t*\t*\t*\r',
+  ),
+  ThemeMatrixCase(
+    'PathInput',
+    'Path',
+    '\r\r',
+    (theme) => theme
+        .pathInput('Path', initialValue: 'draft', allowNonexistent: true)
+        .prompt(),
+  ),
+  ThemeMatrixCase(
+    'FilePicker',
+    'Workspace',
+    'choose 1\r\r',
+    (theme) => theme.filePicker('Workspace', base: pickerBase()).prompt(),
+  ),
+  ThemeMatrixCase(
+    'DirectoryPicker',
+    'Workspace',
+    'choose\r\r',
+    (theme) => theme.directoryPicker('Workspace', base: pickerBase()).prompt(),
+  ),
+  ThemeMatrixCase(
+    'Keypress',
+    'Shortcut',
+    '/capture\ra/done\r',
+    (theme) => theme.keypress('Shortcut').prompt(),
+    richAnswer: 'ca\r',
+  ),
+  ThemeMatrixCase(
+    'Keybind',
+    'Sequence',
+    'Ctrl,B\r',
+    (theme) => theme.keybind('Sequence', symbols: const ['A', 'B']).prompt(),
+    richAnswer: '\x1b[B\t\x1b[B\x1b[B\r',
+  ),
+  ThemeMatrixCase(
+    'JoinedKeybind',
+    'Sequence',
+    'Ctrl,B\r',
+    (theme) =>
+        theme.joinedKeybind('Sequence', symbols: const ['A', 'B']).prompt(),
+    richAnswer: '\x1b[B\t\x1b[B\x1b[B\r',
+  ),
+];
+
+/// The legacy render/task path for the same public component surface.
+///
+/// Strict structural suites keep this route while the entangled per-class
+/// editors are contracted. The public-route table above is the end-state
+/// smoke matrix; deleting one of these rows therefore requires either a
+/// per-class migration or an explicit structural parity proof.
+///
+/// This is deliberately a transition table, not a compatibility facade:
+/// every closure names the legacy class it still depends on, so later
+/// per-class surgery can contract exactly those rows.
+class LegacyThemeMatrixCase {
+  const LegacyThemeMatrixCase(
     this.name,
     this.label,
     this.answer,
@@ -55,10 +399,10 @@ class ThemeMatrixCase {
 /// once and both proofs cover it. [pickerBase] is read when a case runs, not
 /// when the table is built, because the fixture directory is created in
 /// `setUpAll`.
-List<ThemeMatrixCase> themeMatrixCases({
+List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
   required String Function() pickerBase,
 }) => [
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'TextInput',
     'Deployment target',
     'Ada\r',
@@ -67,7 +411,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Password',
     'Passphrase',
     'secret\rsubmit\r',
@@ -76,7 +420,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Confirm',
     'Decision',
     'yes\r',
@@ -87,7 +431,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: 'y\r',
     outcome: 'Accepted: Yes.',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Checkbox',
     'Terms',
     'yes\r',
@@ -97,7 +441,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: 'y\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Toggle',
     'Cache',
     'yes\r',
@@ -105,7 +449,7 @@ List<ThemeMatrixCase> themeMatrixCases({
         Toggle('Cache', structure: structure).prompt(source: input, mode: mode),
     richAnswer: 'y\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Multiline',
     'Notes',
     'abc\r/done\r',
@@ -115,7 +459,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: 'abc\t\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Select',
     'Choice',
     '2\r',
@@ -126,7 +470,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Second.',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Radio',
     'Signal',
     '2\r',
@@ -137,7 +481,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Green.',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'MultiSelect',
     'Choices',
     '2\r1\r/done\r',
@@ -148,7 +492,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: '\x1b[B \x1b[A \r',
     outcome: 'Beta: checked.',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Slider',
     'Volume',
     '\x7f\x7f\x7f0.6\r',
@@ -162,7 +506,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: '\x1b[C\t\t\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'RangeSlider',
     'Window',
     '\x7f2\r\x7f8\r\r',
@@ -178,7 +522,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: '\x1b[C\t\x1b[C\t\t\t\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'TreeSelect',
     'Tree',
     '/choose\r2\r',
@@ -191,7 +535,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: '\r',
     outcome: 'Accepted: B.',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'SortableSelect',
     'Order',
     '/move\r2\r1\r/done\r',
@@ -202,7 +546,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: ' \x1b[B\r\r',
     outcome: 'moved to position ',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'TimeInput',
     'Time',
     '\r',
@@ -213,7 +557,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: '+\t+\t\t\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'TagInput',
     'Tags',
     'NewTag\r/done\r',
@@ -223,7 +567,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: 'NewTag\r\t\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Autocomplete',
     'Suggestion',
     'A\r1\r/submit\r',
@@ -234,7 +578,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: 'A\x1b[B\r\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'SearchSelect',
     'Fruit',
     '\r1\r',
@@ -244,7 +588,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     richAnswer: '\r\r',
   ),
 
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'TimezoneSelect',
     'Zone',
     'US/Eastern\r105\r',
@@ -254,7 +598,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: 'US/Eastern\r\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'MaskedInput',
     'Code',
     '/value\r\x7f3\r/done\r',
@@ -272,7 +616,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: '\x7f3\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'NumberInput',
     'Count',
     '12\r',
@@ -282,7 +626,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'PortInput',
     'Port',
     '99999\r\x7f\x7f\x7f\x7f\x7f443\r',
@@ -291,7 +635,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'IPAddressInput',
     'Address',
     '192.0.2.7/24\r',
@@ -301,7 +645,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'URLInput',
     'URL',
     'https://example.com/\r',
@@ -311,7 +655,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'EmailInput',
     'Email',
     'Case@example.com\r',
@@ -320,7 +664,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'ColorInput',
     'Colour',
     '\r',
@@ -330,7 +674,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'DurationInput',
     'Span',
     '1s\r',
@@ -340,7 +684,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'DateInput',
     'Date',
     '29/02/2024\r/submit\r',
@@ -350,7 +694,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'CronInput',
     'Schedule',
     '* * * * *\r/submit\r',
@@ -361,7 +705,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: '*\t*\t*\t*\t*\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'PathInput',
     'Path',
     '\r\r',
@@ -372,7 +716,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'FilePicker',
     'Workspace',
     'choose 1\r\r',
@@ -382,7 +726,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'DirectoryPicker',
     'Workspace',
     'choose\r\r',
@@ -392,7 +736,7 @@ List<ThemeMatrixCase> themeMatrixCases({
       structure: structure,
     ).prompt(source: input, mode: mode),
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Keypress',
     'Shortcut',
     '/capture\ra/done\r',
@@ -402,7 +746,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: 'ca\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'Keybind',
     'Sequence',
     'Ctrl,B\r',
@@ -413,7 +757,7 @@ List<ThemeMatrixCase> themeMatrixCases({
     ).prompt(source: input, mode: mode),
     richAnswer: '\x1b[B\t\x1b[B\x1b[B\r',
   ),
-  ThemeMatrixCase(
+  LegacyThemeMatrixCase(
     'JoinedKeybind',
     'Sequence',
     'Ctrl,B\r',

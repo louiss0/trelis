@@ -1,8 +1,9 @@
 # Internal component compatibility reference
 
 **Contributor/test material only.** This document describes the internal
-compatibility seam in `package:trelis/src/testing/compat_api.dart`, which is
-intentionally absent from the public barrel `package:trelis/trelis.dart`.
+legacy component seam in the precise internal libraries under `package:trelis/src/`.
+Those libraries are intentionally absent from the public barrel
+`package:trelis/trelis.dart`.
 Direct component constructors, invocation-level configuration (`source`,
 `mode`, `output`, `terminal`, `outputProfile`, `session`), `SuppliedAnswer`,
 `SuppliedTags` and `ScriptedInput` exist here so the component-level test
@@ -16,15 +17,14 @@ For supported usage, read [the README](../README.md) and
 [the public migration guide](adaptive-theme-public-api-migration.md).
 
 The text below is the retained internal-seam documentation, moved out of the
-README during the prerelease documentation reconciliation. Snippets import
-the internal compatibility barrel.
+README during the prerelease documentation reconciliation. Snippets import the precise internal legacy libraries they use.
 
 
 ## TextInput (internal constructor seam)
 
 ```dart
 // Internal compatibility seam for legacy component tests only.
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/text_input.dart';
 
 final result = await TextInput(
   'Name',

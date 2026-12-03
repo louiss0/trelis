@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
@@ -1221,8 +1225,8 @@ void main() {
     test('the theme namespace holds no numbering state', () async {
       // Factories are construction-pure and stateless: building two ledgers
       // never advances anything, and each run still starts at 01.
-      final first = LedgerTheme.textInput('Name');
-      final second = LedgerTheme.textInput('Name');
+      final first = TextInput('Name', structure: PromptStructure.ledger);
+      final second = TextInput('Name', structure: PromptStructure.ledger);
       expect(identical(first, second), isFalse);
       expect(first.structure, PromptStructure.ledger);
       final out = StringBuffer();

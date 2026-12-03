@@ -1,7 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
@@ -193,7 +198,7 @@ const _pinnedLinear = <PromptStructure, String>{
 
 /// Runs one case through a structural theme's rendered structure.
 Future<String> _render(
-  ThemeMatrixCase testCase,
+  LegacyThemeMatrixCase testCase,
   PromptMode mode,
   PromptStructure structure, {
   bool ascii = false,
@@ -509,7 +514,7 @@ void main() {
 
     for (final mode in [PromptMode.linear, PromptMode.rich]) {
       group('$themeName draws every component / ${mode.name}', () {
-        for (final testCase in themeMatrixCases(
+        for (final testCase in legacyThemeMatrixCases(
           pickerBase: () => _pickerBase,
         )) {
           test(testCase.name, () async {

@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
@@ -1237,8 +1241,9 @@ void main() {
       () async {
         final out = StringBuffer();
         final result =
-            await BoxTheme.textInput(
+            await TextInput(
               'Name',
+              structure: PromptStructure.box,
               validate: (value) =>
                   value == 'Ada' ? null : 'Name must be Ada\u0007.',
             ).prompt(
@@ -1257,8 +1262,12 @@ void main() {
 
     test('a masked password is never echoed into the frame', () async {
       final out = StringBuffer();
-      final result = await DoubleTheme.password('Passphrase', mask: true)
-          .prompt(
+      final result =
+          await Password(
+            'Passphrase',
+            mask: true,
+            structure: PromptStructure.double,
+          ).prompt(
             source: _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
             mode: PromptMode.linear,
           );
@@ -1270,10 +1279,10 @@ void main() {
     test('unavailable choices keep their reason inside the frame', () async {
       final out = StringBuffer();
       final result =
-          await RoundTheme.select<String>('Region', [
+          await Select<String>('Region', [
             Choice('a', 'Europe', disabledReason: 'Not provisioned'),
             Choice('b', 'United States'),
-          ]).prompt(
+          ], structure: PromptStructure.round).prompt(
             source: _scripted(PromptMode.linear, '2\r', out),
             mode: PromptMode.linear,
           );
@@ -1284,7 +1293,7 @@ void main() {
 
     test('stage help keeps the enclosure grammar', () async {
       final out = StringBuffer();
-      await BoxTheme.textInput('Name').prompt(
+      await TextInput('Name', structure: PromptStructure.box).prompt(
         source: _scripted(PromptMode.rich, '\x1bOP\x1bAda\r', out),
         mode: PromptMode.rich,
       );
@@ -1295,9 +1304,10 @@ void main() {
 
     test('feedback keeps its lifecycle and gains the enclosure marker', () {
       final out = StringBuffer();
-      BoxTheme.text(
+      Text(
         'Build finished',
         kind: TextKind.success,
+        structure: PromptStructure.box,
       ).present(output: out);
       expect(
         out.toString(),
@@ -1309,7 +1319,7 @@ void main() {
 
     test('a narrow enclosure never draws a partial frame', () async {
       final out = StringBuffer();
-      await RoundTheme.textInput('Name').prompt(
+      await TextInput('Name', structure: PromptStructure.round).prompt(
         source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 10),
         mode: PromptMode.linear,
       );
@@ -1327,15 +1337,17 @@ void main() {
       test('${entry.value} renders its declared structure', () async {
         final out = StringBuffer();
         final result = await switch (entry.key) {
-          PromptStructure.box => BoxTheme.textInput('Name').prompt(
-            source: _scripted(PromptMode.rich, 'Ada\r', out),
-            mode: PromptMode.rich,
-          ),
-          PromptStructure.round => RoundTheme.textInput('Name').prompt(
-            source: _scripted(PromptMode.rich, 'Ada\r', out),
-            mode: PromptMode.rich,
-          ),
-          _ => DoubleTheme.textInput('Name').prompt(
+          PromptStructure.box =>
+            TextInput('Name', structure: PromptStructure.box).prompt(
+              source: _scripted(PromptMode.rich, 'Ada\r', out),
+              mode: PromptMode.rich,
+            ),
+          PromptStructure.round =>
+            TextInput('Name', structure: PromptStructure.round).prompt(
+              source: _scripted(PromptMode.rich, 'Ada\r', out),
+              mode: PromptMode.rich,
+            ),
+          _ => TextInput('Name', structure: PromptStructure.double).prompt(
             source: _scripted(PromptMode.rich, 'Ada\r', out),
             mode: PromptMode.rich,
           ),
