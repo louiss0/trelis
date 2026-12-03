@@ -26,27 +26,6 @@ final class SearchSelect<T> {
       throw ArgumentError('Default identity is not a choice.');
     }
   }
-  SearchSelect._timezone(
-    this.label,
-    List<Choice<T>> choices, {
-    this.defaultValue,
-    required this._matches,
-    this.colors = ColorThemes.terminalDefault,
-    this.structure = PromptStructure.plain,
-    this.instructions = InstructionDisplay.themeDefault,
-    this.presentation,
-    List<String> supplementaryHelp = const [],
-  }) : supplementaryHelp = List.unmodifiable(supplementaryHelp),
-       choices = List.unmodifiable(choices),
-       search = null,
-       _kind = 'TimezoneSelect' {
-    if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
-      throw ArgumentError.value(label, 'label');
-    }
-    if (defaultValue != null && !choices.any((c) => c.value == defaultValue)) {
-      throw ArgumentError('Default identity is not a choice.');
-    }
-  }
   final bool Function(Choice<T>, String)? _matches;
   final String label;
   final String _kind;

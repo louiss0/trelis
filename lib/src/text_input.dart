@@ -80,7 +80,6 @@ import 'terminal_io.dart';
 import 'text_measurement.dart';
 
 part 'masked_input.dart';
-part 'color_input.dart';
 part 'cron_input.dart';
 part 'timezone_snapshot.dart';
 part 'timezone_select.dart';

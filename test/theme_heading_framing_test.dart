@@ -320,10 +320,11 @@ List<_Case> _cases() => [
     'TimezoneSelect',
     'Zone',
     'US/Eastern\r105\r',
-    (mode, input, structure) => TimezoneSelect(
-      'Zone',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).timezoneSelect('Zone').prompt(),
     richAnswer: 'US/Eastern\r\r',
   ),
   _Case(
@@ -392,11 +393,11 @@ List<_Case> _cases() => [
     'ColorInput',
     'Colour',
     '\r',
-    (mode, input, structure) => ColorInput(
-      'Colour',
-      initialValue: '#fff',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).colorInput('Colour', initialValue: '#fff').prompt(),
   ),
   _Case(
     'DurationInput',

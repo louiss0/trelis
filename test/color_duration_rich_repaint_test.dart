@@ -1,3 +1,4 @@
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
@@ -73,15 +74,20 @@ const _colourInvalid = 'Preview unavailable: draft is not a valid color.';
 /// Drives a rail colour input through [keys] in [mode] and returns its bytes.
 Future<String> _colour(String keys, PromptMode mode, {bool rich = true}) async {
   final out = StringBuffer();
-  final result = await ColorInput('Color', structure: PromptStructure.rail)
-      .prompt(
-        source: ScriptedInput(
-          Stream.value(keys),
-          out,
-          outputProfile: rich ? _richProfile : const OutputProfile(),
-        ),
-        mode: mode,
-      );
+  final result = await TerminalSession.run(
+    (session) => promptProjectionColorInputWithSession(
+      session,
+      label: 'Color',
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.rail,
+    ),
+    source: ScriptedInput(
+      Stream.value(keys),
+      out,
+      outputProfile: rich ? _richProfile : const OutputProfile(),
+    ),
+    mode: mode,
+  );
   expect(result, isA<Accepted<ColorValue?>>());
   return out.toString();
 }
