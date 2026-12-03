@@ -5,7 +5,10 @@ import 'package:test/test.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/themes/chevron_theme_internal.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 double _relativeLuminance(ChevronRgb rgb) {
   double channel(int value) {
@@ -632,32 +635,5 @@ void main() {
       expect(joined, contains(essential), reason: essential);
     }
     expect(text, isNot(contains('\x1b[2K')));
-  });
-
-  test('the pre-cutover Chevron factory keeps its public palette', () async {
-    final output = StringBuffer();
-    final result = await ChevronTheme.textInput('Name').prompt(
-      source: ScriptedInput(
-        Stream.value('Ada\r'),
-        output,
-        outputProfile: _profile(),
-      ),
-      mode: PromptMode.rich,
-    );
-    expect((result as Accepted<String>).value, 'Ada');
-    expect(output.toString(), isNot(contains('\x1b[38;')));
-    expect(output.toString(), contains('\u276f'));
-
-    final explicit = StringBuffer();
-    await ChevronTheme.textInput('Name', colors: ColorThemes.signal).prompt(
-      source: ScriptedInput(
-        Stream.value('Ada\r'),
-        explicit,
-        outputProfile: _profile(),
-      ),
-      mode: PromptMode.rich,
-    );
-    expect(explicit.toString(), contains('\x1b[38;2;230;232;244;'));
-    expect(explicit.toString(), contains('\u276f'));
   });
 }

@@ -1,5 +1,10 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'dart:async';
+
 import 'package:test/test.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// A rich, cursor-capable profile: 40 columns so the stage guidance wraps, 12
 /// rows so the stage fits, and ASCII glyphs so the bytes stay readable.
@@ -26,7 +31,13 @@ const _release = '\x1b[s\n\r\x1b[J\x1b[u';
 /// Drives a rail TagInput through [keys] in rich mode and returns its bytes.
 Future<String> _richRun(List<String> keys) async {
   final out = StringBuffer();
-  final result = await RailTheme.tagInput('Tags').prompt(
+  final result = await TerminalSession.run(
+    (session) => promptProjectionTagInputWithSession(
+      session,
+      label: 'Tags',
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.rail,
+    ),
     source: ScriptedInput(
       Stream.fromIterable(keys),
       out,
@@ -96,7 +107,13 @@ void main() {
     // the appended report the component always wrote: no cursor movement, no
     // cleared line, and no preview line at all.
     final out = StringBuffer();
-    final result = await TagInput('Tags').prompt(
+    final result = await TerminalSession.run(
+      (session) => promptProjectionTagInputWithSession(
+        session,
+        label: 'Tags',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
       source: ScriptedInput(Stream.value('ab\r/done\r'), out),
       mode: PromptMode.linear,
     );
