@@ -218,30 +218,32 @@ List<_Case> _cases() => [
     'Slider',
     'Volume',
     '\x7f\x7f\x7f0.6\r',
-    (mode, input, structure) => Slider(
-      'Volume',
-      minimum: '0',
-      maximum: '1',
-      step: '0.2',
-      initialValue: '0.4',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .slider(
+          'Volume',
+          minimum: '0',
+          maximum: '1',
+          step: '0.2',
+          initialValue: '0.4',
+        )
+        .prompt(),
     richAnswer: '\x1b[C\t\t\r',
   ),
   _Case(
     'RangeSlider',
     'Window',
     '\x7f2\r\x7f8\r\r',
-    (mode, input, structure) => RangeSlider(
-      'Window',
-      minimum: '0',
-      maximum: '10',
-      step: '1',
-      initialLower: '3',
-      initialUpper: '5',
-      minimumGap: '2',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .rangeSlider(
+          'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '3',
+          initialUpper: '5',
+          minimumGap: '2',
+        )
+        .prompt(),
     richAnswer: '\x1b[C\t\x1b[C\t\t\t\r',
   ),
   _Case(
@@ -1365,17 +1367,12 @@ void main() {
 
     test('a slider refusal is a typed warning', () async {
       final out = StringBuffer();
-      final result =
-          await Slider(
-            'Opacity',
-            minimum: '0',
-            maximum: '10',
-            step: '1',
-            structure: PromptStructure.colon,
-          ).prompt(
-            source: _scripted(PromptMode.linear, '\r0\r', out),
-            mode: PromptMode.linear,
-          );
+      final input = _scripted(PromptMode.linear, '\r0\r', out);
+      final result = await _strictPublicTheme(
+        PromptMode.linear,
+        input,
+        PromptStructure.colon,
+      ).slider('Opacity', minimum: '0', maximum: '10', step: '1').prompt();
       expect((result as Accepted<String>).value, '0');
       expect(
         _visibleLines(out.toString()),

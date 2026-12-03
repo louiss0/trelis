@@ -111,7 +111,6 @@ part 'key_capture.dart';
 
 part 'duration_input.dart';
 part 'date_input.dart';
-part 'range_input.dart';
 
 /// Internal name retained by component parts for the shared reader type.
 typedef _Keys = SharedTerminalReader;

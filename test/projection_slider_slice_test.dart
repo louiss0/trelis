@@ -45,6 +45,10 @@ Iterable<String> _visibleLines(String text) => text
     )
     .where((line) => line.isNotEmpty);
 
+String _plainTranscript(String text) => text
+    .replaceAll(RegExp(r'\x1b\[[0-9;?]*[A-Za-z]'), '')
+    .replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   test(
     'narrow slider presentation wraps inside renderer-owned geometry',
@@ -135,6 +139,103 @@ void main() {
     expect(watcherCancelled, isTrue);
   });
 
+  test(
+    'narrow range presentation wraps inside renderer-owned geometry',
+    () async {
+      final output = StringBuffer();
+      final result = await TerminalSession.run(
+        (session) => promptProjectionRangeSliderWithSession(
+          session,
+          label: 'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          precision: 0,
+          initialLower: '3',
+          initialUpper: '5',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        ),
+        source: ScriptedInput(
+          Stream.value('\t\t\t\t\r'),
+          output,
+          outputProfile: _narrowProfile,
+        ),
+        mode: PromptMode.rich,
+      );
+
+      expect((result as Accepted<(String, String)>).value, ('3', '5'));
+      final lines = _visibleLines(output.toString()).toList();
+      for (final line in lines) {
+        expect(line.length, lessThanOrEqualTo(18), reason: line);
+      }
+      expect(lines.join(), contains('Lower: 3'));
+      expect(lines.join(), contains('Upper: 5'));
+    },
+  );
+
+  test(
+    'renderer-owned range resize repaint does not accept the pair',
+    () async {
+      final keys = StreamController<String>();
+      var watcherCancelled = false;
+      final resized = StreamController<void>.broadcast(
+        onCancel: () => watcherCancelled = true,
+      );
+      final output = StringBuffer();
+      final observer = _ResizeObserver(
+        resized.stream,
+        () => (columns: 16, rows: 6),
+      );
+
+      final pending = TerminalSession.run(
+        (session) => promptProjectionRangeSliderWithSession(
+          session,
+          label: 'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '3',
+          initialUpper: '5',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        ),
+        source: ScriptedInput(
+          keys.stream,
+          output,
+          outputProfile: _richProfile,
+          resizeObserver: observer,
+        ),
+        mode: PromptMode.rich,
+      );
+      await pumpEventQueue();
+      keys.add('\t');
+      await pumpEventQueue();
+      final beforeResize = output.length;
+
+      resized.add(null);
+      await pumpEventQueue();
+
+      var completed = false;
+      unawaited(pending.then((_) => completed = true));
+      expect(output.length, greaterThan(beforeResize));
+      final tail = _visibleLines(output.toString().substring(beforeResize))
+          .toList();
+      expect(tail.join(), contains('Focus: Upper'));
+      for (final line in tail) {
+        expect(line.length, lessThanOrEqualTo(16), reason: line);
+      }
+      await pumpEventQueue();
+      expect(completed, isFalse, reason: 'a repaint must not submit the pair');
+
+      keys.add('\t\t\t\r');
+      expect((await pending as Accepted<(String, String)>).value, ('3', '5'));
+      await keys.close();
+      await resized.close();
+      expect(watcherCancelled, isTrue);
+    },
+  );
+
   test('undeclared rich output remains an unavailable outcome', () async {
     final result = await TerminalSession.run(
       (session) => promptProjectionSliderWithSession(
@@ -151,6 +252,22 @@ void main() {
     );
 
     expect(result, isA<Unavailable<String>>());
+
+    final rangeResult = await TerminalSession.run(
+      (session) => promptProjectionRangeSliderWithSession(
+        session,
+        label: 'Window',
+        minimum: '0',
+        maximum: '10',
+        step: '1',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
+      source: ScriptedInput(Stream.value('\t\t\t\t\r'), StringBuffer()),
+      mode: PromptMode.rich,
+    );
+
+    expect(rangeResult, isA<Unavailable<(String, String)>>());
   });
 
   group('default theme projection path', () {
@@ -202,10 +319,66 @@ void main() {
       input.add('\x1b');
       await awaitLoneEscape();
       await awaitOutputContains(output, 'Help dismissed');
+      input.add('\t\x1bOP');
+      await awaitOutputContains(output, 'Help: Editing the value');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
+      input.add('\t\x1bOP');
+      await awaitOutputContains(output, 'Help: Submit.');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
       input.add('\x03');
       await input.close();
 
       expect(await pending, isA<public_api.Interrupted<String>>());
+      final transcript = _plainTranscript(output.toString());
+      expect(transcript, contains('Help: Adjusting the value'));
+      expect(transcript, contains('Help: Editing the value'));
+      expect(transcript, contains('Help: Submit.'));
+      expect(transcript, contains('on the 1 grid'));
+      expect(transcript, contains('between 0 and 2'));
+    });
+
+    test('public rich range modal help names endpoint stages', () async {
+      final input = StreamController<String>();
+      final output = StringBuffer();
+      final theme = public_api.PlainTheme(
+        io: public_api.IoRecipe.scripted(
+          input: input.stream,
+          output: output,
+          profile: _richProfile,
+          supportsRich: true,
+        ),
+        interaction: const InteractionPreferences(mode: PromptMode.rich),
+      );
+
+      final pending = theme
+          .rangeSlider(
+            'Window',
+            minimum: '0',
+            maximum: '10',
+            step: '1',
+            minimumGap: '2',
+          )
+          .prompt();
+      input.add('\x1bOP');
+      await awaitOutputContains(output, 'Help: Adjusting the Lower endpoint');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
+      input.add('\t\x1bOP');
+      await awaitOutputContains(output, 'Help: Adjusting the Upper endpoint');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      input.add('\x03');
+      await input.close();
+
+      expect(await pending, isA<public_api.Interrupted<(String, String)>>());
+      final transcript = _plainTranscript(output.toString());
+      expect(transcript, contains('minimum gap 2'));
+      expect(transcript, contains('pair is reviewed'));
     });
 
     test('public linear slider command help reaches the transcript', () async {

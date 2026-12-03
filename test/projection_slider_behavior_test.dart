@@ -420,6 +420,55 @@ void main() {
     });
 
     test(
+      'incomplete or empty endpoints remain drafts rather than submit',
+      () async {
+        final emptyRich = _FakeSurface(const [
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.tab),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+        final emptyResult = await ProjectionRangeSlider(
+          'R',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+        ).prompt(emptyRich);
+
+        expect(emptyResult, isA<InputEnded<(String, String)>>());
+        expect(
+          emptyRich.projections.cast<RangeSliderProjection>().any(
+            (projection) =>
+                projection.validation?.value.startsWith('Lower:') == true,
+          ),
+          isTrue,
+        );
+
+        final partialLinear = _FakeSurface(const [
+          PromptTextEvent('3'),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+        ], interaction: PromptSurfaceInteraction.linear);
+        final partialResult = await ProjectionRangeSlider(
+          'R',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+        ).prompt(partialLinear);
+
+        expect(partialResult, isA<InputEnded<(String, String)>>());
+        expect(
+          partialLinear.projections
+              .cast<RangeSliderProjection>()
+              .last
+              .editor
+              ?.endpoint,
+          SliderEditorEndpoint.upper,
+        );
+      },
+    );
+
+    test(
       'cancellation interruption EOF and help are distinct logical outcomes',
       () async {
         ProjectionRangeSlider component() =>
@@ -477,6 +526,27 @@ void main() {
           maximum: '10',
           step: '1',
           minimumGap: '-1',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ProjectionRangeSlider(
+          'R',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '5',
+          initialUpper: '4',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ProjectionRangeSlider(
+          'R',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '2',
         ),
         throwsArgumentError,
       );
