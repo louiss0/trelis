@@ -10,6 +10,7 @@ import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
+import 'support/structural_theme_fixture.dart';
 import 'theme_matrix_cases.dart';
 
 /// Verification of the underlined-question and filled-label-band grammars.
@@ -1123,10 +1124,14 @@ void main() {
               Choice('a', 'Europe'),
               Choice('b', 'United States'),
             ], structure: structure).prompt(source: input, mode: mode),
-            'Confirm': (structure, mode, input) => Confirm(
-              'Decision',
-              structure: structure,
-            ).prompt(source: input, mode: mode),
+            'Confirm': (structure, mode, input) => structuralThemeForIO(
+              structure,
+              mode,
+              input: input.input,
+              output: input.output,
+              profile: input.outputProfile,
+              resizeObserver: input.resizeObserver,
+            ).confirm('Decision').prompt(),
             'Password': (structure, mode, input) => Password(
               'Passphrase',
               structure: structure,

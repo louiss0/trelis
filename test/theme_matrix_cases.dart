@@ -446,10 +446,14 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Confirm',
     'Decision',
     'yes\r',
-    (mode, input, structure) => Confirm(
-      'Decision',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => structuralThemeForIO(
+      structure,
+      mode,
+      input: input.input,
+      output: input.output,
+      profile: input.outputProfile,
+      resizeObserver: input.resizeObserver,
+    ).confirm('Decision').prompt(),
     richAnswer: 'y\r',
     outcome: 'Accepted: Yes.',
   ),
@@ -457,18 +461,28 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Checkbox',
     'Terms',
     'yes\r',
-    (mode, input, structure) => Checkbox(
-      'Terms',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => structuralThemeForIO(
+      structure,
+      mode,
+      input: input.input,
+      output: input.output,
+      profile: input.outputProfile,
+      resizeObserver: input.resizeObserver,
+    ).checkbox('Terms').prompt(),
     richAnswer: 'y\r',
   ),
   LegacyThemeMatrixCase(
     'Toggle',
     'Cache',
     'yes\r',
-    (mode, input, structure) =>
-        Toggle('Cache', structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => structuralThemeForIO(
+      structure,
+      mode,
+      input: input.input,
+      output: input.output,
+      profile: input.outputProfile,
+      resizeObserver: input.resizeObserver,
+    ).toggle('Cache').prompt(),
     richAnswer: 'y\r',
   ),
   LegacyThemeMatrixCase(

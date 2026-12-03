@@ -150,10 +150,8 @@ List<_Case> _cases() => [
     'Confirm',
     'Decision',
     'yes\r',
-    (mode, input, structure) => Confirm(
-      'Decision',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).confirm('Decision').prompt(),
     richAnswer: 'y\r',
     outcome: 'Accepted: Yes.',
   ),
@@ -161,10 +159,8 @@ List<_Case> _cases() => [
     'Checkbox',
     'Terms',
     'yes\r',
-    (mode, input, structure) => Checkbox(
-      'Terms',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).checkbox('Terms').prompt(),
     richAnswer: 'y\r',
   ),
   _Case(
@@ -172,7 +168,7 @@ List<_Case> _cases() => [
     'Cache',
     'yes\r',
     (mode, input, structure) =>
-        Toggle('Cache', structure: structure).prompt(source: input, mode: mode),
+        _strictPublicTheme(mode, input, structure).toggle('Cache').prompt(),
     richAnswer: 'y\r',
   ),
   _Case(
@@ -1720,10 +1716,11 @@ void main() {
             Choice('a', 'First'),
             Choice('b', 'Second'),
           ], structure: structure).prompt(source: input, mode: mode),
-          'Confirm': (structure, mode, input) => Confirm(
-            'Decision',
-            structure: structure,
-          ).prompt(source: input, mode: mode),
+          'Confirm': (structure, mode, input) => _strictPublicTheme(
+            mode,
+            input,
+            structure,
+          ).confirm('Decision').prompt(),
           'Password': (structure, mode, input) => Password(
             'Passphrase',
             structure: structure,
