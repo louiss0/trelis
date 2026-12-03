@@ -3,7 +3,7 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: 18
 
 **What to build:** Perform the final contraction gate only after migration and public evidence are green: delete the legacy direct-component/session compatibility seam, remove temporary migration flags/aliases/comparison oracles, complete the TerminalEnvironment-to-IoEnvironment domain rename, and update migration documentation.
