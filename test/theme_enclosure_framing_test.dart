@@ -290,11 +290,11 @@ List<_Case> _cases() => [
     'TimeInput',
     'Time',
     '\r',
-    (mode, input, structure) => TimeInput(
-      'Time',
-      initialValue: '23:59',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).timeInput('Time', initialValue: '23:59').prompt(),
     richAnswer: '+\t+\t\t\r',
   ),
   _Case(
@@ -947,10 +947,11 @@ void main() {
 
       test('${entry.value} closes the frame a time stage reopens', () async {
         final out = StringBuffer();
-        await TimeInput('Time', structure: structure).prompt(
-          source: _scripted(PromptMode.rich, '10\t30\r\t\r', out),
-          mode: PromptMode.rich,
-        );
+        await _strictPublicTheme(
+          PromptMode.rich,
+          _scripted(PromptMode.rich, '10\t30\r\t\r', out),
+          structure,
+        ).timeInput('Time').prompt();
         final expected = _expected(structure, ascii: false);
         final lines = _lines(out.toString());
         _expectClosedFrames(lines, expected: expected);

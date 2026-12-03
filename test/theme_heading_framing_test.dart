@@ -277,11 +277,11 @@ List<_Case> _cases() => [
     'TimeInput',
     'Time',
     '\r',
-    (mode, input, structure) => TimeInput(
-      'Time',
-      initialValue: '23:59',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).timeInput('Time', initialValue: '23:59').prompt(),
     richAnswer: '+\t+\t\t\r',
   ),
   _Case(

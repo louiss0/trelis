@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
@@ -34,19 +36,47 @@ Iterable<String> _visibleLines(String text) => text
 String _withoutWrapping(String transcript) =>
     transcript.replaceAll(RegExp(r'\s+'), '');
 
+typedef _TimeValue = ({int hour, int minute, int? second});
+
+Future<PromptResult<_TimeValue>> _promptProjectionTime(
+  Stream<String> input,
+  StringSink output, {
+  required String label,
+  bool seconds = false,
+  String? initialValue,
+  required PromptMode mode,
+  required OutputProfile outputProfile,
+  TerminalResizeObserver? resizeObserver,
+}) => TerminalSession.run(
+  (session) => promptProjectionTimeInputWithSession(
+    session,
+    label: label,
+    seconds: seconds,
+    initialValue: initialValue,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: ScriptedInput(
+    input,
+    output,
+    outputProfile: outputProfile,
+    resizeObserver: resizeObserver,
+  ),
+  mode: mode,
+);
+
 void main() {
   test(
     'time keeps incomplete field drafts local before explicit review submit',
     () async {
       final output = StringBuffer();
 
-      final result = await TimeInput('Departure').prompt(
-        source: ScriptedInput(
-          Stream.value('12\r34\r\t\r'),
-          output,
-          outputProfile: _richProfile,
-        ),
+      final result = await _promptProjectionTime(
+        Stream.value('12\r34\r\t\r'),
+        output,
+        label: 'Departure',
         mode: PromptMode.rich,
+        outputProfile: _richProfile,
       );
 
       expect(
@@ -138,13 +168,12 @@ void main() {
     for (final mode in [PromptMode.rich, PromptMode.linear]) {
       final output = StringBuffer();
 
-      final result = await TimeInput('Departure').prompt(
-        source: ScriptedInput(
-          Stream.value(mode == PromptMode.rich ? '12\t34\t\r\t\r' : '12:34\r'),
-          output,
-          outputProfile: _narrowProfile,
-        ),
+      final result = await _promptProjectionTime(
+        Stream.value(mode == PromptMode.rich ? '12\t34\t\r\t\r' : '12:34\r'),
+        output,
+        label: 'Departure',
         mode: mode,
+        outputProfile: _narrowProfile,
       );
 
       expect(
@@ -177,14 +206,13 @@ void main() {
         () => (columns: 18, rows: 6),
       );
 
-      final pending = TimeInput('Departure').prompt(
-        source: ScriptedInput(
-          keys.stream,
-          output,
-          outputProfile: _richProfile,
-          resizeObserver: observer,
-        ),
+      final pending = _promptProjectionTime(
+        keys.stream,
+        output,
+        label: 'Departure',
         mode: PromptMode.rich,
+        outputProfile: _richProfile,
+        resizeObserver: observer,
       );
       await pumpEventQueue();
       keys.add('12');
@@ -318,13 +346,12 @@ void main() {
     expect(dateOutput.toString(), contains('Help: Editing the day field'));
 
     final timeOutput = StringBuffer();
-    await TimeInput('Departure').prompt(
-      source: ScriptedInput(
-        Stream.value('\x1bOP\x1b\x03'),
-        timeOutput,
-        outputProfile: _richProfile,
-      ),
+    await _promptProjectionTime(
+      Stream.value('\x1bOP\x1b\x03'),
+      timeOutput,
+      label: 'Departure',
       mode: PromptMode.rich,
+      outputProfile: _richProfile,
     );
     expect(timeOutput.toString(), contains('Help: Editing the Hour field'));
   });
@@ -459,9 +486,13 @@ void main() {
       expect(dateOutput.toString(), contains('numeric field at a time'));
 
       final timeOutput = StringBuffer();
-      final time = await TimeInput('Time', seconds: true).prompt(
-        source: ScriptedInput(Stream.value('/help\r/cancel\r'), timeOutput),
+      final time = await _promptProjectionTime(
+        Stream.value('/help\r/cancel\r'),
+        timeOutput,
+        label: 'Time',
+        seconds: true,
         mode: PromptMode.linear,
+        outputProfile: const OutputProfile(),
       );
       expect(time, isA<Cancelled<({int hour, int minute, int? second})>>());
       expect(timeOutput.toString(), contains('HH:mm:ss'));

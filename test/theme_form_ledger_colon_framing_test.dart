@@ -274,11 +274,11 @@ List<_Case> _cases() => [
     'TimeInput',
     'Time',
     '\r',
-    (mode, input, structure) => TimeInput(
-      'Time',
-      initialValue: '23:59',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).timeInput('Time', initialValue: '23:59').prompt(),
     richAnswer: '+\t+\t\t\r',
   ),
   _Case(
@@ -1185,15 +1185,11 @@ void main() {
 
     test('revisiting a stage keeps its number', () async {
       final out = StringBuffer();
-      final result =
-          await TimeInput(
-            'Time',
-            initialValue: '23:59',
-            structure: PromptStructure.ledger,
-          ).prompt(
-            source: _scripted(PromptMode.rich, '+\t+\t\t\r', out),
-            mode: PromptMode.rich,
-          );
+      final result = await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '+\t+\t\t\r', out),
+        PromptStructure.ledger,
+      ).timeInput('Time', initialValue: '23:59').prompt();
       expect(result, isA<Accepted<Object?>>());
       final shown = numbers(out.toString());
       expect(shown.length, greaterThan(1), reason: 'several field stages ran');
