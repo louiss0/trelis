@@ -223,7 +223,6 @@ void referencePublicTypes(List<Object> sink) {
     IoAdapterOwnershipIdentity,
     IoAdapterResizeObserver,
     IoRecipe,
-    IoEnvironment,
     TerminalIo,
     TerminalIoOutputProfile,
     TerminalIoResizeObserver,

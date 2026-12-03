@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:trelis/src/terminal_io.dart' show IoEnvironment;
 import 'package:trelis/trelis.dart';
 
 void main() {

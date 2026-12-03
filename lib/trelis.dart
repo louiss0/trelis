@@ -40,7 +40,6 @@ export 'src/terminal_io.dart'
         IoAdapterOwnershipIdentity,
         IoAdapterResizeObserver,
         IoRecipe,
-        IoEnvironment,
         TerminalIo,
         TerminalIoOutputProfile,
         TerminalIoResizeObserver,
