@@ -19,9 +19,9 @@ constructors, invocation-level I/O/session/mode/presentation configuration,
 `SuppliedAnswer` and `SuppliedTags` are no longer part of the public API.
 Callers must construct a theme instance and call its instance methods; the
 remaining sections describe the migration and its supported alternatives.
-The GUI evidence fixture intentionally keeps using the internal compatibility
-session seam to verify the legacy rendering path; it is not public usage and
-is not a second supported API.
+Internal evidence tools may use projection/session test seams to inspect
+rendering behavior; those seams are not public usage and are not a second
+supported API.
 
 ## Before and after
 
@@ -100,9 +100,8 @@ falls back to the passive hint and the dark default. `IoRecipe.custom` remains
 the advanced seam for adapters with a real input stream and background queries.
 Custom adapters can additionally declare output profile, ownership identity and
 live resize observation through the exported optional adapter interfaces.
-A concrete `TerminalEnvironment` remains accepted as its own recipe during the
-compatibility migration, but new composition should use `IoRecipe`; environment
-instantiation is intentionally internal to theme ownership.
+Environment instantiation is intentionally internal to theme ownership; public
+composition uses declarative `IoRecipe` values.
 
 ## Passive background hint
 
