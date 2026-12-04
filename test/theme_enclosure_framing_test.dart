@@ -200,10 +200,9 @@ List<_Case> _cases() => [
     'Select',
     'Choice',
     '2\r',
-    (mode, input, structure) => Select<String>('Choice', [
-      Choice('a', 'First'),
-      Choice('b', 'Second'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .select<String>('Choice', [Choice('a', 'First'), Choice('b', 'Second')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Second.',
   ),
@@ -211,10 +210,9 @@ List<_Case> _cases() => [
     'Radio',
     'Signal',
     '2\r',
-    (mode, input, structure) => Radio<String>('Signal', [
-      Choice('a', 'Red'),
-      Choice('b', 'Green'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .radio<String>('Signal', [Choice('a', 'Red'), Choice('b', 'Green')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Green.',
   ),
@@ -222,10 +220,11 @@ List<_Case> _cases() => [
     'MultiSelect',
     'Choices',
     '2\r1\r/done\r',
-    (mode, input, structure) => MultiSelect<String>('Choices', [
-      Choice('a', 'Alpha'),
-      Choice('b', 'Beta'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).multiSelect<String>(
+          'Choices',
+          [Choice('a', 'Alpha'), Choice('b', 'Beta')],
+        ).prompt(),
     richAnswer: '\x1b[B \x1b[A \r',
     outcome: 'Beta: checked.',
   ),
@@ -732,13 +731,14 @@ void main() {
 
     test('$themeName never exceeds the 80-column total width cap', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '\r', out, columns: 200),
+        structure,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: structure).prompt(
-        source: _scripted(PromptMode.rich, '\r', out, columns: 200),
-        mode: PromptMode.rich,
-      );
+      ]).prompt();
       final lines = _lines(out.toString());
       expect(_cells(lines.first), 80);
       for (final line in lines) {
@@ -752,12 +752,13 @@ void main() {
       '$themeName narrow output keeps every line inside the columns',
       () async {
         final out = StringBuffer();
-        await Select<String>('Region', [
+        await _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', out, columns: 24),
+          structure,
+        ).select<String>('Region', [
           Choice('a', 'A deliberately long choice label that must wrap'),
-        ], structure: structure).prompt(
-          source: _scripted(PromptMode.linear, '1\r', out, columns: 24),
-          mode: PromptMode.linear,
-        );
+        ]).prompt();
         for (final line in _lines(out.toString())) {
           if (line.contains('\x1b')) continue;
           expect(_cells(line), lessThanOrEqualTo(24));
@@ -799,13 +800,14 @@ void main() {
 
     test('$themeName keeps a narrow choice list marked by the structure', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '1\r', out, columns: 10),
+        structure,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'Asia'),
-      ], structure: structure).prompt(
-        source: _scripted(PromptMode.linear, '1\r', out, columns: 10),
-        mode: PromptMode.linear,
-      );
+      ]).prompt();
       final expected = _expected(structure, ascii: true);
       final marker = enclosureGlyphsFor(structure, ascii: true)!.livePrefix;
       final text = out.toString();
@@ -867,13 +869,14 @@ void main() {
       test('${entry.value} closes the frame a focus move reopens', () async {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.rich,
+              _scripted(PromptMode.rich, '\x1b[B\r', out),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.rich, '\x1b[B\r', out),
-              mode: PromptMode.rich,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b');
         final expected = _expected(structure, ascii: false);
         final lines = _lines(out.toString());
@@ -898,13 +901,14 @@ void main() {
       test('${entry.value} closes the frame a toggle reopens', () async {
         final out = StringBuffer();
         final result =
-            await MultiSelect<String>('Choices', [
+            await _strictPublicTheme(
+              PromptMode.rich,
+              _scripted(PromptMode.rich, '\x1b[B \r', out),
+              structure,
+            ).multiSelect<String>('Choices', [
               Choice('a', 'Alpha'),
               Choice('b', 'Beta'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.rich, '\x1b[B \r', out),
-              mode: PromptMode.rich,
-            );
+            ]).prompt();
         expect((result as Accepted<List<String>>).value, ['b']);
         final expected = _expected(structure, ascii: false);
         _expectClosedFrames(
@@ -971,12 +975,11 @@ void main() {
         '${entry.value} draws the breathing row above the choices',
         () async {
           final out = StringBuffer();
-          await Select<String>('Region', [
-            Choice('a', 'Europe'),
-          ], structure: entry.key).prompt(
-            source: _scripted(PromptMode.linear, '1\r', out),
-            mode: PromptMode.linear,
-          );
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '1\r', out),
+            entry.key,
+          ).select<String>('Region', [Choice('a', 'Europe')]).prompt();
           final expected = _expected(entry.key, ascii: true);
           final lines = _lines(out.toString());
           bool isBreathing(String line) =>
@@ -1283,13 +1286,14 @@ void main() {
     test('unavailable choices keep their reason inside the frame', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '2\r', out),
+            PromptStructure.round,
+          ).select<String>('Region', [
             Choice('a', 'Europe', disabledReason: 'Not provisioned'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.round).prompt(
-            source: _scripted(PromptMode.linear, '2\r', out),
-            mode: PromptMode.linear,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       expect(out.toString(), contains('Not provisioned'));
       expect(out.toString(), contains('.'));
@@ -1384,10 +1388,11 @@ void main() {
             'Name',
             structure: structure,
           ).prompt(source: input, mode: mode),
-          'Select': (structure, mode, input) => Select<String>('Choice', [
-            Choice('a', 'First'),
-            Choice('b', 'Second'),
-          ], structure: structure).prompt(source: input, mode: mode),
+          'Select': (structure, mode, input) =>
+              _strictPublicTheme(mode, input, structure).select<String>(
+                'Choice',
+                [Choice('a', 'First'), Choice('b', 'Second')],
+              ).prompt(),
           'Confirm': (structure, mode, input) => _strictPublicTheme(
             mode,
             input,

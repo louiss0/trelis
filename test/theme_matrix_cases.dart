@@ -498,10 +498,9 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Select',
     'Choice',
     '2\r',
-    (mode, input, structure) => Select<String>('Choice', [
-      Choice('a', 'First'),
-      Choice('b', 'Second'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .select<String>('Choice', [Choice('a', 'First'), Choice('b', 'Second')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Second.',
   ),
@@ -509,10 +508,9 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'Radio',
     'Signal',
     '2\r',
-    (mode, input, structure) => Radio<String>('Signal', [
-      Choice('a', 'Red'),
-      Choice('b', 'Green'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .radio<String>('Signal', [Choice('a', 'Red'), Choice('b', 'Green')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Green.',
   ),
@@ -520,10 +518,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'MultiSelect',
     'Choices',
     '2\r1\r/done\r',
-    (mode, input, structure) => MultiSelect<String>('Choices', [
-      Choice('a', 'Alpha'),
-      Choice('b', 'Beta'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).multiSelect<String>(
+          'Choices',
+          [Choice('a', 'Alpha'), Choice('b', 'Beta')],
+        ).prompt(),
     richAnswer: '\x1b[B \x1b[A \r',
     outcome: 'Beta: checked.',
   ),

@@ -184,10 +184,9 @@ List<_Case> _cases() => [
     'Select',
     'Choice',
     '2\r',
-    (mode, input, structure) => Select<String>('Choice', [
-      Choice('a', 'First'),
-      Choice('b', 'Second'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .select<String>('Choice', [Choice('a', 'First'), Choice('b', 'Second')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Second.',
   ),
@@ -195,10 +194,9 @@ List<_Case> _cases() => [
     'Radio',
     'Signal',
     '2\r',
-    (mode, input, structure) => Radio<String>('Signal', [
-      Choice('a', 'Red'),
-      Choice('b', 'Green'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .radio<String>('Signal', [Choice('a', 'Red'), Choice('b', 'Green')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Green.',
   ),
@@ -206,10 +204,11 @@ List<_Case> _cases() => [
     'MultiSelect',
     'Choices',
     '2\r1\r/done\r',
-    (mode, input, structure) => MultiSelect<String>('Choices', [
-      Choice('a', 'Alpha'),
-      Choice('b', 'Beta'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).multiSelect<String>(
+          'Choices',
+          [Choice('a', 'Alpha'), Choice('b', 'Beta')],
+        ).prompt(),
     richAnswer: '\x1b[B \x1b[A \r',
     outcome: 'Beta: checked.',
   ),
@@ -763,13 +762,14 @@ void main() {
 
     test('$themeName never exceeds the declared width', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '\r', out, columns: 200),
+        structure,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: structure).prompt(
-        source: _scripted(PromptMode.rich, '\r', out, columns: 200),
-        mode: PromptMode.rich,
-      );
+      ]).prompt();
       for (final line in _lines(out.toString())) {
         expect(line, isNot(contains('[2K')));
         if (line.contains('\x1b')) continue;
@@ -781,12 +781,13 @@ void main() {
       '$themeName narrow output keeps every line inside the columns',
       () async {
         final out = StringBuffer();
-        await Select<String>('Region', [
+        await _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', out, columns: 24),
+          structure,
+        ).select<String>('Region', [
           Choice('a', 'A deliberately long choice label that must wrap'),
-        ], structure: structure).prompt(
-          source: _scripted(PromptMode.linear, '1\r', out, columns: 24),
-          mode: PromptMode.linear,
-        );
+        ]).prompt();
         for (final line in _lines(out.toString())) {
           if (line.contains('\x1b')) continue;
           expect(_cells(line), lessThanOrEqualTo(24), reason: '"$line"');
@@ -923,13 +924,14 @@ void main() {
     test('$themeName keeps an unavailable reason in the stage', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '2\r', out),
+            structure,
+          ).select<String>('Region', [
             Choice('a', 'Europe', disabledReason: 'Not provisioned'),
             Choice('b', 'United States'),
-          ], structure: structure).prompt(
-            source: _scripted(PromptMode.linear, '2\r', out),
-            mode: PromptMode.linear,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final text = out.toString();
       expect(text, contains('Not provisioned'));
@@ -992,12 +994,11 @@ void main() {
 
     test('a form stage edges its field and keeps the hint unedged', () async {
       final out = StringBuffer();
-      await Select<String>('Name', [
-        Choice('a', 'Ada'),
-      ], structure: PromptStructure.form).prompt(
-        source: _scripted(PromptMode.linear, '1\r', out),
-        mode: PromptMode.linear,
-      );
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '1\r', out),
+        PromptStructure.form,
+      ).select<String>('Name', [Choice('a', 'Ada')]).prompt();
       final lines = _visibleLines(out.toString());
       expect(lines.first, startsWith('NAME SELECT:'));
       expect(lines[1].split('').every((char) => char == '-'), isTrue);
@@ -1045,16 +1046,17 @@ void main() {
           final ascii = mode != PromptMode.rich;
           for (final columns in [80, 120]) {
             final out = StringBuffer();
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              mode,
+              _scripted(mode, '1\r', out, columns: columns),
+              structure,
+            ).select<String>('Region', [
               Choice(
                 'a',
                 'A deliberately long choice label that has to wrap inside '
                     'the stage it belongs to',
               ),
-            ], structure: structure).prompt(
-              source: _scripted(mode, '1\r', out, columns: columns),
-              mode: mode,
-            );
+            ]).prompt();
             final lines = _visibleLines(out.toString());
             final ruleIndex = lines.indexWhere(
               (line) => _isRule(structure, line, ascii: ascii),
@@ -1096,16 +1098,17 @@ void main() {
         for (final mode in [PromptMode.linear, PromptMode.rich]) {
           Future<List<String>> stage(int columns) async {
             final out = StringBuffer();
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              mode,
+              _scripted(mode, '1\r', out, columns: columns),
+              structure,
+            ).select<String>('Region', [
               Choice(
                 'a',
                 'A deliberately long choice label that has to wrap and then '
                     'wrap again inside the stage it belongs to',
               ),
-            ], structure: structure).prompt(
-              source: _scripted(mode, '1\r', out, columns: columns),
-              mode: mode,
-            );
+            ]).prompt();
             return _visibleLines(out.toString());
           }
 
@@ -1146,13 +1149,14 @@ void main() {
     test('a repaint keeps the number it already displayed', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '\x1b[B\x1b[A\x1b[B\r', out),
+            PromptStructure.ledger,
+          ).select<String>('Region', [
             Choice('a', 'Europe'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.ledger).prompt(
-            source: _scripted(PromptMode.rich, '\x1b[B\x1b[A\x1b[B\r', out),
-            mode: PromptMode.rich,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final shown = numbers(out.toString());
       expect(shown.length, greaterThan(1), reason: 'the repaint re-headed');
@@ -1164,13 +1168,14 @@ void main() {
     test('temporary help does not allocate another number', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '/help\r2\r', out),
+            PromptStructure.ledger,
+          ).select<String>('Region', [
             Choice('a', 'Europe'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.ledger).prompt(
-            source: _scripted(PromptMode.linear, '/help\r2\r', out),
-            mode: PromptMode.linear,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final text = out.toString();
       expect(text, contains('Help:'));
@@ -1217,12 +1222,11 @@ void main() {
           source: _scripted(PromptMode.linear, 'Ada\r', left),
           mode: PromptMode.linear,
         ),
-        Select<String>('Right', [
-          Choice('a', 'A'),
-        ], structure: PromptStructure.ledger).prompt(
-          source: _scripted(PromptMode.linear, '1\r', right),
-          mode: PromptMode.linear,
-        ),
+        _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', right),
+          PromptStructure.ledger,
+        ).select<String>('Right', [Choice('a', 'A')]).prompt(),
       ]);
       expect(numbers(left.toString()), ['01 / ']);
       expect(numbers(right.toString()), ['01 / ']);
@@ -1269,13 +1273,14 @@ void main() {
       for (final structure in [PromptStructure.plain, PromptStructure.ledger]) {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.linear,
+              _scripted(PromptMode.linear, '2\r', out),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.linear, '2\r', out),
-              mode: PromptMode.linear,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b', reason: '$structure');
       }
     });
@@ -1405,13 +1410,14 @@ void main() {
 
     test('a result is a typed row that keeps its semantic content', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '2\r', out),
+        PromptStructure.colon,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: PromptStructure.colon).prompt(
-        source: _scripted(PromptMode.linear, '2\r', out),
-        mode: PromptMode.linear,
-      );
+      ]).prompt();
       expect(
         _visibleLines(out.toString()),
         contains('result:Accepted: United States.'),
@@ -1420,12 +1426,11 @@ void main() {
 
     test('a state row is typed and an editable row keeps its marker', () async {
       final out = StringBuffer();
-      await Select<String>('Name', [
-        Choice('a', 'Ada'),
-      ], structure: PromptStructure.colon).prompt(
-        source: _scripted(PromptMode.linear, '1\r', out),
-        mode: PromptMode.linear,
-      );
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '1\r', out),
+        PromptStructure.colon,
+      ).select<String>('Name', [Choice('a', 'Ada')]).prompt();
       final lines = _visibleLines(out.toString());
       expect(
         lines.where((line) => line.startsWith('state:')),
@@ -1706,10 +1711,11 @@ void main() {
             'Name',
             structure: structure,
           ).prompt(source: input, mode: mode),
-          'Select': (structure, mode, input) => Select<String>('Choice', [
-            Choice('a', 'First'),
-            Choice('b', 'Second'),
-          ], structure: structure).prompt(source: input, mode: mode),
+          'Select': (structure, mode, input) =>
+              _strictPublicTheme(mode, input, structure).select<String>(
+                'Choice',
+                [Choice('a', 'First'), Choice('b', 'Second')],
+              ).prompt(),
           'Confirm': (structure, mode, input) => _strictPublicTheme(
             mode,
             input,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:trelis/trelis.dart' show StructuralTheme;
 import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/feedback.dart';
 import 'package:trelis/src/output_profile.dart';
@@ -64,6 +65,20 @@ ScriptedInput _scripted(
     columns: columns,
     inverse: inverse,
   ),
+);
+
+/// The public end-state route for one migrated strict-framing probe.
+StructuralTheme _strictPublicTheme(
+  PromptMode mode,
+  ScriptedInput input,
+  PromptStructure structure,
+) => structuralThemeForIO(
+  structure,
+  mode,
+  input: input.input,
+  output: input.output,
+  profile: input.outputProfile,
+  resizeObserver: input.resizeObserver,
 );
 
 final _csi = RegExp(r'\x1b\[[0-9;]*[A-Za-z]');
@@ -589,13 +604,14 @@ void main() {
 
     test('$themeName never exceeds the declared width', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '\r', out, columns: 200),
+        structure,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: structure).prompt(
-        source: _scripted(PromptMode.rich, '\r', out, columns: 200),
-        mode: PromptMode.rich,
-      );
+      ]).prompt();
       final decoration = _heading(structure, ascii: false);
       for (final row in _rows(out.toString())) {
         expect(row, isNot(contains('[2K')));
@@ -617,12 +633,13 @@ void main() {
       '$themeName narrow output keeps every line inside the columns',
       () async {
         final out = StringBuffer();
-        await Select<String>('Region', [
+        await _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', out, columns: 24),
+          structure,
+        ).select<String>('Region', [
           Choice('a', 'A deliberately long choice label that must wrap'),
-        ], structure: structure).prompt(
-          source: _scripted(PromptMode.linear, '1\r', out, columns: 24),
-          mode: PromptMode.linear,
-        );
+        ]).prompt();
         final glyphs = _heading(structure, ascii: true);
         final rows = _rows(out.toString());
         for (final row in rows) {
@@ -713,18 +730,14 @@ void main() {
       test('$themeName re-decorates the stage on every presentation', () async {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.rich,
+              _scripted(PromptMode.rich, '\x1b[B\r', out, inverse: true),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(
-                PromptMode.rich,
-                '\x1b[B\r',
-                out,
-                inverse: true,
-              ),
-              mode: PromptMode.rich,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b');
         final decorations = _rows(out.toString()).where(
           (row) => structure == PromptStructure.line
@@ -869,13 +882,14 @@ void main() {
       test('$themeName keeps an unavailable reason in the stage', () async {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.linear,
+              _scripted(PromptMode.linear, '2\r', out),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe', disabledReason: 'Not provisioned'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.linear, '2\r', out),
-              mode: PromptMode.linear,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b');
         final text = out.toString();
         expect(text, contains('Not provisioned'));
@@ -1022,13 +1036,14 @@ void main() {
     test('the inverse band never covers a choice row', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '\x1b[B\r', out, inverse: true),
+            PromptStructure.block,
+          ).select<String>('Region', [
             Choice('a', 'Europe'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.block).prompt(
-            source: _scripted(PromptMode.rich, '\x1b[B\r', out, inverse: true),
-            mode: PromptMode.rich,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final emphasised = out
           .toString()
@@ -1048,18 +1063,17 @@ void main() {
     test('a retained default is not marked as an accepted answer', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>(
-            'Region',
-            [Choice('a', 'Europe'), Choice('b', 'United States')],
-            defaultValue: 'a',
-            structure: PromptStructure.block,
-          ).prompt(
-            source: _scripted(PromptMode.linear, '2\r', out),
-            mode: PromptMode.linear,
-          );
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '2\r', out),
+            PromptStructure.block,
+          ).select<String>('Region', [
+            Choice('a', 'Europe'),
+            Choice('b', 'United States'),
+          ], defaultValue: 'a').prompt();
       expect((result as Accepted<String>).value, 'b');
       final text = out.toString();
-      expect(text, contains('default'));
+      expect(text, contains('★'));
       expect(text, contains('Accepted: United States.'));
       expect(_rows(text).first, isNot(contains('Europe')));
       expect(_rows(text).first, isNot(contains('United States')));
@@ -1068,19 +1082,15 @@ void main() {
     test('checked, focused and unavailable stay distinct facts', () async {
       final out = StringBuffer();
       final result =
-          await MultiSelect<String>('Choices', [
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '\x1b[B \x1b[B\r', out, inverse: true),
+            PromptStructure.block,
+          ).multiSelect<String>('Choices', [
             Choice('a', 'Alpha'),
             Choice('b', 'Beta'),
             Choice('c', 'Gamma', disabledReason: 'Not provisioned'),
-          ], structure: PromptStructure.block).prompt(
-            source: _scripted(
-              PromptMode.rich,
-              '\x1b[B \x1b[B\r',
-              out,
-              inverse: true,
-            ),
-            mode: PromptMode.rich,
-          );
+          ]).prompt();
       expect((result as Accepted<List<String>>).value, ['b']);
       final rows = _rows(out.toString());
       expect(
@@ -1120,10 +1130,11 @@ void main() {
               'Name',
               structure: structure,
             ).prompt(source: input, mode: mode),
-            'Select': (structure, mode, input) => Select<String>('Region', [
-              Choice('a', 'Europe'),
-              Choice('b', 'United States'),
-            ], structure: structure).prompt(source: input, mode: mode),
+            'Select': (structure, mode, input) =>
+                _strictPublicTheme(mode, input, structure).select<String>(
+                  'Region',
+                  [Choice('a', 'Europe'), Choice('b', 'United States')],
+                ).prompt(),
             'Confirm': (structure, mode, input) => structuralThemeForIO(
               structure,
               mode,

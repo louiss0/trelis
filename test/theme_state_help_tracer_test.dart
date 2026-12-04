@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/prompt_surface.dart';
 import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/text_input_tracer.dart';
 import 'package:trelis/src/theme_session.dart';
@@ -240,10 +241,17 @@ void main() {
       );
 
       final pending = owner.prompt(
-        (handle) => Select<int>('Pick', [
-          Choice(1, 'Open'),
-          Choice(2, 'Admin', disabledReason: 'needs owner role'),
-        ]).prompt(session: handle.session),
+        (handle) => promptProjectionSingleChoiceWithSession<int>(
+          handle.session,
+          label: 'Pick',
+          kind: ChoiceProjectionKind.select,
+          choices: [
+            Choice(1, 'Open'),
+            Choice(2, 'Admin', disabledReason: 'needs owner role'),
+          ],
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        ),
       );
       await _waitUntil(() => output.toString().contains('Pick'));
       input.add('2\r');
