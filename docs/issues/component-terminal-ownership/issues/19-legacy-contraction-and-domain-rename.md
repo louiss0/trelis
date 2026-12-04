@@ -3,21 +3,34 @@
 **Parent:** [Component and terminal ownership separation](../spec.md)
 
 Type: task
-Status: claimed
+Status: resolved
 Blocked by: 18
 
 **What to build:** Perform the final contraction gate only after migration and public evidence are green: delete the legacy direct-component/session compatibility seam, remove temporary migration flags/aliases/comparison oracles, complete the TerminalEnvironment-to-IoEnvironment domain rename, and update migration documentation.
 
 ## Acceptance criteria
 
-- [ ] The concrete implementation type is named IoEnvironment; legacy TerminalEnvironment naming and prior adapter aliases are removed or reduced to documented historical references outside executable compatibility API.
-- [ ] The public barrel exposes only intentional composition, theme, result, choice, component-value and feedback-control types; concrete environment instantiation, prompt/feedback surfaces, input events, projections, direct constructors and invocation-level I/O remain hidden.
-- [ ] Legacy direct-component/session compatibility implementations, projectionTextInputSliceEnabled-style temporary switches, migration-only byte-comparison oracles and internal compatibility test seams are deleted after equivalent public evidence is green.
-- [ ] Migration documentation clearly distinguishes stable public composition from removed temporary compatibility seams and describes the final ownership model.
-- [ ] All specifications, tracker answers, compile fixtures, static analysis, formatting, documentation-link checks, issue-tracker validation and the full test suite are green after contraction.
-- [ ] Record actual public-behavior verification, source revision, environment, results, and evidence limitations in the Answer; do not treat implementation or publication alone as a test pass.
+- [x] The concrete implementation type is named IoEnvironment; legacy TerminalEnvironment naming and prior adapter aliases are removed or reduced to documented historical references outside executable compatibility API.
+- [x] The public barrel exposes only intentional composition, theme, result, choice, component-value and feedback-control types; concrete environment instantiation, prompt/feedback surfaces, input events, projections, direct constructors and invocation-level I/O remain hidden.
+- [x] Legacy direct-component/session compatibility implementations, projectionTextInputSliceEnabled-style temporary switches, migration-only byte-comparison oracles and internal compatibility test seams are deleted after equivalent public evidence is green.
+- [x] Migration documentation clearly distinguishes stable public composition from removed temporary compatibility seams and describes the final ownership model.
+- [x] All specifications, tracker answers, compile fixtures, static analysis, formatting, documentation-link checks, issue-tracker validation and the full test suite are green after contraction.
+- [x] Record actual public-behavior verification, source revision, environment, results, and evidence limitations in the Answer; do not treat implementation or publication alone as a test pass.
+
+## Answer
+
+Implemented on branch `component-ownership/19-legacy-contraction`; implementation and documentation are complete through commit `363b549`. The work was contracted in evidence-first family increments rather than one compatibility removal: milestones 1-33 in the checkpoint record the individual implementation commits and their verification. The final increments were `130cb64`/`d90cab1` (cron), `9cd8644`/`b762377` (TextInput), and `363b549` (final ownership documentation).
+
+**Contraction result.** `TerminalEnvironment` was renamed to the domain term `IoEnvironment`, migration aliases and concrete-environment recipe compatibility were removed, all temporary projection slice switches and byte-comparison oracle suites were deleted, and every legacy direct component implementation family was contracted: autocomplete, network/URL/email, number, color, timezone, boolean, slider/range, duration, time, secret entry, multiline, tag input, masked input, key capture, tree/order/search, filesystem/path, date, choice/select, cron, and finally TextInput. Retained names are domain value types, transcript/result vocabulary, terminal/session machinery, native-console helpers, projection behavior/session adapters, and shared rendering helpers required by those adapters; they are internal implementation, not a restored direct-component API. The public barrel exposes only intentional composition, theme, result, choice, component-value and feedback-control types. Direct constructors, supplied-answer/tag invocation forms, prompt surfaces, input events, projections, concrete environments and invocation-level I/O are rejected by the external negative compile inventory.
+
+**Evidence migration.** Strict structural evidence now composes public structural-theme routes. Behavior evidence uses immutable projection objects, `TerminalSession` plus `promptProjection*WithSession`, or public themed composition. Migration-only constructor-shaped helpers under `test/support/` are explicitly internal test fixtures routing to those canonical seams. The TextInput migration fixed two real projection defects: CRLF supplementary-help line boundaries remain real line breaks, and linear interaction on rich-capable output preserves live-row editing while transcript help remains linear. The cron migration fixed backslash-quoted command correction. `docs/internal-component-compatibility.md` now describes the final internal ownership architecture rather than removed constructors; `docs/adaptive-theme-public-api-migration.md` and the specification no longer present temporary compatibility as current behavior.
+
+**Verification.** Environment: Windows x64, Dart SDK 3.13.2, scripted suite evidence. Final TextInput checkpoint: focused migrated/projection/structural/session suites green (1,458 tests plus one platform skip); full `dart test --reporter compact` green with 4,435 passing tests plus 4 platform skips. After the final documentation edit: `dart analyze lib test tool fixtures/public_api_fixture` clean; `dart format --output=none --set-exit-if-changed .` clean (921 files, 0 changed); `dart run tool/check_public_api.dart` green; `dart run tool/check_issue_tracker.dart` green; `dart run tool/check_doc_links.dart` green. Earlier per-family full-suite results are recorded in the checkpoint.
+
+**Evidence limitations.** The fresh evidence in this ticket is scripted/public-fixture evidence on Windows; no new manual screen-reader qualification or POSIX real-console pass was performed. Native fixture seam evidence remains the representative Windows/POSIX CI evidence established in tickets 17 and 18. The final contraction proves the compile boundary and scripted behavior, but does not by itself qualify accessibility or re-run every interactive family on a physical console.
 
 ## Comments
+
 
 ### Progress checkpoint (branch component-ownership/19-legacy-contraction, in progress — NOT resolved)
 
