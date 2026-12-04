@@ -26,7 +26,6 @@ targets = [root / 'lib/src/themes/plain_theme.dart']
 for theme in THEMES:
     targets.append(root / f'lib/src/themes/{theme}_theme.dart')
     targets.append(root / f'test/{theme}_theme_factories_test.dart')
-    targets.append(root / f'test/{theme}_theme_acceptance_matrix_test.dart')
 
 PALETTE_GENERATORS = [
     'generate_ascii_ink_blue_palettes.py',

@@ -6,5 +6,4 @@
 # are the generator templates and are covered by the same patterns.
 lib/src/themes/*_theme.dart text eol=lf
 test/*_theme_factories_test.dart text eol=lf
-test/*_theme_acceptance_matrix_test.dart text eol=lf
 lib/src/*_palettes.g.dart text eol=lf
