@@ -428,10 +428,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'TextInput',
     'Deployment target',
     'Ada\r',
-    (mode, input, structure) => TextInput(
-      'Deployment target',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).textInput('Deployment target').prompt(),
   ),
   LegacyThemeMatrixCase(
     'Password',

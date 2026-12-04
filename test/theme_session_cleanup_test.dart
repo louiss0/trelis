@@ -7,6 +7,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'a start racing cleanup waits for release, reacquires and re-detects',
@@ -32,13 +34,14 @@ void main() {
       );
 
       final first = owner.prompt(
-        (handle) => TextInput('First').prompt(session: handle.session),
+        (handle) =>
+            projectionTextInput('First').prompt(session: handle.session),
       );
       await _waitUntil(() => events.contains('cleanup-start'));
 
       final second = owner.prompt((handle) async {
         events.add('second-started');
-        return TextInput('Second').prompt(session: handle.session);
+        return projectionTextInput('Second').prompt(session: handle.session);
       });
       await _pump();
       expect(

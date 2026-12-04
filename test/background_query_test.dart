@@ -7,6 +7,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'a valid OSC response is consumed while keyboard bytes retain order',
@@ -132,7 +134,8 @@ void main() {
           await input.close();
 
           expect(await query, BackgroundQueryResult.light);
-          final answer = await TextInput('Name').prompt(session: session);
+          final answer = await projectionTextInput('Name')
+              .prompt(session: session);
           expect((answer as Accepted<String>).value, 'A');
         },
         terminal: environment,

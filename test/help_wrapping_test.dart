@@ -6,6 +6,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 OutputProfile _profile({required bool rich}) => OutputProfile(
   cursor: rich ? CapabilitySupport.supported : CapabilitySupport.automatic,
   geometry: OutputGeometry.fixed(columns: 72, rows: 20),
@@ -23,7 +25,7 @@ List<String> _rows(String output) => [
 void main() {
   test('inline help wraps at sentence and word boundaries', () async {
     final output = StringBuffer();
-    await TextInput('Name').prompt(
+    await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('Ada\n'),
         output,
@@ -51,7 +53,7 @@ void main() {
   test('decorated inline help wraps at sentence and word boundaries', () async {
     for (final structure in [PromptStructure.line, PromptStructure.box]) {
       final output = StringBuffer();
-      await TextInput('Name', structure: structure).prompt(
+      await projectionTextInput('Name', structure: structure).prompt(
         source: ScriptedInput(
           Stream.value('Ada\n'),
           output,
@@ -82,7 +84,7 @@ void main() {
     'rich single-line guidance is repainted below the editable row',
     () async {
       final output = StringBuffer();
-      await TextInput('Name').prompt(
+      await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('Ada\r'),
           output,
@@ -135,7 +137,7 @@ void main() {
 
   test('detailed help uses the same sentence-aware wrapping', () async {
     final output = StringBuffer();
-    await TextInput('Name').prompt(
+    await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('ab\x1bOP\x1b\r'),
         output,

@@ -207,7 +207,12 @@ final class ProjectionTextInputSessionAdapter implements PromptSurface {
       if (deferredEntryEnd) runtime.unregisterPromptRepaint();
       return;
     }
-    if (interaction == PromptSurfaceInteraction.rich || linearLiveEditing) {
+    final transcriptHelp =
+        interaction != PromptSurfaceInteraction.rich &&
+        projection.help != null &&
+        !projection.helpActive;
+    if ((interaction == PromptSurfaceInteraction.rich || linearLiveEditing) &&
+        !transcriptHelp) {
       _presentRich(projection);
     } else {
       _presentLinear(projection);
@@ -549,6 +554,9 @@ Future<PromptResult<String>> promptProjectionTextInputWithSession(
     maxLength: maxLength,
     instructions: instructions,
     transcript: scripted.transcript,
+    linearLiveEditing:
+        interaction == PromptSurfaceInteraction.linear &&
+        effectiveProfile.supportsRichInteraction,
   );
   adapter.open();
   adapter.runtime.startRendering();

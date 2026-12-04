@@ -13,6 +13,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 Future<PromptResult<KeyGesture>> _projectionKeypress({
   required ScriptedInput source,
   required PromptMode mode,
@@ -148,7 +150,7 @@ void main() {
     test('detailed help preserves the draft, focus and caret', () async {
       final output = StringBuffer();
       final transcript = TextInputTranscript();
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('ab\x1b[D\x1bOP\x1bX\r'),
           output,

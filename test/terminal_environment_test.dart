@@ -7,6 +7,8 @@ import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'distinct environments route rendering and identity to their outputs',
@@ -30,9 +32,9 @@ void main() {
         ownershipIdentity: 'linear-output',
       );
 
-      final richResult = await TextInput('Name')
+      final richResult = await projectionTextInput('Name')
           .prompt(terminal: rich, mode: PromptMode.rich);
-      final linearResult = await TextInput('Name')
+      final linearResult = await projectionTextInput('Name')
           .prompt(terminal: linear, mode: PromptMode.linear);
 
       expect((richResult as Accepted<String>).value, 'Ada');
@@ -58,7 +60,7 @@ void main() {
         output: output,
       );
 
-      final result = await TextInput('Name')
+      final result = await projectionTextInput('Name')
           .prompt(terminal: environment, mode: PromptMode.linear);
 
       expect((result as Accepted<String>).value, 'Ada');
@@ -82,7 +84,7 @@ void main() {
     );
     input.add('Ada\r');
 
-    final result = await TextInput('Name')
+    final result = await projectionTextInput('Name')
         .prompt(terminal: environment, mode: PromptMode.linear);
 
     expect((result as Accepted<String>).value, 'Ada');
@@ -106,7 +108,7 @@ void main() {
       );
 
       await expectLater(
-        TextInput('Name')
+        projectionTextInput('Name')
             .prompt(terminal: environment, mode: PromptMode.linear),
         throwsA(same(acquisitionFailure)),
       );
@@ -133,7 +135,7 @@ void main() {
       input.add('Grace\r');
 
       await expectLater(
-        TextInput('Name')
+        projectionTextInput('Name')
             .prompt(terminal: environment, mode: PromptMode.linear),
         throwsA(same(restorationFailure)),
       );
@@ -284,7 +286,7 @@ void main() {
         ),
       );
 
-      final result = await TextInput('Name')
+      final result = await projectionTextInput('Name')
           .prompt(terminal: overridden, mode: PromptMode.rich);
 
       expect((result as Accepted<String>).value, 'Ada');
@@ -304,7 +306,7 @@ void main() {
       ),
     );
 
-    final result = await TextInput('Name')
+    final result = await projectionTextInput('Name')
         .prompt(terminal: environment, mode: PromptMode.rich);
 
     expect(result, isA<Unavailable<String>>());

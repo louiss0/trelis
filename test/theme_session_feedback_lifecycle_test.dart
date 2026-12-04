@@ -8,6 +8,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'prompt completion keeps feedback active until its last participant ends',
@@ -40,7 +42,7 @@ void main() {
       await started.future;
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
 
       expect((answer as Accepted<String>).value, 'Ada');
@@ -95,7 +97,7 @@ void main() {
       await started.future;
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
 
       expect((answer as Accepted<String>).value, 'Ada');
@@ -138,7 +140,7 @@ void main() {
       await started.future;
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
       expect((answer as Accepted<String>).value, 'Ada');
       expect(events, isNot(contains('restore:1')));

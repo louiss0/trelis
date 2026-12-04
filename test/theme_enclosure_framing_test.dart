@@ -11,6 +11,7 @@ import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
 import 'support/structural_theme_fixture.dart';
+import 'support/projection_text_input_fixture.dart';
 
 /// Verification of the box, rounded and double enclosure grammars.
 ///
@@ -148,10 +149,11 @@ List<_Case> _cases() => [
     'TextInput',
     'Deployment target',
     'Ada\r',
-    (mode, input, structure) => TextInput(
-      'Deployment target',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).textInput('Deployment target').prompt(),
   ),
   _Case(
     'Password',
@@ -700,7 +702,7 @@ void main() {
       '$themeName uses its Unicode vocabulary when the profile supports it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out),
           mode: PromptMode.rich,
         );
@@ -715,7 +717,7 @@ void main() {
       '$themeName falls back to ASCII for an automatic glyph profile',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -770,7 +772,7 @@ void main() {
       '$themeName simplifies to its left rule when width cannot frame',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 8),
           mode: PromptMode.linear,
         );
@@ -832,7 +834,7 @@ void main() {
         );
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               colors: palette,
@@ -1003,7 +1005,7 @@ void main() {
       test('${entry.value} keeps validation before the compact hint', () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: entry.key,
               validate: (value) => value == 'Ada' ? null : 'Name must be Ada.',
@@ -1252,7 +1254,7 @@ void main() {
       () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: PromptStructure.box,
               validate: (value) =>
@@ -1301,7 +1303,7 @@ void main() {
 
     test('stage help keeps the enclosure grammar', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.box).prompt(
+      await projectionTextInput('Name', structure: PromptStructure.box).prompt(
         source: _scripted(PromptMode.rich, '\x1bOP\x1bAda\r', out),
         mode: PromptMode.rich,
       );
@@ -1327,7 +1329,10 @@ void main() {
 
     test('a narrow enclosure never draws a partial frame', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.round).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.round,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 10),
         mode: PromptMode.linear,
       );
@@ -1346,19 +1351,26 @@ void main() {
         final out = StringBuffer();
         final result = await switch (entry.key) {
           PromptStructure.box =>
-            TextInput('Name', structure: PromptStructure.box).prompt(
+            projectionTextInput('Name', structure: PromptStructure.box).prompt(
               source: _scripted(PromptMode.rich, 'Ada\r', out),
               mode: PromptMode.rich,
             ),
           PromptStructure.round =>
-            TextInput('Name', structure: PromptStructure.round).prompt(
+            projectionTextInput(
+              'Name',
+              structure: PromptStructure.round,
+            ).prompt(
               source: _scripted(PromptMode.rich, 'Ada\r', out),
               mode: PromptMode.rich,
             ),
-          _ => TextInput('Name', structure: PromptStructure.double).prompt(
-            source: _scripted(PromptMode.rich, 'Ada\r', out),
-            mode: PromptMode.rich,
-          ),
+          _ =>
+            projectionTextInput(
+              'Name',
+              structure: PromptStructure.double,
+            ).prompt(
+              source: _scripted(PromptMode.rich, 'Ada\r', out),
+              mode: PromptMode.rich,
+            ),
         };
         expect((result as Accepted<String>).value, 'Ada');
         _expectEnclosed(
@@ -1384,7 +1396,7 @@ void main() {
             ScriptedInput input,
           )
         >{
-          'TextInput': (structure, mode, input) => TextInput(
+          'TextInput': (structure, mode, input) => projectionTextInput(
             'Name',
             structure: structure,
           ).prompt(source: input, mode: mode),
@@ -1456,7 +1468,7 @@ void main() {
 
     test('the unframed structure still emits no enclosure chrome', () async {
       final out = StringBuffer();
-      await TextInput('Name').prompt(
+      await projectionTextInput('Name').prompt(
         source: _scripted(PromptMode.rich, 'Ada\r', out),
         mode: PromptMode.rich,
       );

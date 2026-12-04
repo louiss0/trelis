@@ -6,6 +6,8 @@ import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'a local feedback failure leaves unrelated session regions usable',
@@ -66,7 +68,7 @@ void main() {
 
       await expectLater(
         TerminalSession.run(
-          (session) => TextInput('Name').prompt(session: session),
+          (session) => projectionTextInput('Name').prompt(session: session),
           terminal: terminal,
           mode: PromptMode.linear,
         ),
@@ -100,7 +102,7 @@ void main() {
     final run = TerminalSession.run(
       (session) async {
         spinner = Spinner('Index')..start(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         // The caller observes the failure and keeps waiting on the prompt.
         // No further key ever arrives, so retirement itself must decide it.
@@ -142,7 +144,8 @@ void main() {
       final run = TerminalSession.run(
         (session) async {
           spinner = Spinner('Index')..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           try {
             spinner.update('tick');
@@ -176,7 +179,7 @@ void main() {
 
       final scope = await TerminalSession.run(
         (session) {
-          abandoned = TextInput('Project').prompt(session: session);
+          abandoned = projectionTextInput('Project').prompt(session: session);
           return 'scope done';
         },
         source: ScriptedInput(input.stream, output),
@@ -237,7 +240,7 @@ void main() {
 
       final failure =
           await TerminalSession.run((session) async {
-            TextInput('Name').prompt(session: session);
+            projectionTextInput('Name').prompt(session: session);
             await Future<void>.delayed(Duration.zero);
             throw operationFailure;
           }, source: ScriptedInput(input.stream, StringBuffer())).then<Object?>(
@@ -283,7 +286,7 @@ void main() {
 
       final failure =
           await TerminalSession.run(
-            (session) => TextInput('Name').prompt(session: session),
+            (session) => projectionTextInput('Name').prompt(session: session),
             terminal: terminal,
             mode: PromptMode.linear,
           ).then<Object?>(
@@ -324,7 +327,8 @@ void main() {
       final run = TerminalSession.run(
         (session) async {
           spinner = Spinner('Index')..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           input.add('\x1bOP');
           return await prompt;
@@ -361,7 +365,8 @@ void main() {
       final run = TerminalSession.run(
         (session) async {
           spinner = Spinner('Index')..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           expect(
             () => spinner.finish(FeedbackOutcome.failed, detail: 'offline'),
@@ -409,7 +414,8 @@ void main() {
         (session) async {
           closed = session;
           spinner = Spinner('Index')..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           failRepaint = true;
           resized.add(null);
@@ -462,10 +468,10 @@ void main() {
 
       final results = await TerminalSession.run(
         (session) async => [
-          await TextInput('First')
+          await projectionTextInput('First')
               .prompt(session: session)
               .timeout(_promptTimeout),
-          await TextInput('Second')
+          await projectionTextInput('Second')
               .prompt(session: session)
               .timeout(_promptTimeout),
         ],
@@ -510,11 +516,11 @@ void main() {
     final run = TerminalSession.run(
       (session) async {
         spinner = Spinner('Index')..start(session: session);
-        final accepted = await TextInput('First')
+        final accepted = await projectionTextInput('First')
             .prompt(session: session)
             .timeout(_promptTimeout);
         expect(accepted, isA<Accepted<String>>());
-        final parked = TextInput('Second').prompt(session: session);
+        final parked = projectionTextInput('Second').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         try {
           spinner.update('tick');
@@ -547,7 +553,7 @@ void main() {
 
       await expectLater(
         TerminalSession.run(
-          (session) => TextInput('Name').prompt(session: session),
+          (session) => projectionTextInput('Name').prompt(session: session),
           terminal: terminal,
           mode: PromptMode.linear,
         ),

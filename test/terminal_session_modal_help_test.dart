@@ -5,6 +5,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 final _alternateProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
   alternateScreen: CapabilitySupport.supported,
@@ -34,7 +36,8 @@ void main() {
       final result = await TerminalSession.run(
         (session) async {
           final spinner = Spinner('Index')..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           input.add('de\x1bOP');
           await Future<void>.delayed(Duration.zero);
@@ -81,7 +84,7 @@ void main() {
 
     await TerminalSession.run(
       (session) async {
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         first.start(session: session);
         second.start(session: session);
@@ -127,7 +130,8 @@ void main() {
 
       await TerminalSession.run(
         (session) async {
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           tasks.start(session: session);
           input.add('\x1bOP');
@@ -166,7 +170,7 @@ void main() {
 
     await TerminalSession.run(
       (session) async {
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         index.start(session: session);
         input.add('\x1bOP');
@@ -204,7 +208,8 @@ void main() {
 
       await TerminalSession.run(
         (session) async {
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           tasks.start(session: session);
           // A failure and a later ordinary update arrive through one shared
@@ -255,7 +260,8 @@ void main() {
 
       await TerminalSession.run(
         (session) async {
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           Text('Cache warm', kind: TextKind.success).present(session: session);
           // Two complete help intervals. Retired feedback belongs to history,
@@ -296,7 +302,8 @@ void main() {
 
       final result = await TerminalSession.run(
         (session) async {
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           input.add('de\x1bOP');
           await Future<void>.delayed(Duration.zero);
@@ -339,7 +346,8 @@ void main() {
       final result = await TerminalSession.run(
         (session) async {
           final spinner = Spinner('Index')..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           input.add('de\x1bOP');
           await Future<void>.delayed(Duration.zero);
@@ -373,7 +381,8 @@ void main() {
         final run = TerminalSession.run(
           (session) async {
             final spinner = Spinner('Index')..start(session: session);
-            final prompt = TextInput('Project').prompt(session: session);
+            final prompt = projectionTextInput('Project')
+                .prompt(session: session);
             await Future<void>.delayed(Duration.zero);
             input.add('\x1bOP');
             await Future<void>.delayed(Duration.zero);

@@ -7,6 +7,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'sequential prompts reuse a component from its configured initial value',
@@ -20,7 +22,7 @@ void main() {
         ),
         interaction: const InteractionPreferences(mode: PromptMode.linear),
       );
-      final prompt = TextInput('Name', initialValue: 'seed');
+      final prompt = projectionTextInput('Name', initialValue: 'seed');
 
       final first = await owner.prompt(
         (handle) => prompt.prompt(session: handle.session),
@@ -45,7 +47,7 @@ void main() {
     );
 
     final result = await owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
 
     expect(result, isA<InputEnded<String>>());
@@ -67,7 +69,7 @@ void main() {
     );
 
     final result = await owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
 
     expect((result as Accepted<String>).value, 'Ada');
@@ -92,7 +94,7 @@ void main() {
     );
 
     final transferredResult = await transferredOwner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
 
     expect((transferredResult as Accepted<String>).value, 'Grace');

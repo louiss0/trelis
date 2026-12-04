@@ -11,6 +11,7 @@ import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
 import 'support/structural_theme_fixture.dart';
+import 'support/projection_text_input_fixture.dart';
 
 /// Verification of the form, ledger and diagnostic colon grammars.
 ///
@@ -132,10 +133,11 @@ List<_Case> _cases() => [
     'TextInput',
     'Deployment target',
     'Ada\r',
-    (mode, input, structure) => TextInput(
-      'Deployment target',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).textInput('Deployment target').prompt(),
   ),
   _Case(
     'Password',
@@ -720,7 +722,7 @@ void main() {
       '$themeName uses its declared vocabulary when it supports it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out),
           mode: PromptMode.rich,
         );
@@ -741,7 +743,7 @@ void main() {
       '$themeName falls back to ASCII for an automatic glyph profile',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -800,7 +802,7 @@ void main() {
       '$themeName simplifies the decoration instead of replacing the structure',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 4),
           mode: PromptMode.linear,
         );
@@ -829,7 +831,7 @@ void main() {
         );
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               colors: palette,
@@ -849,7 +851,11 @@ void main() {
           border: TerminalColor.rgb(7, 8, 9),
         );
         final out = StringBuffer();
-        await TextInput('Name', structure: structure, colors: palette).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: structure,
+          colors: palette,
+        ).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out, rgb: true),
           mode: PromptMode.rich,
         );
@@ -871,10 +877,11 @@ void main() {
 
     test('$themeName never case-transforms answer data', () async {
       final out = StringBuffer();
-      final result = await TextInput('Name', structure: structure).prompt(
-        source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
-        mode: PromptMode.rich,
-      );
+      final result = await projectionTextInput('Name', structure: structure)
+          .prompt(
+            source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
+            mode: PromptMode.rich,
+          );
       expect((result as Accepted<String>).value, 'Ada Lovelace');
       final text = out.toString();
       expect(text, contains('Ada Lovelace'));
@@ -883,7 +890,7 @@ void main() {
 
     test('$themeName keeps a literal command as entered', () async {
       final out = StringBuffer();
-      await TextInput(
+      await projectionTextInput(
         'Name',
         structure: structure,
         validate: (value) => value == 'Ada' ? null : 'Quote /Help literally.',
@@ -897,7 +904,7 @@ void main() {
     test('$themeName keeps a protected message spelled', () async {
       final out = StringBuffer();
       final result =
-          await TextInput(
+          await projectionTextInput(
             'Name',
             structure: structure,
             validate: (value) =>
@@ -940,7 +947,7 @@ void main() {
 
     test('$themeName keeps stage help in its grammar', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: structure).prompt(
+      await projectionTextInput('Name', structure: structure).prompt(
         source: _scripted(PromptMode.linear, '/help\rAda\r', out),
         mode: PromptMode.linear,
       );
@@ -1019,7 +1026,10 @@ void main() {
       () async {
         for (final columns in [8, 12, 40, 120]) {
           final out = StringBuffer();
-          await TextInput('Name', structure: PromptStructure.form).prompt(
+          await projectionTextInput(
+            'Name',
+            structure: PromptStructure.form,
+          ).prompt(
             source: _scripted(
               PromptMode.linear,
               'Ada\r',
@@ -1138,7 +1148,7 @@ void main() {
     test('a ledger stage starts at 01 in every mode', () async {
       for (final mode in [PromptMode.linear, PromptMode.rich]) {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: PromptStructure.ledger,
         ).prompt(source: _scripted(mode, 'Ada\r', out), mode: mode);
@@ -1202,11 +1212,17 @@ void main() {
     test('each invocation starts a fresh sequence', () async {
       final first = StringBuffer();
       final second = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.ledger).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Ada\r', first),
         mode: PromptMode.linear,
       );
-      await TextInput('Other', structure: PromptStructure.ledger).prompt(
+      await projectionTextInput(
+        'Other',
+        structure: PromptStructure.ledger,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Grace\r', second),
         mode: PromptMode.linear,
       );
@@ -1218,7 +1234,7 @@ void main() {
       final left = StringBuffer();
       final right = StringBuffer();
       await Future.wait([
-        TextInput('Left', structure: PromptStructure.ledger).prompt(
+        projectionTextInput('Left', structure: PromptStructure.ledger).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', left),
           mode: PromptMode.linear,
         ),
@@ -1235,8 +1251,14 @@ void main() {
     test('the theme namespace holds no numbering state', () async {
       // Factories are construction-pure and stateless: building two ledgers
       // never advances anything, and each run still starts at 01.
-      final first = TextInput('Name', structure: PromptStructure.ledger);
-      final second = TextInput('Name', structure: PromptStructure.ledger);
+      final first = projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      );
+      final second = projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      );
       expect(identical(first, second), isFalse);
       expect(first.structure, PromptStructure.ledger);
       final out = StringBuffer();
@@ -1249,7 +1271,10 @@ void main() {
 
     test('a ledger body is indented and its hint is a note', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.ledger).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Ada\r', out),
         mode: PromptMode.linear,
       );
@@ -1347,7 +1372,7 @@ void main() {
     test('a warning is a typed row that keeps its semantic content', () async {
       final out = StringBuffer();
       final result =
-          await TextInput(
+          await projectionTextInput(
             'Name',
             structure: PromptStructure.colon,
             validate: (value) => value == 'Ada' ? null : 'Name must be Ada.',
@@ -1438,7 +1463,10 @@ void main() {
         reason: 'the page cue and the caret are typed state rows',
       );
       final live = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.colon).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.colon,
+      ).prompt(
         source: _scripted(PromptMode.rich, 'Ada\r', live),
         mode: PromptMode.rich,
       );
@@ -1452,8 +1480,11 @@ void main() {
     test('a typed label is not a command and never replaces one', () async {
       final out = StringBuffer();
       // "ask:/help" is answer text, while a bare /help is still the command.
-      final result = await TextInput('Name', structure: PromptStructure.colon)
-          .prompt(
+      final result =
+          await projectionTextInput(
+            'Name',
+            structure: PromptStructure.colon,
+          ).prompt(
             source: _scripted(PromptMode.linear, 'ask:/help\r', out),
             mode: PromptMode.linear,
           );
@@ -1468,7 +1499,7 @@ void main() {
       () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: PromptStructure.colon,
               validate: (value) =>
@@ -1489,7 +1520,7 @@ void main() {
     test('the typed hints cover both modes', () async {
       for (final mode in [PromptMode.linear, PromptMode.rich]) {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: PromptStructure.colon,
         ).prompt(source: _scripted(mode, 'Ada\r', out), mode: mode);
@@ -1707,7 +1738,7 @@ void main() {
             ScriptedInput input,
           )
         >{
-          'TextInput': (structure, mode, input) => TextInput(
+          'TextInput': (structure, mode, input) => projectionTextInput(
             'Name',
             structure: structure,
           ).prompt(source: input, mode: mode),
@@ -1775,7 +1806,7 @@ void main() {
 
     test('the reference presentation still emits no decoration', () async {
       final out = StringBuffer();
-      await TextInput('Name').prompt(
+      await projectionTextInput('Name').prompt(
         source: _scripted(PromptMode.rich, 'Ada\r', out),
         mode: PromptMode.rich,
       );

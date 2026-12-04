@@ -11,6 +11,7 @@ import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
 import 'support/structural_theme_fixture.dart';
+import 'support/projection_text_input_fixture.dart';
 
 /// Verification of the minimal, ASCII console, chevron and bracket heading grammars.
 ///
@@ -135,10 +136,11 @@ List<_Case> _cases() => [
     'TextInput',
     'Deployment target',
     'Ada\r',
-    (mode, input, structure) => TextInput(
-      'Deployment target',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).textInput('Deployment target').prompt(),
   ),
   _Case(
     'Password',
@@ -711,7 +713,7 @@ void main() {
       '$themeName uses its declared vocabulary when the profile supports it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out),
           mode: PromptMode.rich,
         );
@@ -738,7 +740,7 @@ void main() {
       '$themeName falls back to ASCII for an automatic glyph profile',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -791,7 +793,7 @@ void main() {
       '$themeName simplifies the heading decoration when width cannot hold it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 4),
           mode: PromptMode.linear,
         );
@@ -818,7 +820,7 @@ void main() {
         );
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               colors: palette,
@@ -839,7 +841,7 @@ void main() {
 
       test('$themeName marks the compact hint under the body rows', () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -876,10 +878,11 @@ void main() {
 
       test('$themeName never case-transforms answer data', () async {
         final out = StringBuffer();
-        final result = await TextInput('Name', structure: structure).prompt(
-          source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
-          mode: PromptMode.rich,
-        );
+        final result = await projectionTextInput('Name', structure: structure)
+            .prompt(
+              source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
+              mode: PromptMode.rich,
+            );
         expect((result as Accepted<String>).value, 'Ada Lovelace');
         final text = out.toString();
         expect(text, contains('Ada Lovelace'));
@@ -888,7 +891,7 @@ void main() {
 
       test('$themeName keeps a literal command as entered', () async {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: structure,
           validate: (value) => value == 'Ada' ? null : 'Quote /Help literally.',
@@ -902,7 +905,7 @@ void main() {
       test('$themeName keeps a protected message spelled', () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               validate: (value) =>
@@ -949,7 +952,7 @@ void main() {
 
       test('$themeName keeps stage help in its grammar', () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, '/help\rAda\r', out),
           mode: PromptMode.linear,
         );
@@ -1077,7 +1080,7 @@ void main() {
             ScriptedInput input,
           )
         >{
-          'TextInput': (structure, mode, input) => TextInput(
+          'TextInput': (structure, mode, input) => projectionTextInput(
             'Name',
             structure: structure,
           ).prompt(source: input, mode: mode),
@@ -1145,7 +1148,7 @@ void main() {
 
     test('the reference presentation still emits no heading chrome', () async {
       final out = StringBuffer();
-      await TextInput('Name').prompt(
+      await projectionTextInput('Name').prompt(
         source: _scripted(PromptMode.rich, 'Ada\r', out),
         mode: PromptMode.rich,
       );

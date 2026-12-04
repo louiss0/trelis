@@ -9,6 +9,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test(
     'prompt-first initialization acquires and resolves before output',
@@ -421,7 +423,7 @@ void main() {
       );
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
       await owner.feedback((handle) async {
         Text('Ready').present(session: handle.session);

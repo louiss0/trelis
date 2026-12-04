@@ -13,6 +13,7 @@ import 'package:test/test.dart';
 
 import 'support/structural_theme_fixture.dart';
 import 'theme_matrix_cases.dart';
+import 'support/projection_text_input_fixture.dart';
 
 /// Verification of the underlined-question and filled-label-band grammars.
 ///
@@ -561,7 +562,7 @@ void main() {
       '$themeName uses its declared vocabulary when the profile supports it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out),
           mode: PromptMode.rich,
         );
@@ -584,7 +585,7 @@ void main() {
       '$themeName falls back to ASCII for an automatic glyph profile',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -667,7 +668,7 @@ void main() {
         // the row the component edits at all, exactly as for every grammar
         // whose live marker is wider than the reference one.
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 8),
           mode: PromptMode.linear,
         );
@@ -698,7 +699,7 @@ void main() {
         );
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               colors: palette,
@@ -755,7 +756,7 @@ void main() {
         '$themeName never duplicates its decoration in linear mode',
         () async {
           final out = StringBuffer();
-          await TextInput('Name', structure: structure).prompt(
+          await projectionTextInput('Name', structure: structure).prompt(
             source: _scripted(PromptMode.linear, 'Ada\r', out),
             mode: PromptMode.linear,
           );
@@ -776,10 +777,11 @@ void main() {
         '$themeName keeps the real caret on a live row of its own',
         () async {
           final out = StringBuffer();
-          final result = await TextInput('Name', structure: structure).prompt(
-            source: _scripted(PromptMode.rich, 'Ada\r', out),
-            mode: PromptMode.rich,
-          );
+          final result = await projectionTextInput('Name', structure: structure)
+              .prompt(
+                source: _scripted(PromptMode.rich, 'Ada\r', out),
+                mode: PromptMode.rich,
+              );
           expect((result as Accepted<String>).value, 'Ada');
           final livePrefix = structureLivePrefix(structure, ascii: false);
           final caretRows = out
@@ -808,10 +810,11 @@ void main() {
 
       test('$themeName never transforms answer data', () async {
         final out = StringBuffer();
-        final result = await TextInput('Name', structure: structure).prompt(
-          source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
-          mode: PromptMode.rich,
-        );
+        final result = await projectionTextInput('Name', structure: structure)
+            .prompt(
+              source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
+              mode: PromptMode.rich,
+            );
         expect((result as Accepted<String>).value, 'Ada Lovelace');
         final text = out.toString();
         expect(text, contains('Ada Lovelace'));
@@ -833,7 +836,7 @@ void main() {
 
       test('$themeName keeps a literal command as entered', () async {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: structure,
           validate: (value) => value == 'Ada' ? null : 'Quote /Help literally.',
@@ -847,7 +850,7 @@ void main() {
       test('$themeName keeps a protected message spelled', () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               validate: (value) =>
@@ -898,7 +901,7 @@ void main() {
 
       test('$themeName keeps stage help in its grammar', () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, '/help\rAda\r', out),
           mode: PromptMode.linear,
         );
@@ -929,7 +932,10 @@ void main() {
       'a band is textual chrome with no colour and no inverse styling',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: PromptStructure.block).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: PromptStructure.block,
+        ).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out, columns: 40),
           mode: PromptMode.rich,
         );
@@ -947,7 +953,10 @@ void main() {
       'declared style support adds inverse emphasis to the same band',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: PromptStructure.block).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: PromptStructure.block,
+        ).prompt(
           source: _scripted(
             PromptMode.rich,
             'Ada\r',
@@ -968,7 +977,10 @@ void main() {
 
     test('an automatic style profile falls back to the textual band', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.block).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.block,
+      ).prompt(
         source: ScriptedInput(
           Stream.value('Ada\n'),
           out,
@@ -988,7 +1000,10 @@ void main() {
       'a redirected log keeps the band and carries no SGR styling',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: PromptStructure.block).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: PromptStructure.block,
+        ).prompt(
           source: ScriptedInput(
             Stream.value('Ada\n'),
             out,
@@ -1014,7 +1029,7 @@ void main() {
 
     test('the underline is drawn in the same monochrome profile', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.line).prompt(
+      await projectionTextInput('Name', structure: PromptStructure.line).prompt(
         source: ScriptedInput(
           Stream.value('Ada\n'),
           out,
@@ -1126,7 +1141,7 @@ void main() {
               ScriptedInput input,
             )
           >{
-            'TextInput': (structure, mode, input) => TextInput(
+            'TextInput': (structure, mode, input) => projectionTextInput(
               'Name',
               structure: structure,
             ).prompt(source: input, mode: mode),
@@ -1417,7 +1432,7 @@ void main() {
         (PromptStructure.block, block),
         (PromptStructure.plain, plain),
       ]) {
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -1434,7 +1449,7 @@ void main() {
     // structure that was already delivered: this map is the byte contract.
     Future<String> render(PromptStructure structure) async {
       final out = StringBuffer();
-      await TextInput('Name', structure: structure).prompt(
+      await projectionTextInput('Name', structure: structure).prompt(
         source: ScriptedInput(Stream.value('Ada\n'), out),
         mode: PromptMode.linear,
       );
@@ -1482,7 +1497,7 @@ void main() {
             () => (columns: 10, rows: 4),
           );
           final result =
-              TextInput(
+              projectionTextInput(
                 'Name',
                 initialValue: 'abcdefgh',
                 structure: structure,

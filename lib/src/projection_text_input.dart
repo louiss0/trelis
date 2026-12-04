@@ -89,7 +89,7 @@ final class ProjectionTextInput {
               ? [
                   for (final line in helpText(
                     linearControls: helpTranscriptPending && !helpVisible,
-                  ).split('\n'))
+                  ).split(RegExp(r'\r\n|\r|\n')))
                     DisplayText.from(line),
                 ]
               : null,

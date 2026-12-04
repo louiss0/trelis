@@ -8,6 +8,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/projection_text_input_fixture.dart';
+
 void main() {
   test('one-shot feedback waits for asynchronous detection before its first output', () async {
     final events = <String>[];
@@ -66,7 +68,8 @@ void main() {
       final promptStarted = Completer<void>();
       final prompt = owner.prompt((handle) async {
         promptStarted.complete();
-        return await TextInput('Name').prompt(session: handle.session);
+        return await projectionTextInput('Name')
+            .prompt(session: handle.session);
       });
       await promptStarted.future;
       input.add('Ada\r');
@@ -129,7 +132,8 @@ void main() {
           final promptStarted = Completer<void>();
           final prompt = owner.prompt((handle) async {
             promptStarted.complete();
-            return await TextInput('Name').prompt(session: handle.session);
+            return await projectionTextInput('Name')
+                .prompt(session: handle.session);
           });
           await promptStarted.future;
           input.add('Ada\r');
@@ -301,7 +305,8 @@ void main() {
       final promptStarted = Completer<void>();
       final prompt = owner.prompt((handle) async {
         promptStarted.complete();
-        return await TextInput('Project').prompt(session: handle.session);
+        return await projectionTextInput('Project')
+            .prompt(session: handle.session);
       });
       await promptStarted.future;
       input.add('de\x1bOP');
@@ -352,7 +357,8 @@ void main() {
       final promptStarted = Completer<void>();
       final prompt = owner.prompt((handle) async {
         promptStarted.complete();
-        return await TextInput('Project').prompt(session: handle.session);
+        return await projectionTextInput('Project')
+            .prompt(session: handle.session);
       });
       await promptStarted.future;
       index.update('reading cache');
@@ -399,7 +405,8 @@ void main() {
       final prompt = owner.prompt((handle) async {
         promptStarted.complete();
         await releasePrompt.future;
-        return await TextInput('Name').prompt(session: handle.session);
+        return await projectionTextInput('Name')
+            .prompt(session: handle.session);
       });
       await _pump();
       expect(output.toString(), isEmpty);
@@ -450,7 +457,7 @@ void main() {
       index = Spinner('Index')..start(session: handle.session);
     }, stop: () => index.dispose());
     final answer = await owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
     await feedback.finish();
 

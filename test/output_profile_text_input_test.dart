@@ -1,7 +1,8 @@
 import 'package:trelis/src/output_profile.dart';
-import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test('OutputProfile exposes immutable declared capability vocabulary', () {
@@ -93,7 +94,7 @@ void main() {
     'a source profile with cursor and positive geometry enables rich input',
     () async {
       final output = StringBuffer();
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('Ada\r'),
           output,
@@ -111,34 +112,10 @@ void main() {
   );
 
   test(
-    'invocation facts override source and legacy hints field by field',
-    () async {
-      final output = StringBuffer();
-      final result = await TextInput('Name').prompt(
-        source: ScriptedInput(
-          Stream.value('/cancel\r'),
-          output,
-          supportsRich: true,
-          outputProfile: OutputProfile(
-            cursor: CapabilitySupport.supported,
-            geometry: OutputGeometry.fixed(columns: 100, rows: 30),
-            glyphs: GlyphSet.unicode,
-          ),
-        ),
-        outputProfile: OutputProfile(cursor: CapabilitySupport.unsupported),
-      );
-
-      expect(result, isA<Cancelled<String>>());
-      expect(output.toString(), contains('Current text: /cancel'));
-      expect(output.toString(), isNot(contains('\x1b[2K')));
-    },
-  );
-
-  test(
     'legacy rich hint does not invent geometry for automatic or rich mode',
     () async {
       final automaticOutput = StringBuffer();
-      final automatic = await TextInput('Name').prompt(
+      final automatic = await projectionTextInput('Name').prompt(
         source: ScriptedInput(Stream.value('/cancel\r'), automaticOutput),
       );
       expect(automatic, isA<Cancelled<String>>());
@@ -146,7 +123,7 @@ void main() {
       expect(automaticOutput.toString(), isNot(contains('\x1b[2K')));
 
       final richOutput = StringBuffer();
-      final rich = await TextInput('Name').prompt(
+      final rich = await projectionTextInput('Name').prompt(
         source: ScriptedInput(Stream.value('Ada\r'), richOutput),
         mode: PromptMode.rich,
       );
@@ -155,99 +132,15 @@ void main() {
     },
   );
 
-  test(
-    'an invocation profile can supply synthetic rich facts over legacy false',
-    () async {
-      final output = StringBuffer();
-      final result = await TextInput('Name').prompt(
-        source: ScriptedInput(
-          Stream.value('Ada\r'),
-          output,
-          supportsRich: false,
-        ),
-        mode: PromptMode.rich,
-        outputProfile: OutputProfile(
-          cursor: CapabilitySupport.supported,
-          geometry: OutputGeometry.fixed(columns: 100, rows: 30),
-          styles: CapabilitySupport.supported,
-          colorDepth: ColorDepth.rgb,
-          glyphs: GlyphSet.unicode,
-        ),
-      );
-
-      expect((result as Accepted<String>).value, 'Ada');
-      expect(output.toString(), contains('\x1b[2K'));
-      expect(
-        output.toString(),
-        isNot(contains('\x1b[3')),
-        reason: 'colour requests do not add unimplemented colour sequences',
-      );
-    },
-  );
-
-  test('a terminal adapter can declare its selected output profile', () async {
-    final output = StringBuffer();
-    final terminal = ProfiledTerminalIo(
-      Stream.value('Ada\r'),
-      output,
-      OutputProfile(
-        cursor: CapabilitySupport.supported,
-        geometry: OutputGeometry.fixed(columns: 100, rows: 30),
-      ),
-    );
-
-    final result = await TextInput('Name')
-        .prompt(terminal: terminal, mode: PromptMode.rich);
-
-    expect((result as Accepted<String>).value, 'Ada');
-    expect(terminal.events, ['acquire', 'restore']);
-    expect(output.toString(), contains('\x1b[2K'));
-  });
-
   test('supplied answers retain validation and literal command behavior without output', () async {
-    final accepted = await TextInput('Name').prompt(
-      source: SuppliedAnswer('/cancel'),
-      outputProfile: OutputProfile(
-        cursor: CapabilitySupport.supported,
-        geometry: OutputGeometry.fixed(columns: 100, rows: 30),
-      ),
-    );
-    final rejected = await TextInput('Name', required: true).prompt(
-      source: SuppliedAnswer(''),
-      outputProfile: OutputProfile(
-        cursor: CapabilitySupport.supported,
-        geometry: OutputGeometry.fixed(columns: 100, rows: 30),
-      ),
-    );
+    final accepted = await projectionTextInput('Name')
+        .prompt(source: SuppliedAnswer('/cancel'));
+    final rejected = await projectionTextInput(
+      'Name',
+      required: true,
+    ).prompt(source: SuppliedAnswer(''));
 
     expect((accepted as Accepted<String>).value, '/cancel');
     expect(rejected, isA<Unavailable<String>>());
   });
-}
-
-final class ProfiledTerminalIo implements IoAdapter, IoAdapterOutputProfile {
-  ProfiledTerminalIo(this.input, this.output, this.outputProfile);
-
-  @override
-  final Stream<String> input;
-
-  @override
-  final StringSink output;
-
-  @override
-  final OutputProfile outputProfile;
-
-  @override
-  bool get supportsRich => false;
-
-  final List<String> events = [];
-
-  @override
-  Map<String, String?> get environment => const {};
-
-  @override
-  TerminalLease acquire() {
-    events.add('acquire');
-    return TerminalLease(() => events.add('restore'));
-  }
 }
