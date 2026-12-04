@@ -1929,10 +1929,10 @@ final class QueryProjection<T> extends PresentationProjection {
 }
 
 /// Which filesystem-family component a projection describes.
-enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker }
+enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker, filesPicker }
 
 /// The workflow stage a filesystem projection is presenting.
-enum FilesystemProjectionStage { entry, browse, literalPath, review }
+enum FilesystemProjectionStage { entry, browse, review }
 
 /// The semantic presentation kind of one filesystem notice occurrence.
 enum FilesystemNoticeKind { body, muted, accent, warning, success }
@@ -2006,6 +2006,7 @@ final class FilesystemSubmission {
     required this.stage,
     required this.entry,
     this.candidate,
+    this.candidates = const [],
     required this.isLiteral,
     required this.containsPaste,
     required this.accepted,
@@ -2014,6 +2015,9 @@ final class FilesystemSubmission {
   final FilesystemProjectionStage stage;
   final String entry;
   final String? candidate;
+
+  /// The multi-selection a filesPicker submission covers, in selection order.
+  final List<String> candidates;
   final bool isLiteral;
   final bool containsPaste;
   final bool accepted;
@@ -2051,6 +2055,11 @@ final class FilesystemProjection extends PresentationProjection {
     this.entries = const [],
     this.listingError,
     this.redrawBrowsing = false,
+    this.focusReference = 0,
+    this.selectedPaths = const [],
+    this.page = 0,
+    this.pageSize = 10,
+    this.typeAheadPrefix = '',
     this.editor,
     this.completionCandidates = const [],
     this.notices = const [],
@@ -2077,6 +2086,19 @@ final class FilesystemProjection extends PresentationProjection {
 
   /// Whether the browsing/listing frame changed and must be presented again.
   final bool redrawBrowsing;
+
+  /// The focused listing reference, or 0 when no entry is focused.
+  final int focusReference;
+
+  /// The filesPicker multi-selection in selection order.
+  final List<String> selectedPaths;
+
+  /// The linear browsing page and page size.
+  final int page;
+  final int pageSize;
+
+  /// The live type-ahead prefix, when a rich jump sequence is in progress.
+  final String typeAheadPrefix;
 
   final FilesystemEditorProjection? editor;
   final List<FilesystemCompletionCandidate> completionCandidates;

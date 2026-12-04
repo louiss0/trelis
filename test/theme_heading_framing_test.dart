@@ -441,22 +441,24 @@ List<_Case> _cases() => [
   _Case(
     'FilePicker',
     'Workspace',
-    'choose 1\r\r',
+    '1\r\r',
     (mode, input, structure) => _strictPublicTheme(
       mode,
       input,
       structure,
     ).filePicker('Workspace', base: _pickerBase).prompt(),
+    allowedBareMarkers: const {'❯ ', '> '},
   ),
   _Case(
     'DirectoryPicker',
     'Workspace',
-    'choose\r\r',
+    '/select\r\r',
     (mode, input, structure) => _strictPublicTheme(
       mode,
       input,
       structure,
     ).directoryPicker('Workspace', base: _pickerBase).prompt(),
+    allowedBareMarkers: const {'❯ ', '> '},
   ),
   _Case(
     'Keypress',

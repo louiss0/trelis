@@ -58,7 +58,7 @@ void main() {
         final prompt = ThemeFilesystemPrompt.filePicker(
           'File',
           io: IoEnvironment.scripted(
-            input: Stream.value('choose 1\rchoose 2\r\r'),
+            input: Stream.value('1\r/parent\r2\r\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
           ),
@@ -68,7 +68,8 @@ void main() {
 
         expect((await prompt.prompt() as Accepted<String>).value, file.path);
         final text = output.toString();
-        expect(text, contains('target must be a file'));
+        expect(text, contains('No entries.'));
+        expect(text, contains('b_file.txt'));
         expect(text, contains('Current directory:'));
         expect(_displaySafe(text), contains('/help opens help.'));
       },
@@ -83,7 +84,7 @@ void main() {
         final prompt = ThemeFilesystemPrompt.directoryPicker(
           'Directory',
           io: IoEnvironment.scripted(
-            input: Stream.value('choose\r\r'),
+            input: Stream.value('/select\r\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
           ),
@@ -521,7 +522,7 @@ void main() {
           () => output.toString().contains('Current directory:'),
         );
         spinner.update('entries');
-        input.add('choose 1\r');
+        input.add('1\r');
         await Future<void>.delayed(Duration.zero);
         input.add('\r');
         await input.close();
@@ -752,6 +753,7 @@ String _label(ThemeFilesystemKind kind) => switch (kind) {
   ThemeFilesystemKind.path => 'Path',
   ThemeFilesystemKind.filePicker => 'File',
   ThemeFilesystemKind.directoryPicker => 'Directory',
+  ThemeFilesystemKind.filesPicker => 'Files',
   ThemeFilesystemKind.ipAddress => 'Address',
   ThemeFilesystemKind.url => 'Endpoint',
   ThemeFilesystemKind.email => 'Contact',
@@ -759,8 +761,9 @@ String _label(ThemeFilesystemKind kind) => switch (kind) {
 
 String _answer(ThemeFilesystemKind kind) => switch (kind) {
   ThemeFilesystemKind.path => 'draft\r\r',
-  ThemeFilesystemKind.filePicker => 'choose 1\r\r',
-  ThemeFilesystemKind.directoryPicker => 'choose\r\r',
+  ThemeFilesystemKind.filePicker => '1\r\r',
+  ThemeFilesystemKind.directoryPicker => '/select\r\r',
+  ThemeFilesystemKind.filesPicker => '1\r\r\r',
   ThemeFilesystemKind.ipAddress => '192.0.2.1\r',
   ThemeFilesystemKind.url => 'https://example.org/\r',
   ThemeFilesystemKind.email => 'user@example.org\r',
@@ -768,7 +771,8 @@ String _answer(ThemeFilesystemKind kind) => switch (kind) {
 
 String _componentAnchor(ThemeFilesystemKind kind) => switch (kind) {
   ThemeFilesystemKind.filePicker ||
-  ThemeFilesystemKind.directoryPicker => 'Current directory:',
+  ThemeFilesystemKind.directoryPicker ||
+  ThemeFilesystemKind.filesPicker => 'Current directory:',
   ThemeFilesystemKind.url => 'Endpoint.',
   _ => 'Current text:',
 };
@@ -780,6 +784,7 @@ String _essential(ThemeFilesystemKind kind) => switch (kind) {
   ThemeFilesystemKind.path => 'Path entry.',
   ThemeFilesystemKind.filePicker => 'File browser.',
   ThemeFilesystemKind.directoryPicker => 'Directory browser.',
+  ThemeFilesystemKind.filesPicker => 'Files browser.',
   ThemeFilesystemKind.ipAddress => 'Address numeric address entry.',
   ThemeFilesystemKind.url => 'Endpoint URL entry.',
   ThemeFilesystemKind.email => 'Contact mailbox entry.',
@@ -813,6 +818,12 @@ ThemeFilesystemPrompt<dynamic> _make(
         interaction: interaction,
         base: base,
       ),
+    ThemeFilesystemKind.filesPicker => ThemeFilesystemPrompt.filesPicker(
+      label,
+      io: io,
+      interaction: interaction,
+      base: base,
+    ),
     ThemeFilesystemKind.ipAddress => ThemeFilesystemPrompt.ipAddress(
       label,
       io: io,

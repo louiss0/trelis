@@ -80,12 +80,12 @@ function Invoke-Picker([string]$Scenario, [string]$Base, [string]$Keys, [string]
  }
 }
 try {
- Invoke-Picker 'file-rich' $fixture "refresh`rhidden`rhidden`rchoose 1`r`r" (Join-Path $fixture 'answer.txt')
- Invoke-Picker 'directory-linear' (Join-Path $fixture 'child') "parent`rrefresh`rchoose`r`r" $fixture
- Invoke-Picker 'directory-rich' $fixture "open 3 links`rchoose`r`r" (Join-Path $fixture 'linked')
- Invoke-Picker 'directory-linear' $fixture "open 3 links`rchoose`r`r" (Join-Path $fixture 'linked')
+ Invoke-Picker 'file-rich' $fixture "/refresh`r/hidden`r/hidden`r`r`r" (Join-Path $fixture 'answer.txt')
+ Invoke-Picker 'directory-linear' (Join-Path $fixture 'child') "/parent`r/refresh`r/select`r`r" $fixture
+ Invoke-Picker 'directory-rich' $fixture "/links 3`r/select`r`r" (Join-Path $fixture 'linked')
+ Invoke-Picker 'directory-linear' $fixture "/links 3`r/select`r`r" (Join-Path $fixture 'linked')
  # A cycle is covered by opening the junction after entering it: its target is an ancestor.
- Invoke-Picker 'directory-rich' (Join-Path $fixture 'linked') "open 1 links`rchoose`r`r" (Join-Path $fixture 'linked')
+ Invoke-Picker 'directory-rich' (Join-Path $fixture 'linked') "/links 1`r/select`r`r" (Join-Path $fixture 'linked')
  Set-Content $Report ($results -join [Environment]::NewLine)
  Get-Content $Report
 } catch { Set-Content $Report "filesystem picker FAIL $_"; throw }

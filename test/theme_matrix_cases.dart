@@ -311,13 +311,13 @@ List<ThemeMatrixCase> themeMatrixCases({
   ThemeMatrixCase(
     'FilePicker',
     'Workspace',
-    'choose 1\r\r',
+    '1\r\r',
     (theme) => theme.filePicker('Workspace', base: pickerBase()).prompt(),
   ),
   ThemeMatrixCase(
     'DirectoryPicker',
     'Workspace',
-    'choose\r\r',
+    '/select\r\r',
     (theme) => theme.directoryPicker('Workspace', base: pickerBase()).prompt(),
   ),
   ThemeMatrixCase(
@@ -767,7 +767,7 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
   LegacyThemeMatrixCase(
     'FilePicker',
     'Workspace',
-    'choose 1\r\r',
+    '1\r\r',
     (mode, input, structure) => _strictPublicTheme(
       mode,
       input,
@@ -777,7 +777,7 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
   LegacyThemeMatrixCase(
     'DirectoryPicker',
     'Workspace',
-    'choose\r\r',
+    '/select\r\r',
     (mode, input, structure) => _strictPublicTheme(
       mode,
       input,

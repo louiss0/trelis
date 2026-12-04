@@ -67,6 +67,7 @@ void exercise(StructuralTheme theme, List<Object> sink) {
   final ThemePrompt<String> path = theme.pathInput('Path');
   final ThemePrompt<String> file = theme.filePicker('File');
   final ThemePrompt<String> directory = theme.directoryPicker('Directory');
+  final ThemePrompt<List<String>> files = theme.filesPicker('Files');
   final ThemePrompt<KeyGesture> key = theme.keypress('Shortcut');
   final ThemePrompt<List<String>> keybind = theme.keybind('Sequence');
   final ThemePrompt<String> joined = theme.joinedKeybind('Sequence');
@@ -110,6 +111,7 @@ void exercise(StructuralTheme theme, List<Object> sink) {
     path,
     file,
     directory,
+    files,
     key,
     keybind,
     joined,

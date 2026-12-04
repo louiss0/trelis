@@ -707,7 +707,29 @@ final class _BrowserListing {
   final String? error;
 }
 
+void _validatePickerConfig(String label, String? base, String target) {
+  if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
+    throw ArgumentError.value(label, 'label');
+  }
+  if (!const {'file', 'directory'}.contains(target)) {
+    throw ArgumentError.value(target, 'target');
+  }
+  if (base != null &&
+      (!path.isAbsolute(base) ||
+          (Platform.isWindows &&
+              !RegExp(r'^(?:[a-zA-Z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+)')
+                  .hasMatch(base)))) {
+    throw ArgumentError.value(base, 'base', 'Must be absolute');
+  }
+}
+
 /// Immutable FilePicker/DirectoryPicker configuration.
+///
+/// The picker is a cursor-driven browser: rich interaction navigates the
+/// listing with arrow keys and activates the focused entry, while linear
+/// interaction types entry references and slash commands into the entry line.
+/// Literal path entry no longer exists inside the browser; PathInput owns
+/// literal native paths.
 final class ProjectionFilesystemPicker {
   ProjectionFilesystemPicker(
     this.label, {
@@ -715,19 +737,7 @@ final class ProjectionFilesystemPicker {
     required this.target,
     List<String> supplementaryHelp = const [],
   }) : supplementaryHelp = List.unmodifiable(supplementaryHelp) {
-    if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
-      throw ArgumentError.value(label, 'label');
-    }
-    if (!const {'file', 'directory'}.contains(target)) {
-      throw ArgumentError.value(target, 'target');
-    }
-    if (base != null &&
-        (!path.isAbsolute(base!) ||
-            (Platform.isWindows &&
-                !RegExp(r'^(?:[a-zA-Z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+)')
-                    .hasMatch(base!)))) {
-      throw ArgumentError.value(base, 'base', 'Must be absolute');
-    }
+    _validatePickerConfig(label, base, target);
   }
 
   final String label;
@@ -737,6 +747,83 @@ final class ProjectionFilesystemPicker {
 
   String get component =>
       target == 'directory' ? 'DirectoryPicker' : 'FilePicker';
+
+  Future<PromptResult<String>> prompt(PromptSurface surface) async {
+    final result = await _FilesystemBrowser(
+      label: label,
+      base: base,
+      target: target,
+      multi: false,
+      supplementaryHelp: supplementaryHelp,
+    ).run(surface);
+    if (result is Accepted<List<String>>) {
+      return Accepted(result.value.single);
+    }
+    if (result is Cancelled<List<String>>) return Cancelled();
+    if (result is Interrupted<List<String>>) return Interrupted();
+    if (result is InputEnded<List<String>>) return InputEnded();
+    return Unavailable((result as Unavailable<List<String>>).reason);
+  }
+}
+
+/// Immutable filesPicker configuration: multi-select file browsing.
+///
+/// Space toggles the focused file, toggled paths accumulate across
+/// directories in selection order, and Enter submits the whole selection to
+/// one review before the paths are returned.
+final class ProjectionFilesPicker {
+  ProjectionFilesPicker(
+    this.label, {
+    this.base,
+    List<String> supplementaryHelp = const [],
+  }) : supplementaryHelp = List.unmodifiable(supplementaryHelp) {
+    _validatePickerConfig(label, base, 'file');
+  }
+
+  final String label;
+  final String? base;
+  final List<String> supplementaryHelp;
+
+  Future<PromptResult<List<String>>> prompt(PromptSurface surface) =>
+      _FilesystemBrowser(
+        label: label,
+        base: base,
+        target: 'file',
+        multi: true,
+        supplementaryHelp: supplementaryHelp,
+      ).run(surface);
+}
+
+/// The shared cursor-driven filesystem browser behind FilePicker,
+/// DirectoryPicker and FilesPicker.
+final class _FilesystemBrowser {
+  _FilesystemBrowser({
+    required this.label,
+    required this.base,
+    required this.target,
+    required this.multi,
+    required this.supplementaryHelp,
+  });
+
+  final String label;
+  final String? base;
+  final String target;
+  final bool multi;
+  final List<String> supplementaryHelp;
+
+  static const _pageSize = 10;
+
+  String get component => multi
+      ? 'FilesPicker'
+      : target == 'directory'
+      ? 'DirectoryPicker'
+      : 'FilePicker';
+
+  FilesystemProjectionKind get kind => multi
+      ? FilesystemProjectionKind.filesPicker
+      : target == 'directory'
+      ? FilesystemProjectionKind.directoryPicker
+      : FilesystemProjectionKind.filePicker;
 
   Future<_BrowserListing> _list(String current, bool showHidden) async {
     final entries = <_BrowserEntry>[];
@@ -766,7 +853,7 @@ final class ProjectionFilesystemPicker {
     } on FileSystemException catch (error) {
       return _BrowserListing(
         entries,
-        'Cannot list $current: ${error.message}. Context retained; use Parent, Path or Refresh.',
+        'Cannot list $current: ${error.message}. Context retained; use /parent or /refresh.',
       );
     }
   }
@@ -777,45 +864,49 @@ final class ProjectionFilesystemPicker {
     required bool showHidden,
     required int entries,
   }) {
-    final wanted = target == 'file'
+    final wanted = multi
+        ? 'any number of existing files'
+        : target == 'file'
         ? 'one existing file'
         : 'one existing directory';
+    final activation = multi
+        ? 'Enter reviews the current selection; an empty selection reviews empty. Space toggles the focused file; directories cannot be selected.'
+        : target == 'file'
+        ? 'Enter reviews the focused file.'
+        : 'Enter never chooses a directory row: descend into the wanted directory and run /select to review the current directory.';
     final controls = linear
-        ? r'Enter runs the typed action; exact /help and /cancel are commands, and /help is cleared instead of being run. Quote a literal leading backslash with another backslash, and double both leading backslashes of a UNC pair. Identified paste is literal; unframed paste cannot be distinguished from typing. Escape cancels; Ctrl+C interrupts.'
-        : 'Enter runs the typed action. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
-    return 'Help: $component browses $current and returns $wanted. The listing shows $entries entries and hidden entries are ${showHidden ? 'shown' : 'hidden'}. Actions: open <n> enters a listed directory; choose <n> chooses a listed entry and shows it for review${target == 'directory' ? '; choose without a number reviews the current directory' : ''}; path enters one literal native path; parent moves to the containing directory; refresh relists and replaces the displayed references; hidden toggles hidden entries. An entry number identifies the displayed listing rather than a filesystem identity, so an entry replaced after it was listed is reported as stale and the listing is refreshed instead of targeting the replacement. Links are never followed implicitly: open <n> links approves exactly that one open, a linked cycle or an unresolvable link keeps the current directory, and link approval has no effect on a non-link entry. The base is not a sandbox, so parent and path can leave it. Nothing is created, opened for reading or changed, and the selection is re-inspected at review, so later filesystem operations can still fail. $controls';
+        ? 'Type an entry number and press Enter to ${multi ? 'toggle a file or open a directory' : 'review a file or open a directory'}. Commands: /parent moves up, /refresh relists, /hidden toggles hidden entries, /links N approves one linked open${target == 'directory' && !multi ? ', /select reviews the current directory' : ''}, /next and /previous page. Exact /help and /cancel are commands, and /help is cleared instead of being run. Quote a literal leading backslash with another backslash, and double both leading backslashes of a UNC pair. Identified paste is literal; unframed paste cannot be distinguished from typing. Escape cancels; Ctrl+C interrupts.'
+        : 'Up/Down move the focus; Right opens the focused directory; Left moves to the parent; Home/End jump to the first or last entry; PageUp/PageDown move a page; typing a name jumps to the next match. Type / for the command line: /parent, /refresh, /hidden, /links, /select, /next, /previous. F1 opens this help; Escape dismisses help, closes the command line or cancels; Ctrl+C interrupts.';
+    return 'Help: $component browses $current and returns $wanted. The listing shows $entries entries and hidden entries are ${showHidden ? 'shown' : 'hidden'}. $activation Entry references identify the displayed listing rather than a filesystem identity, so an entry replaced after it was listed is reported as stale and the listing is refreshed instead of targeting the replacement. Links are never followed implicitly: /links approves exactly one open of the focused or numbered linked directory, a linked cycle or an unresolvable link keeps the current directory, and link approval has no effect on a non-link entry. The base is not a sandbox, so parent traversal can leave it. Nothing is created, opened for reading or changed, and the selection is re-inspected at review acceptance, so later filesystem operations can still fail. $controls';
   }
 
-  String _literalPathHelp({required bool linear, required String current}) {
-    final wanted = target == 'file'
-        ? 'The target must be an existing file.'
-        : 'The target must be an existing directory.';
+  String _reviewHelp({required bool linear, required List<String> candidates}) {
+    final what = multi
+        ? '${candidates.length} selected file${candidates.length == 1 ? '' : 's'}'
+        : candidates.isEmpty
+        ? 'the candidate'
+        : 'the candidate ${DisplayText.from(candidates.first).value}';
     final controls = linear
-        ? r'Enter submits the typed path for review; an empty line submits an empty path and is rejected. Exact /help and /cancel are commands, and /help is cleared instead of becoming the path; enter \/help for that literal path, quote a literal leading backslash with another backslash, and double both leading backslashes of a UNC pair. Identified paste is literal. Escape cancels; Ctrl+C interrupts.'
-        : 'Enter submits the typed path for review. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
-    return 'Help: $component literal path. The path is literal and relative to $current, with no shell expansion, no quote stripping, no link canonicalization and no working-directory change; .. segments are retained and a drive-relative Windows path such as C:name is rejected. $wanted A path with an unusable name, an uninspectable target, or a parent that is not a directory is rejected rather than assumed absent. Review shows the resolved candidate before it is returned, this browser is not a sandbox, and a returned path is a snapshot: later filesystem operations can still fail. $controls';
+        ? r'Enter accepts the reviewed selection; type edit and press Enter to return to the listing without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted. Escape cancels; Ctrl+C interrupts.'
+        : 'Enter accepts the reviewed selection; type edit to return to the listing without accepting. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
+    return 'Help: $component review. $what ${multi ? 'are' : 'is'} returned only when every path is still an existing file at acceptance${multi ? '' : target == 'directory' ? ' time; for a directory candidate the target must still be a directory' : ''}. Nothing was created, opened for reading or changed, and the result is a snapshot rather than permission, so later filesystem operations can still fail. $controls';
   }
 
-  String _reviewHelp({required bool linear, required String candidate}) {
-    final wanted = target == 'file' ? 'that file' : 'that directory';
-    final controls = linear
-        ? r'Enter accepts the reviewed candidate; type edit and press Enter to return to the listing without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted. Escape cancels; Ctrl+C interrupts.'
-        : 'Enter accepts the reviewed candidate; type edit to return to the listing without accepting. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
-    return 'Help: $component review. The candidate ${DisplayText.from(candidate).value} was re-inspected at review and is returned only when it is still $wanted. The listing is retained, so typing edit returns to the same directory context. Nothing was created, opened for reading or changed, and the result is a snapshot rather than permission, so later filesystem operations can still fail. $controls';
-  }
-
-  Future<PromptResult<String>> prompt(PromptSurface surface) async {
+  Future<PromptResult<List<String>>> run(PromptSurface surface) async {
     final linear = surface.interaction != PromptSurfaceInteraction.rich;
-    final kind = target == 'directory'
-        ? FilesystemProjectionKind.directoryPicker
-        : FilesystemProjectionKind.filePicker;
     var current = base ?? Directory.current.path;
     var showHidden = false;
     var stage = FilesystemProjectionStage.browse;
     var listing = await _list(current, showHidden);
-    var entry = _FilesystemEntry('', linear: linear);
-    var reviewCandidate = '';
+    var focus = listing.entries.isEmpty ? -1 : 0;
+    var page = 0;
+    final selected = <String>[];
+    var reviewCandidates = <String>[];
     var helpVisible = false;
+    var typeAhead = '';
+    var browseEntry = _FilesystemEntry('', linear: linear);
+    var reviewEntry = _FilesystemEntry('', linear: linear);
+    _FilesystemEntry? commandLine;
 
     String helpText() => switch (stage) {
       FilesystemProjectionStage.browse => _browseHelp(
@@ -824,11 +915,7 @@ final class ProjectionFilesystemPicker {
         showHidden: showHidden,
         entries: listing.entries.length,
       ),
-      FilesystemProjectionStage.literalPath => _literalPathHelp(
-        linear: linear,
-        current: current,
-      ),
-      _ => _reviewHelp(linear: linear, candidate: reviewCandidate),
+      _ => _reviewHelp(linear: linear, candidates: reviewCandidates),
     };
 
     List<FilesystemBrowsingEntry> projectionEntries() => [
@@ -849,6 +936,16 @@ final class ProjectionFilesystemPicker {
         ),
     ];
 
+    List<String> commands() => [
+      '/parent',
+      '/refresh',
+      '/hidden',
+      '/links',
+      if (target == 'directory' && !multi) '/select',
+      '/next',
+      '/previous',
+    ];
+
     Future<void> emit({
       bool redrawBrowsing = false,
       List<FilesystemPresentationNotice> notices = const [],
@@ -859,18 +956,15 @@ final class ProjectionFilesystemPicker {
       bool editorVisible = true,
       bool includeEditor = true,
     }) async {
-      final completions = stage == FilesystemProjectionStage.browse
-          ? _actionCompletions(entry.text.toLowerCase(), const [
-              'open',
-              'choose',
-              'path',
-              'parent',
-              'refresh',
-              'hidden',
-            ])
-          : stage == FilesystemProjectionStage.literalPath
-          ? await _pathCompletions(entry.text, current)
-          : _actionCompletions(entry.text, const ['edit']);
+      final inReview = stage == FilesystemProjectionStage.review;
+      final entry = inReview
+          ? reviewEntry
+          : linear
+          ? browseEntry
+          : commandLine;
+      final completions = linear && !inReview
+          ? _actionCompletions(browseEntry.text, commands())
+          : const <FilesystemCompletionCandidate>[];
       surface.present(
         FilesystemProjection(
           label: DisplayText.from(label),
@@ -883,7 +977,12 @@ final class ProjectionFilesystemPicker {
           entries: projectionEntries(),
           listingError: listing.error,
           redrawBrowsing: redrawBrowsing,
-          editor: includeEditor
+          focusReference: focus < 0 ? 0 : focus + 1,
+          selectedPaths: List.unmodifiable(selected),
+          page: page,
+          pageSize: _pageSize,
+          typeAheadPrefix: typeAhead,
+          editor: includeEditor && entry != null
               ? _editorProjection(entry, visible: editorVisible)
               : null,
           completionCandidates: completions,
@@ -900,141 +999,530 @@ final class ProjectionFilesystemPicker {
       );
     }
 
-    Future<void> emitNotice(FilesystemPresentationNotice notice) =>
-        emit(notices: [notice], includeEditor: false);
+    Future<void> relist() async {
+      listing = await _list(current, showHidden);
+      focus = listing.entries.isEmpty ? -1 : 0;
+      page = 0;
+    }
 
-    Future<PromptResult<String>?> review(String candidate) async {
-      final initialError = await _pathError(
-        candidate,
-        allowNonexistent: false,
-        target: target,
-      );
-      if (initialError != null) {
-        await emitNotice(
-          FilesystemPresentationNotice(
-            'Cannot choose $candidate: $initialError',
-            kind: FilesystemNoticeKind.warning,
-            closes: true,
-          ),
+    Future<void> notice(
+      String text, {
+      FilesystemNoticeKind kind = FilesystemNoticeKind.warning,
+      bool closes = true,
+    }) => emit(
+      notices: [FilesystemPresentationNotice(text, kind: kind, closes: closes)],
+      includeEditor: false,
+    );
+
+    /// Descends into [entry], applying the link-approval and cycle rules.
+    ///
+    /// Returns whether the current directory changed.
+    Future<bool> descend(_BrowserEntry entry, {required bool approved}) async {
+      final linked = entry.type == FileSystemEntityType.link;
+      if (linked && !approved) {
+        await notice(
+          'Cannot open linked directory ${entry.path} without explicit approval; focus it and run /links.',
         );
-        return null;
+        return false;
       }
-      reviewCandidate = candidate;
+      if (!linked && approved) {
+        await notice('Link approval only applies to links.');
+        return false;
+      }
+      if (await FileSystemEntity.type(entry.path) !=
+          FileSystemEntityType.directory) {
+        await notice('Cannot open ${entry.path}: not an accessible directory.');
+        return false;
+      }
+      try {
+        final resolved = await Directory(
+          entry.path,
+        ).resolveSymbolicLinks();
+        var ancestor = await Directory(current).resolveSymbolicLinks();
+        var cycle = false;
+        while (true) {
+          if (ancestor == resolved) {
+            cycle = true;
+            break;
+          }
+          final parent = path.dirname(ancestor);
+          if (parent == ancestor) break;
+          ancestor = parent;
+        }
+        if (cycle) {
+          await notice(
+            'Cannot open ${entry.path}: linked-directory cycle to $resolved; current directory retained.',
+          );
+          return false;
+        }
+        if (linked) {
+          await emit(
+            notices: [
+              FilesystemPresentationNotice(
+                'Linked traversal approved for this open: ${entry.path}.',
+                kind: FilesystemNoticeKind.accent,
+              ),
+            ],
+            includeEditor: false,
+          );
+        }
+        current = entry.path;
+        await relist();
+        typeAhead = '';
+        return true;
+      } on FileSystemException catch (error) {
+        await notice(
+          'Cannot resolve linked directory ${entry.path}: ${error.message}; current directory retained.',
+        );
+        return false;
+      }
+    }
+
+    Future<void> goParent() async {
+      current = path.dirname(current);
+      typeAhead = '';
+      await relist();
+    }
+
+    void toggle(String candidate) {
+      if (selected.contains(candidate)) {
+        selected.remove(candidate);
+      } else {
+        selected.add(candidate);
+      }
+    }
+
+    Future<void> startReview(List<String> candidates) async {
+      reviewCandidates = List.of(candidates);
       stage = FilesystemProjectionStage.review;
       helpVisible = false;
-      entry = _FilesystemEntry('', linear: linear);
+      typeAhead = '';
+      reviewEntry = _FilesystemEntry('', linear: linear);
+      final listing = multi && candidates.isNotEmpty
+          ? '\n${[for (var index = 0; index < candidates.length; index++) '  ${index + 1}. ${candidates[index]}'].join('\n')}'
+          : '';
       await emit(
         notices: [
           FilesystemPresentationNotice(
-            'Choose $candidate. Enter to accept, or type edit to return.',
+            multi
+                ? 'Review ${candidates.length} selected file${candidates.length == 1 ? '' : 's'}.$listing Enter to accept, or type edit to return.'
+                : 'Choose ${candidates.first}. Enter to accept, or type edit to return.',
             kind: FilesystemNoticeKind.accent,
             closes: true,
           ),
         ],
       );
-      while (true) {
-        final event = await surface.nextEvent();
-        if (event is PromptInputFailureEvent) {
-          Error.throwWithStackTrace(event.error, event.stackTrace);
-        }
-        if (event is PromptInputEndedEvent) return InputEnded<String>();
-        if (event is PromptKeyEvent &&
-            event.key == PromptSurfaceKey.interrupt) {
-          return Interrupted<String>();
-        }
-        if (event is PromptKeyEvent && event.key == PromptSurfaceKey.escape) {
-          if (helpVisible) {
-            helpVisible = false;
-            await emit();
-            continue;
-          }
-          return Cancelled<String>();
-        }
-        if (event is PromptKeyEvent && event.key == PromptSurfaceKey.help) {
-          if (!helpVisible) {
-            helpVisible = true;
-            await emit();
-          }
-          continue;
-        }
-        if (helpVisible) continue;
-        final edit = _applyEditingEvent(event, entry);
-        if (edit.kind == 'edited' || edit.kind == 'ignored') {
-          await emit(
-            validation: edit.rejection,
-            validationIsNotice: edit.rejection != null,
-          );
-          continue;
-        }
-        if (edit.kind != 'submit') continue;
-        final submitted = entry.submitted(linear: linear);
-        if (linear && !entry.containsPaste && entry.synthetic < 0) {
-          if (entry.text == '/help') {
-            final text = helpText();
-            entry.reset('', linear: linear);
-            await emit(transcriptHelp: text);
-            await emit();
-            continue;
-          }
-          if (entry.text == '/cancel') return Cancelled<String>();
-        }
-        final submission = FilesystemSubmission(
-          stage: stage,
-          entry: submitted.text,
-          candidate: candidate,
-          isLiteral: submitted.literal,
-          containsPaste: submitted.containsPaste,
-          accepted: submitted.text.isEmpty,
+    }
+
+    /// Activates one listing reference: directories descend, links demand
+    /// approval, files are reviewed (single) or toggled (multi).
+    Future<void> activate(int reference) async {
+      if (reference < 1 || reference > listing.entries.length) {
+        await notice('Invalid entry reference; listing retained.');
+        return;
+      }
+      final entry = listing.entries[reference - 1];
+      if (!entry.isCurrent) {
+        await notice(
+          'Entry reference $reference is stale; refreshing instead of targeting a replacement.',
         );
-        if (submitted.text.isEmpty) {
-          final finalError = await _pathError(
+        await relist();
+        return;
+      }
+      if (entry.type == FileSystemEntityType.link) {
+        await notice(
+          'Linked entries are never followed implicitly; run /links${linear ? ' $reference' : ''} to approve this one open.',
+        );
+        return;
+      }
+      if (entry.type == FileSystemEntityType.directory) {
+        await descend(entry, approved: false);
+        return;
+      }
+      if (multi) {
+        toggle(entry.path);
+        return;
+      }
+      if (target == 'directory') {
+        await notice('Cannot choose ${entry.path}: target must be a directory.');
+        return;
+      }
+      await startReview([entry.path]);
+    }
+
+    /// Runs one slash command shared by the rich command line and the linear
+    /// entry. [raw] is the full command spelling including the leading slash.
+    Future<void> runCommand(String raw) async {
+      final body = raw.startsWith('/') ? raw.substring(1) : raw;
+      final parts = body.trim().split(RegExp(r'\s+'));
+      final name = parts.first.toLowerCase();
+      switch (name) {
+        case 'parent':
+          await goParent();
+        case 'refresh':
+          await relist();
+        case 'hidden':
+          showHidden = !showHidden;
+          await relist();
+        case 'next':
+          if ((page + 1) * _pageSize < listing.entries.length) page++;
+        case 'previous':
+          if (page > 0) page--;
+        case 'links':
+          var reference = parts.length > 1 ? int.tryParse(parts[1]) : null;
+          if (reference == null && !linear && focus >= 0) {
+            reference = focus + 1;
+          }
+          if (reference == null) {
+            await notice(
+              linear
+                  ? 'An entry reference is required: /links N.'
+                  : 'No entry is focused; use /links N or focus a link first.',
+            );
+            return;
+          }
+          if (reference < 1 || reference > listing.entries.length) {
+            await notice('Invalid entry reference; listing retained.');
+            return;
+          }
+          final entry = listing.entries[reference - 1];
+          if (!entry.isCurrent) {
+            await notice(
+              'Entry reference $reference is stale; refreshing instead of targeting a replacement.',
+            );
+            await relist();
+            return;
+          }
+          await descend(entry, approved: true);
+        case 'select':
+          if (multi || target != 'directory') {
+            await notice('Unknown command: $raw.');
+            return;
+          }
+          await startReview([current]);
+        default:
+          await notice('Unknown command: $raw.');
+      }
+    }
+
+    void jumpTypeAhead() {
+      if (typeAhead.isEmpty || listing.entries.isEmpty) return;
+      final lower = typeAhead.toLowerCase();
+      final count = listing.entries.length;
+      for (var offset = 1; offset <= count; offset++) {
+        final index = (focus + offset) % count;
+        if (path.basename(listing.entries[index].path).toLowerCase()
+            .startsWith(lower)) {
+          focus = index;
+          return;
+        }
+      }
+    }
+
+    /// Handles one review-stage editing event. Returns a result when the
+    /// workflow finishes.
+    Future<PromptResult<List<String>>?> handleReview(
+      PromptInputEvent event,
+    ) async {
+      final edit = _applyEditingEvent(event, reviewEntry);
+      if (edit.kind == 'edited' || edit.kind == 'ignored') {
+        await emit(
+          validation: edit.rejection,
+          validationIsNotice: edit.rejection != null,
+        );
+        return null;
+      }
+      if (edit.kind != 'submit') return null;
+      final submitted = reviewEntry.submitted(linear: linear);
+      if (linear && !reviewEntry.containsPaste && reviewEntry.synthetic < 0) {
+        if (reviewEntry.text == '/help') {
+          final text = helpText();
+          reviewEntry.reset('', linear: linear);
+          await emit(transcriptHelp: text);
+          await emit();
+          return null;
+        }
+        if (reviewEntry.text == '/cancel') return Cancelled();
+      }
+      final submission = FilesystemSubmission(
+        stage: stage,
+        entry: submitted.text,
+        candidate: multi || reviewCandidates.isEmpty
+            ? null
+            : reviewCandidates.first,
+        candidates: List.unmodifiable(reviewCandidates),
+        isLiteral: submitted.literal,
+        containsPaste: submitted.containsPaste,
+        accepted: submitted.text.isEmpty,
+      );
+      if (submitted.text.isEmpty) {
+        final failures = <String>[];
+        for (final candidate in reviewCandidates) {
+          final error = await _pathError(
             candidate,
             allowNonexistent: false,
             target: target,
           );
-          if (finalError == null) {
-            await emit(submission: submission, editorVisible: false);
-            return Accepted<String>(candidate);
+          if (error != null) failures.add('$candidate: $error');
+        }
+        if (failures.isEmpty) {
+          await emit(submission: submission, editorVisible: false);
+          return Accepted<List<String>>(List.unmodifiable(reviewCandidates));
+        }
+        await emit(
+          notices: [
+            FilesystemPresentationNotice(
+              multi
+                  ? 'Cannot accept the selection: ${failures.join('; ')}. Returning to the listing.'
+                  : 'Cannot choose ${reviewCandidates.first}: ${failures.first.substring(failures.first.indexOf(': ') + 2)}',
+              kind: FilesystemNoticeKind.warning,
+              closes: true,
+            ),
+          ],
+          submission: submission,
+          includeEditor: false,
+        );
+        stage = FilesystemProjectionStage.browse;
+        reviewEntry = _FilesystemEntry('', linear: linear);
+        await relist();
+        await emit(redrawBrowsing: true);
+        return null;
+      }
+      if (submitted.text == 'edit') {
+        stage = FilesystemProjectionStage.browse;
+        reviewEntry = _FilesystemEntry('', linear: linear);
+        await relist();
+        await emit(submission: submission, redrawBrowsing: true);
+        return null;
+      }
+      reviewEntry.reset('', linear: linear);
+      await emit(
+        validation: 'Enter to accept, or type edit to return.',
+        submission: submission,
+      );
+      return null;
+    }
+
+    /// Handles one rich browse-stage event: navigation keys, activation,
+    /// the slash command line, toggles and type-ahead.
+    Future<PromptResult<List<String>>?> handleRichBrowse(
+      PromptInputEvent event,
+    ) async {
+      if (commandLine != null) {
+        final edit = _applyEditingEvent(event, commandLine!);
+        if (edit.kind == 'edited' || edit.kind == 'ignored') {
+          await emit(redrawBrowsing: true);
+          return null;
+        }
+        if (edit.kind != 'submit') return null;
+        final command = commandLine!.text;
+        commandLine = null;
+        final submission = FilesystemSubmission(
+          stage: stage,
+          entry: command,
+          isLiteral: false,
+          containsPaste: commandLine?.containsPaste ?? false,
+          accepted: false,
+        );
+        await emit(submission: submission, includeEditor: false);
+        await runCommand(command);
+        typeAhead = '';
+        await emit(redrawBrowsing: true);
+        return null;
+      }
+
+      if (event is PromptKeyEvent) {
+        typeAhead = '';
+        switch (event.key) {
+          case PromptSurfaceKey.arrowUp:
+            if (focus > 0) focus--;
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.arrowDown:
+            if (focus >= 0 && focus < listing.entries.length - 1) focus++;
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.pageUp:
+            if (focus > 0) focus = focus - _pageSize < 0 ? 0 : focus - _pageSize;
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.pageDown:
+            if (focus >= 0 && focus < listing.entries.length - 1) {
+              focus = focus + _pageSize >= listing.entries.length
+                  ? listing.entries.length - 1
+                  : focus + _pageSize;
+            }
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.home:
+            if (listing.entries.isNotEmpty) focus = 0;
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.end:
+            if (listing.entries.isNotEmpty) focus = listing.entries.length - 1;
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.arrowLeft:
+            await goParent();
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.arrowRight:
+            if (focus >= 0) {
+              final entry = listing.entries[focus];
+              if (!entry.isCurrent) {
+                await notice(
+                  'Entry reference ${focus + 1} is stale; refreshing instead of targeting a replacement.',
+                );
+                await relist();
+              } else if (entry.type == FileSystemEntityType.directory ||
+                  entry.type == FileSystemEntityType.link) {
+                await descend(entry, approved: false);
+              }
+            }
+            await emit(redrawBrowsing: true);
+          case PromptSurfaceKey.enter:
+            if (multi) {
+              final submission = FilesystemSubmission(
+                stage: stage,
+                entry: '',
+                candidates: List.unmodifiable(selected),
+                isLiteral: false,
+                containsPaste: false,
+                accepted: false,
+              );
+              await emit(submission: submission, includeEditor: false);
+              await startReview(List.of(selected));
+            } else if (focus >= 0) {
+              final submission = FilesystemSubmission(
+                stage: stage,
+                entry: '',
+                isLiteral: false,
+                containsPaste: false,
+                accepted: false,
+              );
+              await emit(submission: submission, includeEditor: false);
+              await activate(focus + 1);
+              if (stage == FilesystemProjectionStage.browse) {
+                await emit(redrawBrowsing: true);
+              }
+            }
+          default:
+            break;
+        }
+        return null;
+      }
+
+      if (event is PromptTextEvent && !event.paste) {
+        final text = event.text;
+        if (text == '/') {
+          commandLine = _FilesystemEntry('/', linear: false);
+          typeAhead = '';
+          await emit(redrawBrowsing: true);
+          return null;
+        }
+        if (multi && text == ' ') {
+          if (focus >= 0) {
+            final entry = listing.entries[focus];
+            if (entry.type == FileSystemEntityType.file && entry.isCurrent) {
+              toggle(entry.path);
+            }
           }
+          await emit(redrawBrowsing: true);
+          return null;
+        }
+        if (text.runes.every((rune) => rune >= 32 && rune != 127)) {
+          typeAhead += text;
+          jumpTypeAhead();
+          await emit(redrawBrowsing: true);
+        }
+      }
+      return null;
+    }
+
+    /// Handles one linear browse-stage event: entry-line editing, numbered
+    /// activation and slash commands.
+    Future<PromptResult<List<String>>?> handleLinearBrowse(
+      PromptInputEvent event,
+    ) async {
+      final edit = _applyEditingEvent(event, browseEntry);
+      if (edit.kind == 'edited' || edit.kind == 'ignored') {
+        await emit(
+          validation: edit.rejection,
+          validationIsNotice: edit.rejection != null,
+        );
+        return null;
+      }
+      if (edit.kind != 'submit') return null;
+      final submitted = browseEntry.submitted(linear: linear);
+      if (!browseEntry.containsPaste && browseEntry.synthetic < 0) {
+        if (browseEntry.text == '/help') {
+          final text = helpText();
+          browseEntry.reset('', linear: linear);
+          await emit(transcriptHelp: text);
+          await emit();
+          return null;
+        }
+        if (browseEntry.text == '/cancel') return Cancelled();
+      }
+      final text = submitted.text;
+      final submission = FilesystemSubmission(
+        stage: stage,
+        entry: text,
+        isLiteral: submitted.literal,
+        containsPaste: submitted.containsPaste,
+        accepted: false,
+      );
+      browseEntry.reset('', linear: linear);
+      if (text.isEmpty) {
+        if (!multi) {
           await emit(
-            notices: [
-              FilesystemPresentationNotice(
-                'Cannot choose $candidate: $finalError',
-                kind: FilesystemNoticeKind.warning,
-                closes: true,
-              ),
-            ],
+            validation: 'Enter an entry reference or a command.',
             submission: submission,
-            includeEditor: false,
           );
           return null;
         }
-        // Browser review returns to the retained listing for any non-empty
-        // correction entry; only acceptance is distinguished in the legacy
-        // workflow.
         await emit(submission: submission, includeEditor: false);
+        await startReview(List.of(selected));
         return null;
       }
+      if (RegExp(r'^[0-9]+$').hasMatch(text)) {
+        await emit(submission: submission, includeEditor: false);
+        await activate(int.parse(text));
+        if (stage == FilesystemProjectionStage.browse) {
+          await emit(redrawBrowsing: true);
+        }
+        return null;
+      }
+      if (text.startsWith('/')) {
+        await emit(submission: submission, includeEditor: false);
+        await runCommand(text);
+        await emit(redrawBrowsing: true);
+        return null;
+      }
+      await emit(
+        validation: 'Unknown action or reference; listing and context retained.',
+        submission: submission,
+      );
+      return null;
     }
 
-    // Initial browsing frame and editor.
+    // Initial browsing frame.
     await emit(redrawBrowsing: true);
     while (true) {
       final event = await surface.nextEvent();
       if (event is PromptInputFailureEvent) {
         Error.throwWithStackTrace(event.error, event.stackTrace);
       }
-      if (event is PromptInputEndedEvent) return InputEnded<String>();
+      if (event is PromptInputEndedEvent) return InputEnded<List<String>>();
       if (event is PromptKeyEvent && event.key == PromptSurfaceKey.interrupt) {
-        return Interrupted<String>();
+        return Interrupted<List<String>>();
       }
       if (event is PromptKeyEvent && event.key == PromptSurfaceKey.escape) {
         if (helpVisible) {
           helpVisible = false;
-          await emit();
+          await emit(redrawBrowsing: !linear);
           continue;
         }
-        return Cancelled<String>();
+        if (!linear && commandLine != null) {
+          commandLine = null;
+          typeAhead = '';
+          await emit(redrawBrowsing: true);
+          continue;
+        }
+        return Cancelled<List<String>>();
       }
       if (event is PromptKeyEvent && event.key == PromptSurfaceKey.help) {
         if (!helpVisible) {
@@ -1045,231 +1533,15 @@ final class ProjectionFilesystemPicker {
       }
       if (helpVisible) continue;
 
-      final edit = _applyEditingEvent(event, entry);
-      if (edit.kind == 'edited' || edit.kind == 'ignored') {
-        await emit(
-          validation: edit.rejection,
-          validationIsNotice: edit.rejection != null,
-        );
-        continue;
-      }
-      if (edit.kind != 'submit') continue;
-
-      final submitted = entry.submitted(linear: linear);
-      if (linear && !entry.containsPaste && entry.synthetic < 0) {
-        if (entry.text == '/help') {
-          final text = helpText();
-          entry.reset('', linear: linear);
-          await emit(transcriptHelp: text);
-          await emit();
-          continue;
-        }
-        if (entry.text == '/cancel') return Cancelled<String>();
-      }
-      final submission = FilesystemSubmission(
-        stage: stage,
-        entry: submitted.text,
-        isLiteral: submitted.literal,
-        containsPaste: submitted.containsPaste,
-        accepted: false,
-      );
-      var browseSubmissionRecorded = false;
-
-      if (stage == FilesystemProjectionStage.literalPath) {
-        final valid = _pathInputValid(submitted.text);
-        final candidate = valid
-            ? _pathCandidate(submitted.text, current)
-            : null;
-        final error = await _pathError(
-          candidate,
-          allowNonexistent: false,
-          target: target,
-        );
-        if (error != null) {
-          await emit(
-            validation: 'Cannot choose $candidate: $error',
-            submission: submission,
-            includeEditor: false,
-          );
-        } else {
-          // A valid literal-path submission enters the nested review workflow,
-          // so it must be recorded before control leaves this stage. The
-          // editorless projection carries metadata only and paints nothing.
-          await emit(submission: submission, includeEditor: false);
-          final result = await review(candidate!);
-          if (result != null) return result;
-        }
-        stage = FilesystemProjectionStage.browse;
-        helpVisible = false;
-        entry = _FilesystemEntry('', linear: linear);
-        listing = await _list(current, showHidden);
-        await emit(redrawBrowsing: true);
-        continue;
-      }
-
-      // Browse-stage action interpretation. Actions are ASCII-case-insensitive
-      // in the legacy command workflow.
-      final command = submitted.text.toLowerCase();
-      if (command == 'parent') {
-        current = path.dirname(current);
-      } else if (command == 'refresh') {
-        // Relisting below is the whole action.
-      } else if (command == 'hidden') {
-        showHidden = !showHidden;
-      } else if (command == 'path') {
-        stage = FilesystemProjectionStage.literalPath;
-        helpVisible = false;
-        entry = _FilesystemEntry('', linear: linear);
-        await emit(
-          notices: [
-            FilesystemPresentationNotice(
-              'Enter literal path:',
-              kind: FilesystemNoticeKind.body,
-            ),
-          ],
-          submission: submission,
-        );
-        continue;
+      final PromptResult<List<String>>? outcome;
+      if (stage == FilesystemProjectionStage.review) {
+        outcome = await handleReview(event);
+      } else if (linear) {
+        outcome = await handleLinearBrowse(event);
       } else {
-        final match = RegExp(r'^(open|choose)(?: ([0-9]+))?( links)?$')
-            .firstMatch(command);
-        if (match != null) {
-          final reference = match[2] == null ? null : int.parse(match[2]!);
-          if (reference == null) {
-            if (match[1] == 'choose' && target == 'directory') {
-              await emit(submission: submission, includeEditor: false);
-              browseSubmissionRecorded = true;
-              final result = await review(current);
-              if (result != null) return result;
-            } else {
-              await emitNotice(
-                FilesystemPresentationNotice(
-                  'An entry reference is required.',
-                  kind: FilesystemNoticeKind.warning,
-                ),
-              );
-            }
-          } else if (reference < 1 || reference > listing.entries.length) {
-            await emitNotice(
-              FilesystemPresentationNotice(
-                'Invalid entry reference; listing retained.',
-                kind: FilesystemNoticeKind.warning,
-              ),
-            );
-          } else {
-            final selected = listing.entries[reference - 1];
-            if (!selected.isCurrent) {
-              await emitNotice(
-                FilesystemPresentationNotice(
-                  'Entry reference $reference is stale; refreshing instead of targeting a replacement.',
-                  kind: FilesystemNoticeKind.warning,
-                ),
-              );
-            } else if (match[1] == 'open') {
-              final linked = selected.type == FileSystemEntityType.link;
-              if (linked && match[3] == null) {
-                await emitNotice(
-                  FilesystemPresentationNotice(
-                    'Cannot open linked directory ${selected.path} without explicit opt-in; use open $reference links.',
-                    kind: FilesystemNoticeKind.warning,
-                  ),
-                );
-              } else if (!linked && match[3] != null) {
-                await emitNotice(
-                  FilesystemPresentationNotice(
-                    'Link approval only applies to links.',
-                    kind: FilesystemNoticeKind.warning,
-                  ),
-                );
-              } else if (await FileSystemEntity.type(selected.path) !=
-                  FileSystemEntityType.directory) {
-                await emitNotice(
-                  FilesystemPresentationNotice(
-                    'Cannot open ${selected.path}: not an accessible directory.',
-                    kind: FilesystemNoticeKind.warning,
-                  ),
-                );
-              } else {
-                try {
-                  final resolved = await Directory(selected.path)
-                      .resolveSymbolicLinks();
-                  var ancestor = await Directory(current)
-                      .resolveSymbolicLinks();
-                  var cycle = false;
-                  while (true) {
-                    if (ancestor == resolved) {
-                      cycle = true;
-                      break;
-                    }
-                    final parent = path.dirname(ancestor);
-                    if (parent == ancestor) break;
-                    ancestor = parent;
-                  }
-                  if (cycle) {
-                    await emitNotice(
-                      FilesystemPresentationNotice(
-                        'Cannot open ${selected.path}: linked-directory cycle to $resolved; current directory retained.',
-                        kind: FilesystemNoticeKind.warning,
-                      ),
-                    );
-                  } else {
-                    if (linked) {
-                      await emitNotice(
-                        FilesystemPresentationNotice(
-                          'Linked traversal approved for this open: ${selected.path}.',
-                          kind: FilesystemNoticeKind.accent,
-                        ),
-                      );
-                    }
-                    current = selected.path;
-                  }
-                } on FileSystemException catch (error) {
-                  await emitNotice(
-                    FilesystemPresentationNotice(
-                      'Cannot resolve linked directory ${selected.path}: ${error.message}; current directory retained.',
-                      kind: FilesystemNoticeKind.warning,
-                    ),
-                  );
-                }
-              }
-            } else {
-              if ((target == 'file' &&
-                      selected.type != FileSystemEntityType.file) ||
-                  (target == 'directory' &&
-                      selected.type != FileSystemEntityType.directory)) {
-                await emitNotice(
-                  FilesystemPresentationNotice(
-                    'Cannot choose ${selected.path}: target must be a $target.',
-                    kind: FilesystemNoticeKind.warning,
-                  ),
-                );
-              } else {
-                await emit(submission: submission, includeEditor: false);
-                browseSubmissionRecorded = true;
-                final result = await review(selected.path);
-                if (result != null) return result;
-              }
-            }
-          }
-        } else {
-          await emitNotice(
-            FilesystemPresentationNotice(
-              'Unknown action; listing and context retained.',
-              kind: FilesystemNoticeKind.warning,
-              closes: true,
-            ),
-          );
-        }
+        outcome = await handleRichBrowse(event);
       }
-
-      stage = FilesystemProjectionStage.browse;
-      helpVisible = false;
-      entry = _FilesystemEntry('', linear: linear);
-      listing = await _list(current, showHidden);
-      await emit(
-        redrawBrowsing: true,
-        submission: browseSubmissionRecorded ? null : submission,
-      );
+      if (outcome != null) return outcome;
     }
   }
 }

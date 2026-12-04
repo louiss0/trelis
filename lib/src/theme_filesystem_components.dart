@@ -31,6 +31,7 @@ import 'text_input.dart'
         PathTarget,
         PromptResult,
         promptProjectionEmailInputWithSession,
+        promptProjectionFilesPickerWithSession,
         promptProjectionFilesystemPickerWithSession,
         promptProjectionIPAddressInputWithSession,
         promptProjectionPathInputWithSession,
@@ -42,6 +43,7 @@ enum ThemeFilesystemKind {
   path,
   filePicker,
   directoryPicker,
+  filesPicker,
   ipAddress,
   url,
   email,
@@ -101,6 +103,40 @@ final class ThemeFilesystemPrompt<T> {
   }) => ThemeFilesystemPrompt<String>._(
     label: label,
     kind: ThemeFilesystemKind.filePicker,
+    io: io,
+    session: session,
+    base: base,
+    target: PathTarget.file,
+    colors: colors,
+    structure: structure,
+    instructions: instructions,
+    supplementaryHelp: supplementaryHelp,
+    themeColors: themeColors,
+    interaction: interaction,
+    onResolved: onResolved,
+    factsForPeriod: factsForPeriod,
+    hints: hints,
+  );
+
+  /// Browses for any number of existing files, reviewed together before the
+  /// selection-order list is returned.
+  static ThemeFilesystemPrompt<List<String>> filesPicker(
+    String label, {
+    required IoEnvironment io,
+    ThemeSession? session,
+    String? base,
+    ComponentColors colors = const ComponentColors(),
+    PromptStructure structure = PromptStructure.plain,
+    InstructionDisplay instructions = InstructionDisplay.themeDefault,
+    List<String> supplementaryHelp = const [],
+    ColorPreferences themeColors = const ColorPreferences(),
+    InteractionPreferences interaction = const InteractionPreferences(),
+    ThemeResolvedCallback? onResolved,
+    ThemeInteractionFactsProvider? factsForPeriod,
+    NativeHintObservations? hints,
+  }) => ThemeFilesystemPrompt<List<String>>._(
+    label: label,
+    kind: ThemeFilesystemKind.filesPicker,
     io: io,
     session: session,
     base: base,
@@ -328,7 +364,8 @@ final class ThemeFilesystemPrompt<T> {
         structure: structure,
       ) as PromptResult<T>,
       ThemeFilesystemKind.filePicker ||
-      ThemeFilesystemKind.directoryPicker => await _browse(handle, palette),
+      ThemeFilesystemKind.directoryPicker ||
+      ThemeFilesystemKind.filesPicker => await _browse(handle, palette),
       ThemeFilesystemKind.ipAddress ||
       ThemeFilesystemKind.url ||
       ThemeFilesystemKind.email => await _network(handle, palette),
@@ -357,6 +394,17 @@ final class ThemeFilesystemPrompt<T> {
     ThemeSessionHandle handle,
     ColorTheme palette,
   ) async {
+    if (kind == ThemeFilesystemKind.filesPicker) {
+      final multi = await promptProjectionFilesPickerWithSession(
+        handle.session,
+        label: label,
+        base: base,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      );
+      return multi as PromptResult<T>;
+    }
     final result = await promptProjectionFilesystemPickerWithSession(
       handle.session,
       label: label,
@@ -422,6 +470,10 @@ final class ThemeFilesystemPrompt<T> {
         '$label browser. Enter runs an action, then confirms the reviewed entry.',
         'Enter runs an action',
       ),
+      ThemeFilesystemKind.filesPicker => (
+        '$label browser. Numbers toggle files or open directories; Enter reviews the selection.',
+        'Enter reviews the selection',
+      ),
       ThemeFilesystemKind.ipAddress => (
         '$label numeric address entry. Enter validates the address.',
         'Enter validates the address',
@@ -464,6 +516,7 @@ final class ThemeFilesystemPrompt<T> {
     ThemeFilesystemKind.path => 'Enter reviews the path',
     ThemeFilesystemKind.filePicker ||
     ThemeFilesystemKind.directoryPicker => 'Enter runs an action',
+    ThemeFilesystemKind.filesPicker => 'Enter reviews the selection',
     ThemeFilesystemKind.url => 'Enter validates the URL',
     _ => 'Enter validates the address',
   };

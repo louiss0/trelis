@@ -185,7 +185,7 @@ void main() {
         await File(path.join(root.path, 'answer.txt')).writeAsString('data');
         final transcript = TextInputTranscript();
         final result = await runFile(
-          'choose 1\r\r',
+          '1\r\r',
           transcript: transcript,
           base: root.path,
         );
@@ -197,7 +197,7 @@ void main() {
             )
             .toList();
         expect(submissions.length, 2);
-        expect(submissions.first.text, 'choose 1');
+        expect(submissions.first.text, '1');
         expect(submissions.last.text, isEmpty);
         expect(
           transcript.events.first.kind,

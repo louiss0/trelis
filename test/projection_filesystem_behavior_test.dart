@@ -157,8 +157,8 @@ void main() {
       await Directory(path.join(root.path, 'folder')).create();
       await File(path.join(root.path, '.hidden')).writeAsString('hidden');
       final surface = _FakeSurface([
-        ..._line('hidden'),
-        ..._line('choose 1'),
+        ..._line('/hidden'),
+        ..._line('1'),
         const PromptKeyEvent(PromptSurfaceKey.enter),
       ], interaction: PromptSurfaceInteraction.linear);
 
@@ -186,12 +186,12 @@ void main() {
       expect(
         browsing.completionCandidates.map((candidate) => candidate.text),
         containsAll(<String>[
-          'open',
-          'choose',
-          'path',
-          'parent',
-          'refresh',
-          'hidden',
+          '/parent',
+          '/refresh',
+          '/hidden',
+          '/links',
+          '/next',
+          '/previous',
         ]),
       );
       final shown = surface.projections.firstWhere(
@@ -214,25 +214,22 @@ void main() {
         await Directory(path.join(root.path, 'folder')).create();
         await File(path.join(root.path, 'answer.txt')).writeAsString('data');
         final surface = _FakeSurface([
-          ..._line('choose 2'),
-          ..._line('choose 1'),
+          ..._line('1'),
+          ..._line('/select'),
           const PromptKeyEvent(PromptSurfaceKey.enter),
         ], interaction: PromptSurfaceInteraction.linear);
 
         final result = await ProjectionFilesystemPicker(
-          'File',
+          'Directory',
           base: root.path,
-          target: 'file',
+          target: 'directory',
         ).prompt(surface);
 
-        expect(
-          (result as Accepted<String>).value,
-          path.join(root.path, 'answer.txt'),
-        );
+        expect((result as Accepted<String>).value, root.path);
         expect(
           surface.projections.any(
             (projection) => projection.notices.any(
-              (notice) => notice.text.contains('target must be a file'),
+              (notice) => notice.text.contains('target must be a directory'),
             ),
           ),
           isTrue,
@@ -302,8 +299,8 @@ void main() {
             .writeAsString('old');
         final surface = _FakeSurface(
           [
-            ..._line('choose 1'),
-            ..._line('choose 1'),
+            ..._line('1'),
+            ..._line('1'),
             const PromptKeyEvent(PromptSurfaceKey.enter),
           ],
           interaction: PromptSurfaceInteraction.linear,
@@ -337,7 +334,7 @@ void main() {
           .writeAsString('data');
       var removed = false;
       final surface = _FakeSurface(
-        [..._line('choose 1'), const PromptKeyEvent(PromptSurfaceKey.enter)],
+        [..._line('1'), const PromptKeyEvent(PromptSurfaceKey.enter)],
         interaction: PromptSurfaceInteraction.linear,
         onPresent: (projection) {
           if (!removed &&
@@ -455,8 +452,8 @@ void main() {
           (Directory.current.path, path.dirname(Directory.current.path)),
         ]) {
           final surface = _FakeSurface([
-            ..._line('parent'),
-            ..._line('choose'),
+            ..._line('/parent'),
+            ..._line('/select'),
             const PromptKeyEvent(PromptSurfaceKey.enter),
           ], interaction: PromptSurfaceInteraction.linear);
 
@@ -479,9 +476,9 @@ void main() {
       final linked = path.join(browser.path, 'linked');
       await _directoryLink(linked, target.path);
       final surface = _FakeSurface([
-        ..._line('open 1'),
-        ..._line('open 1 links'),
-        ..._line('choose'),
+        ..._line('1'),
+        ..._line('/links 1'),
+        ..._line('/select'),
         const PromptKeyEvent(PromptSurfaceKey.enter),
       ], interaction: PromptSurfaceInteraction.linear);
 
@@ -504,8 +501,8 @@ void main() {
       final loop = path.join(root.path, 'loop');
       await _directoryLink(loop, root.path);
       final cycleSurface = _FakeSurface([
-        ..._line('open 2 links'),
-        ..._line('choose'),
+        ..._line('/links 2'),
+        ..._line('/select'),
         const PromptKeyEvent(PromptSurfaceKey.enter),
       ], interaction: PromptSurfaceInteraction.linear);
       final cycle = await ProjectionFilesystemPicker(
@@ -521,6 +518,227 @@ void main() {
         ),
         isTrue,
       );
+    });
+
+    test('rich cursor navigation reviews the focused file with arrows', () async {
+      final root = await Directory.systemTemp.createTemp('projection-cursor-');
+      addTearDown(() => root.delete(recursive: true));
+      await File(path.join(root.path, 'alpha.txt')).writeAsString('data');
+      await File(path.join(root.path, 'beta.txt')).writeAsString('data');
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.arrowDown),
+        PromptKeyEvent(PromptSurfaceKey.arrowUp),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+      ]);
+
+      final result = await ProjectionFilesystemPicker(
+        'File',
+        base: root.path,
+        target: 'file',
+      ).prompt(surface);
+
+      expect(
+        (result as Accepted<String>).value,
+        path.join(root.path, 'alpha.txt'),
+      );
+      expect(
+        surface.projections.any(
+          (projection) =>
+              projection.stage == FilesystemProjectionStage.browse &&
+              projection.focusReference == 2,
+        ),
+        isTrue,
+      );
+      expect(surface.projections.last.submission?.accepted, isTrue);
+    });
+
+    test('rich type-ahead jumps focus to the next prefix match', () async {
+      final root = await Directory.systemTemp.createTemp('projection-jump-');
+      addTearDown(() => root.delete(recursive: true));
+      await File(path.join(root.path, 'alpha.txt')).writeAsString('data');
+      await File(path.join(root.path, 'beta.txt')).writeAsString('data');
+      final surface = _FakeSurface([
+        const PromptTextEvent('b'),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+      ]);
+
+      final result = await ProjectionFilesystemPicker(
+        'File',
+        base: root.path,
+        target: 'file',
+      ).prompt(surface);
+
+      expect(
+        (result as Accepted<String>).value,
+        path.join(root.path, 'beta.txt'),
+      );
+      expect(
+        surface.projections.any(
+          (projection) =>
+              projection.focusReference == 2 &&
+              projection.typeAheadPrefix == 'b',
+        ),
+        isTrue,
+      );
+    });
+
+    test('rich slash command line opens, edits and runs parent', () async {
+      final root = await Directory.systemTemp.createTemp('projection-slash-');
+      addTearDown(() => root.delete(recursive: true));
+      final nested = await Directory(path.join(root.path, 'nested')).create();
+      final surface = _FakeSurface([
+        const PromptTextEvent('/'),
+        const PromptTextEvent('p'),
+        const PromptTextEvent('a'),
+        const PromptTextEvent('r'),
+        const PromptTextEvent('e'),
+        const PromptTextEvent('n'),
+        const PromptTextEvent('t'),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+        const PromptKeyEvent(PromptSurfaceKey.escape),
+      ]);
+
+      final result = await ProjectionFilesystemPicker(
+        'File',
+        base: nested.path,
+        target: 'file',
+      ).prompt(surface);
+
+      expect(result, isA<Cancelled<String>>());
+      expect(
+        surface.projections.any(
+          (projection) =>
+              projection.editor != null &&
+              (projection.editor!.editable.beforeCaret.value +
+                      projection.editor!.editable.afterCaret.value)
+                  .contains('/parent'),
+        ),
+        isTrue,
+      );
+      expect(
+        surface.projections.any(
+          (projection) => projection.currentDirectory == root.path,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rich right arrow descends and left arrow returns to the parent', () async {
+      final root = await Directory.systemTemp.createTemp('projection-arrows-');
+      addTearDown(() => root.delete(recursive: true));
+      await Directory(path.join(root.path, 'folder')).create();
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.arrowRight),
+        PromptKeyEvent(PromptSurfaceKey.arrowLeft),
+        PromptKeyEvent(PromptSurfaceKey.escape),
+      ]);
+
+      final result = await ProjectionFilesystemPicker(
+        'File',
+        base: root.path,
+        target: 'file',
+      ).prompt(surface);
+
+      expect(result, isA<Cancelled<String>>());
+      final directories = surface.projections
+          .map((projection) => projection.currentDirectory)
+          .toSet();
+      expect(directories, contains(path.join(root.path, 'folder')));
+      expect(directories, contains(root.path));
+    });
+
+    test('filesPicker toggles accumulate in selection order through review', () async {
+      final root = await Directory.systemTemp.createTemp('projection-multi-');
+      addTearDown(() => root.delete(recursive: true));
+      final alpha = path.join(root.path, 'alpha.txt');
+      final beta = path.join(root.path, 'beta.txt');
+      await File(alpha).writeAsString('data');
+      await File(beta).writeAsString('data');
+      await Directory(path.join(root.path, 'folder')).create();
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.arrowDown),
+        PromptTextEvent(' '),
+        PromptKeyEvent(PromptSurfaceKey.arrowUp),
+        PromptTextEvent(' '),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+        PromptKeyEvent(PromptSurfaceKey.enter),
+      ]);
+
+      final result = await ProjectionFilesPicker(
+        'Files',
+        base: root.path,
+      ).prompt(surface);
+
+      expect((result as Accepted<List<String>>).value, [beta, alpha]);
+      expect(
+        surface.projections.any(
+          (projection) =>
+              projection.stage == FilesystemProjectionStage.review &&
+              projection.selectedPaths.length == 2,
+        ),
+        isTrue,
+      );
+    });
+
+    test('filesPicker acceptance blocks when a selected path vanishes', () async {
+      final root = await Directory.systemTemp.createTemp('projection-vanish-');
+      addTearDown(() => root.delete(recursive: true));
+      final file = await File(path.join(root.path, 'alpha.txt'))
+          .writeAsString('data');
+      var removed = false;
+      final surface = _FakeSurface(
+        const [
+          PromptTextEvent(' '),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+        ],
+        onPresent: (projection) {
+          if (!removed &&
+              projection.notices.any(
+                (notice) => notice.text.startsWith('Review 1 selected file'),
+              )) {
+            removed = true;
+            file.deleteSync();
+          }
+        },
+      );
+
+      final result = await ProjectionFilesPicker(
+        'Files',
+        base: root.path,
+      ).prompt(surface);
+
+      expect(removed, isTrue);
+      expect(result, isA<InputEnded<List<String>>>());
+      expect(
+        surface.projections.any(
+          (projection) => projection.notices.any(
+            (notice) => notice.text.contains('Cannot accept the selection'),
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('linear filesPicker toggles with numbers and submits on bare enter', () async {
+      final root = await Directory.systemTemp.createTemp('projection-linmulti-');
+      addTearDown(() => root.delete(recursive: true));
+      final alpha = path.join(root.path, 'alpha.txt');
+      await File(alpha).writeAsString('data');
+      final surface = _FakeSurface([
+        ..._line('1'),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+
+      final result = await ProjectionFilesPicker(
+        'Files',
+        base: root.path,
+      ).prompt(surface);
+
+      expect((result as Accepted<List<String>>).value, [alpha]);
     });
 
     test('constructor validation preserves path and picker contracts', () {

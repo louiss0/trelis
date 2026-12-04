@@ -1136,6 +1136,29 @@ abstract class StructuralTheme {
     ).prompt,
   );
 
+  /// Browses for any number of existing files. Space toggles the focused
+  /// file in rich interaction, numbers toggle in linear interaction, and
+  /// Enter reviews the whole selection before the selection-order list is
+  /// returned.
+  ThemePrompt<List<String>> filesPicker(
+    String label, {
+    String? base,
+    ComponentColors colors = const ComponentColors(),
+    InstructionDisplay instructions = InstructionDisplay.themeDefault,
+    List<String> supplementaryHelp = const [],
+  }) => _prompt(
+    ThemeFilesystemPrompt.filesPicker(
+      label,
+      io: _io,
+      session: _owner,
+      structure: structure,
+      base: base,
+      colors: colors,
+      instructions: instructions,
+      supplementaryHelp: supplementaryHelp,
+    ).prompt,
+  );
+
   // Key capture.
 
   ThemePrompt<KeyGesture> keypress(

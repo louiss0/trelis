@@ -7,6 +7,13 @@ part of 'text_input.dart';
 /// geometry, live-row painting, modal help and resize coordination. Behavior
 /// across the seam submits semantic filesystem projections only.
 final class ProjectionFilesystemSessionAdapter implements PromptSurface {
+  /// Browser kinds decode navigation gestures (arrows, paging, home/end)
+  /// rather than entry-editing control keys; PathInput keeps line editing.
+  static const _browserDecoding = PromptInputDecoding(
+    gestureChords: true,
+    editingControlKeys: false,
+  );
+
   ProjectionFilesystemSessionAdapter({
     required StringSink output,
     required SharedTerminalReader keys,
@@ -130,9 +137,17 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
     try {
       final key = await runtime.keys.next();
       if (key == null) return const PromptInputEndedEvent();
-      final event = decodePromptInputKey(key);
+      final event = decodePromptInputKey(
+        key,
+        _browser ? _browserDecoding : const PromptInputDecoding(),
+      );
+      final editing =
+          !_browser ||
+          interaction != PromptSurfaceInteraction.rich ||
+          _projection?.editor != null;
       if (event is PromptKeyEvent &&
           event.key == PromptSurfaceKey.enter &&
+          editing &&
           !_helpActive) {
         runtime.write(() {
           if (_rich) _finishLiveRows();
@@ -214,26 +229,45 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
     runtime.output.write('\r\x1b[2K\n');
   }
 
+  static const _richWindowSize = 10;
+
+  bool get _multi => kind == FilesystemProjectionKind.filesPicker;
+
   void _drawBrowsing(FilesystemProjection projection) {
     final spine = _spine!;
     spine.width = _width;
     spine.reset(runtime.output);
+    final targetDescription = _multi
+        ? 'existing files; Space toggles, Enter reviews the selection'
+        : projection.target == 'directory'
+        ? 'one existing directory; descend and run /select to choose'
+        : 'one existing file';
     spine.opening(
       runtime.output,
       title: '$label.',
-      body:
-          'Current directory: ${projection.currentDirectory}. Existing ${projection.target} required.',
+      body: 'Current directory: ${projection.currentDirectory}. $targetDescription.',
       foreground: colors.foreground,
       bodyForeground: colors.foreground,
     );
+    if (_rich) {
+      spine.write(
+        runtime.output,
+        'Up/Down navigate; Right opens a directory; Left or /parent moves up. Type / for commands. F1 help; Escape cancels; Ctrl+C interrupts.',
+        foreground: colors.muted,
+      );
+    } else {
+      spine.write(
+        runtime.output,
+        'Type an entry number and press Enter to activate it. Commands: /parent, /refresh, /hidden, /links N${projection.target == 'directory' && !_multi ? ', /select' : ''}, /next, /previous.',
+        foreground: colors.muted,
+      );
+    }
+    final selectionNote = _multi
+        ? ' Selected: ${projection.selectedPaths.length}.'
+        : '';
     spine.write(
       runtime.output,
-      'Open N opens a directory; Choose N chooses an entry${projection.target == 'directory' ? '; Choose selects the current directory' : ''}. Path enters a literal path. Parent, Refresh, Hidden toggle are available.',
-      foreground: colors.muted,
-    );
-    spine.write(
-      runtime.output,
-      'Hidden entries: ${projection.showHidden ? 'shown' : 'hidden'}. Links require explicit per-open approval. The base is not a sandbox.',
+      'Hidden entries: ${projection.showHidden ? 'shown' : 'hidden'}. Links require explicit per-open approval. The base is not a sandbox.$selectionNote',
       foreground: colors.warning,
       closes: true,
       event: StageEvent.warning,
@@ -248,12 +282,82 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
       );
       return;
     }
-    for (final entry in projection.entries) {
+    final entries = projection.entries;
+    if (entries.isEmpty) {
       spine.write(
         runtime.output,
-        '${entry.reference}. ${entry.name} [${entry.type}]',
-        foreground: colors.foreground,
+        'No entries.',
+        foreground: colors.muted,
       );
+      return;
+    }
+    final typeAhead = projection.typeAheadPrefix;
+    if (_rich && typeAhead.isNotEmpty) {
+      spine.write(
+        runtime.output,
+        'Jump: $typeAhead',
+        foreground: colors.muted,
+        event: StageEvent.state,
+      );
+    }
+    final focus = projection.focusReference;
+    final List<FilesystemBrowsingEntry> shown;
+    if (_rich) {
+      if (entries.length <= _richWindowSize) {
+        shown = entries;
+      } else {
+        final focusedIndex = focus < 1 ? 0 : focus - 1;
+        var start = focusedIndex - _richWindowSize ~/ 2;
+        if (start < 0) start = 0;
+        if (start + _richWindowSize > entries.length) {
+          start = entries.length - _richWindowSize;
+        }
+        shown = entries.sublist(start, start + _richWindowSize);
+        if (start > 0) {
+          spine.write(
+            runtime.output,
+            '↑ $start more',
+            foreground: colors.muted,
+          );
+        }
+      }
+    } else {
+      final pageSize = projection.pageSize;
+      final pages = (entries.length + pageSize - 1) ~/ pageSize;
+      spine.write(
+        runtime.output,
+        'Page ${projection.page + 1} of $pages.',
+        foreground: colors.muted,
+        event: StageEvent.state,
+      );
+      shown = entries
+          .skip(projection.page * pageSize)
+          .take(pageSize)
+          .toList();
+    }
+    final focusMarker = _structureAscii(profile) ? '> ' : '❯ ';
+    for (final entry in shown) {
+      final focused = _rich && entry.reference == focus;
+      final toggle = _multi && entry.type == 'file'
+          ? projection.selectedPaths.contains(entry.path)
+              ? '[x] '
+              : '[ ] '
+          : '';
+      spine.write(
+        runtime.output,
+        '${focused ? focusMarker : ''}${entry.reference}. $toggle${entry.name} [${entry.type}]',
+        foreground: focused ? colors.accent : colors.foreground,
+      );
+    }
+    if (_rich && entries.length > _richWindowSize) {
+      final lastShown = shown.last.reference;
+      if (lastShown < entries.length) {
+        spine.write(
+          runtime.output,
+          '↓ ${entries.length - lastShown} more',
+          foreground: colors.muted,
+        );
+      }
     }
   }
 
@@ -295,12 +399,19 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
   /// renderer-owned here.
   void _repaintRich() {
     final projection = _projection;
-    final editor = projection?.editor;
     if (projection == null ||
-        editor == null ||
-        !editor.visible ||
         projection.helpActive ||
         (projection.submission?.accepted ?? false)) {
+      return;
+    }
+    // Rich browsing is a cursor-driven frame: the whole listing repaints in
+    // place so focus movement, windowing, toggles and type-ahead stay visible
+    // even when no command line is open.
+    if (_browser && projection.stage == FilesystemProjectionStage.browse) {
+      _drawBrowsing(projection);
+    }
+    final editor = projection.editor;
+    if (editor == null || !editor.visible) {
       return;
     }
     final output = runtime.output;
@@ -499,13 +610,17 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
         return;
       }
       _writeValidation(projection);
-      if (projection.redrawBrowsing) _drawBrowsing(projection);
+      if (projection.redrawBrowsing && !_rich) _drawBrowsing(projection);
       if (dismissalContinues) return;
       if (_rich) {
-        // Rich editing repaints in place whenever semantic editing state is
-        // present. Notice-only stage transitions deliberately do not repaint a
-        // stale row.
-        if (editor != null && editor.visible) {
+        // Rich browsing repaints the whole listing frame in place whenever
+        // browsing state is present; the command line or review editor row is
+        // painted below it. Notice-only stage transitions deliberately do not
+        // repaint a stale row.
+        final browsing = _browser &&
+            projection.stage == FilesystemProjectionStage.browse &&
+            projection.redrawBrowsing;
+        if ((editor != null && editor.visible) || browsing) {
           runtime.repaintPrompt();
         } else if (previous?.editor != null && editor == null) {
           // A notice-only projection follows an Enter key whose editable row
@@ -666,6 +781,74 @@ Future<PromptResult<String>> promptProjectionFilesystemPickerWithSession(
       } else if (result is Interrupted<String>) {
         transcript._event(TextInputPresentationEventKind.interrupted);
       } else if (result is InputEnded<String>) {
+        transcript._event(TextInputPresentationEventKind.inputEnded);
+      }
+    }
+    return result;
+  } finally {
+    adapter.finish();
+  }
+});
+
+/// Runs projection-based filesPicker behavior through the owned session.
+Future<PromptResult<List<String>>> promptProjectionFilesPickerWithSession(
+  TerminalSession session, {
+  required String label,
+  String? base,
+  List<String> supplementaryHelp = const [],
+  required ColorTheme colors,
+  required PromptStructure structure,
+}) => session._promptRunner<List<String>>((
+  source,
+  mode, {
+  outputProfile,
+  keys,
+  session,
+}) async {
+  final scripted = source as ScriptedInput;
+  final effectiveProfile = _effectiveOutputProfile(scripted, outputProfile);
+  final resolution = resolveProjectionInteraction(
+    profile: effectiveProfile,
+    mode: mode,
+    screenReader: session?._screenReader == true,
+  );
+  final interaction = resolution.interaction;
+  if (interaction == null) {
+    return Unavailable<List<String>>(resolution.unavailableReason!);
+  }
+  final capturedBase = base ?? Directory.current.path;
+  final behavior = ProjectionFilesPicker(
+    label,
+    base: capturedBase,
+    supplementaryHelp: supplementaryHelp,
+  );
+  final adapter = ProjectionFilesystemSessionAdapter(
+    output: scripted.output,
+    keys: keys!,
+    session: session,
+    profile: effectiveProfile,
+    resizeObserver: scripted.resizeObserver,
+    colors: colors,
+    structure: structure,
+    interaction: interaction,
+    label: label,
+    kind: FilesystemProjectionKind.filesPicker,
+    base: capturedBase,
+    target: 'file',
+    allowNonexistent: false,
+    transcript: scripted.transcript,
+  );
+  adapter.open();
+  adapter.runtime.startRendering();
+  try {
+    final result = await behavior.prompt(adapter);
+    final transcript = scripted.transcript;
+    if (transcript != null) {
+      if (result is Cancelled<List<String>>) {
+        transcript._event(TextInputPresentationEventKind.cancelled);
+      } else if (result is Interrupted<List<String>>) {
+        transcript._event(TextInputPresentationEventKind.interrupted);
+      } else if (result is InputEnded<List<String>>) {
         transcript._event(TextInputPresentationEventKind.inputEnded);
       }
     }
