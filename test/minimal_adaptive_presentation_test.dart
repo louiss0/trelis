@@ -5,7 +5,11 @@ import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/themes/minimal_presentation.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// Independent authored values for the Minimal adaptive defaults.
 ///
@@ -187,7 +191,7 @@ void main() {
         () async {
           final output = StringBuffer();
           final tracer = MinimalPresentationTracer(
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('Ada\r'),
               output: output,
               profile: _richProfile,
@@ -493,7 +497,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final tracer = MinimalPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: OutputProfile(
@@ -626,7 +630,7 @@ Future<String> _renderChoice({
 }) async {
   final output = StringBuffer();
   final tracer = MinimalPresentationTracer(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(' \r'),
       output: output,
       profile: profile ?? _richProfile,

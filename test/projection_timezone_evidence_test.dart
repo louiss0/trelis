@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:trelis/src/presentation.dart';
 import 'package:trelis/src/prompt_surface.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 final class _FakeSurface implements PromptSurface {
   _FakeSurface(
@@ -178,23 +183,13 @@ void main() {
   });
 
   group('projection TimezoneSelect session evidence', () {
-    Future<PromptResult<String>> timezonePrompt(
-      TerminalSession session, {
-      required bool projection,
-    }) {
-      if (projection) {
-        return promptProjectionTimezoneSelectWithSession(
-          session,
-          label: 'Zone',
-          colors: ColorThemes.terminalDefault,
-          structure: PromptStructure.plain,
-        );
-      }
-      return TimezoneSelect(
-        'Zone',
+    Future<PromptResult<String>> timezonePrompt(TerminalSession session) {
+      return promptProjectionTimezoneSelectWithSession(
+        session,
+        label: 'Zone',
         colors: ColorThemes.terminalDefault,
         structure: PromptStructure.plain,
-      ).prompt(session: session);
+      );
     }
 
     test('transcript records timezone results, reference submission and acceptance', () async {
@@ -241,13 +236,13 @@ void main() {
       expect(accepted.text, 'America/New York');
     });
 
-    test('rich resize repaint is byte-parity with legacy through centralized machinery', () async {
+    test('rich resize repaint uses centralized machinery', () async {
       final profile = OutputProfile(
         cursor: CapabilitySupport.supported,
         geometry: OutputGeometry.fixed(columns: 40, rows: 10),
       );
 
-      Future<String> runResize({required bool projection}) async {
+      Future<String> runResize() async {
         final input = StreamController<String>();
         final resized = StreamController<void>();
         final output = StringBuffer();
@@ -257,7 +252,7 @@ void main() {
         );
         await TerminalSession.run(
           (session) async {
-            final prompt = timezonePrompt(session, projection: projection);
+            final prompt = timezonePrompt(session);
             await pumpEventQueue();
             resized.add(null);
             await pumpEventQueue();
@@ -277,57 +272,57 @@ void main() {
         return output.toString();
       }
 
-      final legacy = await runResize(projection: false);
-      final projection = await runResize(projection: true);
-      expect(projection, legacy);
+      final output = await runResize();
       expect(
-        'America/New York'.allMatches(projection).length,
+        'America/New York'.allMatches(output).length,
         greaterThan(1),
         reason: 'the resize observation repaints through the shared renderer',
       );
     });
 
-    test(
-      'linear modal help coordinates deferred feedback in legacy order',
-      () async {
-        Future<String> runModal({required bool projection}) async {
-          final input = StreamController<String>();
-          final output = StringBuffer();
-          await TerminalSession.run(
-            (session) async {
-              final spinner = Spinner('Index')..start(session: session);
-              final prompt = timezonePrompt(session, projection: projection);
-              await Future<void>.delayed(Duration.zero);
-              input.add('\x1bOP');
-              await Future<void>.delayed(Duration.zero);
-              spinner.update('reading cache');
-              input.add('\x1bUS/Eastern\r105\r');
-              await input.close();
-              final result = await prompt;
-              expect((result as Accepted<String>).value, 'America/New_York');
-              spinner.finish(FeedbackOutcome.completed);
-            },
-            source: ScriptedInput(
-              input.stream,
-              output,
-              outputProfile: const OutputProfile(),
-            ),
-            mode: PromptMode.linear,
-          );
-          return output.toString();
-        }
+    test('linear modal help defers feedback until help is dismissed', () async {
+      Future<String> runModal() async {
+        final input = StreamController<String>();
+        final output = StringBuffer();
+        await TerminalSession.run(
+          (session) async {
+            final spinner = Spinner('Index')..start(session: session);
+            final prompt = timezonePrompt(session);
+            await Future<void>.delayed(Duration.zero);
+            input.add('\x1bOP');
+            await Future<void>.delayed(Duration.zero);
+            spinner.update('reading cache');
+            input.add('\x1bUS/Eastern\r105\r');
+            await input.close();
+            final result = await prompt;
+            expect((result as Accepted<String>).value, 'America/New_York');
+            spinner.finish(FeedbackOutcome.completed);
+          },
+          source: ScriptedInput(
+            input.stream,
+            output,
+            outputProfile: const OutputProfile(),
+          ),
+          mode: PromptMode.linear,
+        );
+        return output.toString();
+      }
 
-        final legacy = await runModal(projection: false);
-        final projection = await runModal(projection: true);
-        expect(projection, legacy);
-        expect(projection, contains('Index: reading cache'));
-      },
-    );
+      final output = await runModal();
+      final help = output.indexOf('Help:');
+      final dismissed = output.indexOf('Help dismissed.');
+      final update = output.indexOf('Index: reading cache');
+      final completed = output.indexOf('Index: completed');
+      expect(help, isNonNegative);
+      expect(dismissed, greaterThan(help));
+      expect(update, greaterThan(dismissed));
+      expect(completed, greaterThan(update));
+    });
 
     test(
-      'rich feedback coexistence repaints the timezone frame in legacy order',
+      'rich feedback coexistence repaints the timezone frame in session order',
       () async {
-        Future<String> runRichFeedback({required bool projection}) async {
+        Future<String> runRichFeedback() async {
           final input = StreamController<String>();
           final output = StringBuffer();
           final profile = OutputProfile(
@@ -337,7 +332,7 @@ void main() {
           await TerminalSession.run(
             (session) async {
               final spinner = Spinner('Index')..start(session: session);
-              final prompt = timezonePrompt(session, projection: projection);
+              final prompt = timezonePrompt(session);
               await Future<void>.delayed(Duration.zero);
               input.add('US/Eastern\r');
               await Future<void>.delayed(Duration.zero);
@@ -354,11 +349,13 @@ void main() {
           return output.toString();
         }
 
-        final legacy = await runRichFeedback(projection: false);
-        final projection = await runRichFeedback(projection: true);
-        expect(projection, legacy);
-        expect(projection, contains('America/New York'));
-        expect(projection, contains('[status] - Index: checking'));
+        final output = await runRichFeedback();
+        expect(output, contains('America/New York'));
+        expect(output, contains('[status] - Index: checking'));
+        expect(
+          output.indexOf('America/New York'),
+          lessThan(output.indexOf('[status] - Index: checking')),
+        );
       },
     );
   });

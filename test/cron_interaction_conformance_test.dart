@@ -1,9 +1,11 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 import 'support/bounded_wait.dart';
+import 'support/projection_cron_input_fixture.dart';
 
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -34,7 +36,7 @@ void main() {
       budget: 2000000,
     );
     final result =
-        CronInput(
+        projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: longConfig,
@@ -66,7 +68,7 @@ void main() {
         budget: 2000000,
       );
       final result =
-          CronInput(
+          projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: longConfig,
@@ -100,7 +102,7 @@ void main() {
     );
     final expression = '${'59,' * 1300}59 0 31 2 *';
     final result =
-        CronInput(
+        projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           initialValue: expression,
@@ -137,7 +139,7 @@ void main() {
         budget: 2000000,
       );
       final result =
-          CronInput(
+          projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: longConfig,
@@ -164,7 +166,7 @@ void main() {
   test('invalid linear draft remains editable and can be submitted', () async {
     final output = StringBuffer();
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: config(),
@@ -180,7 +182,7 @@ void main() {
   });
   test('end of stream during review does not accept a draft', () async {
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: config(),
@@ -192,7 +194,7 @@ void main() {
   });
   test('rich review interruption does not accept a draft', () async {
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: config(),

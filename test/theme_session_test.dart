@@ -4,7 +4,12 @@ import 'package:test/test.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_session.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -407,7 +412,7 @@ void main() {
     'a real prompt and feedback both render through the owned session',
     () async {
       final output = StringBuffer();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: output,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -418,7 +423,7 @@ void main() {
       );
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
       await owner.feedback((handle) async {
         Text('Ready').present(session: handle.session);
@@ -458,7 +463,7 @@ final class _RecordingSink implements StringSink {
   }
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(
     this.input,
     this.output,
@@ -488,13 +493,13 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-TerminalEnvironment _recordingEnvironment(
+IoEnvironment _recordingEnvironment(
   StringSink output,
   List<String> events, {
   Stream<String>? input,
   Object? acquireError,
   Map<String, String?> environment = const <String, String?>{},
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     input ?? const Stream<String>.empty(),
     output,

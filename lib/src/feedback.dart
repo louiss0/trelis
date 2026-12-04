@@ -31,10 +31,10 @@ String _safe(String value) => value.runes.map((c) {
   return String.fromCharCode(c);
 }).join();
 
-OutputProfile _outputProfile({TerminalIo? terminal}) {
+OutputProfile _outputProfile({IoAdapter? terminal}) {
   final t = terminal;
-  if (t is TerminalIoOutputProfile) {
-    final profile = (t as TerminalIoOutputProfile).outputProfile;
+  if (t is IoAdapterOutputProfile) {
+    final profile = (t as IoAdapterOutputProfile).outputProfile;
     return t?.environment['NO_COLOR']?.isNotEmpty == true
         ? profile.copyWith(colorDepth: ColorDepth.none)
         : profile;
@@ -55,7 +55,7 @@ OutputProfile _outputProfile({TerminalIo? terminal}) {
       : const OutputProfile();
 }
 
-StringSink _selectedOutput({StringSink? output, TerminalIo? terminal}) {
+StringSink _selectedOutput({StringSink? output, IoAdapter? terminal}) {
   if (output != null && terminal != null) {
     throw ArgumentError('Specify either output or terminal, not both.');
   }
@@ -65,7 +65,7 @@ StringSink _selectedOutput({StringSink? output, TerminalIo? terminal}) {
 bool _supportsRich({
   required StringSink output,
   required bool? declared,
-  required TerminalIo? terminal,
+  required IoAdapter? terminal,
 }) =>
     declared ??
     terminal?.supportsRich ??
@@ -74,7 +74,7 @@ bool _supportsRich({
 TerminalSessionFeedbackRegion _startInSession(
   TerminalSession session, {
   StringSink? output,
-  TerminalIo? terminal,
+  IoAdapter? terminal,
   PromptMode? mode,
   PromptMode? userPreference,
   PromptMode? applicationPreference,
@@ -210,7 +210,7 @@ final class Text {
 
   void present({
     StringSink? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     TerminalSession? session,
   }) {
     final renderer = themeRenderer;
@@ -362,7 +362,7 @@ final class Progress {
 
   void start({
     StringSink? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     PromptMode? mode,
     PromptMode? userPreference,
     PromptMode? applicationPreference,
@@ -663,7 +663,7 @@ final class Spinner {
 
   void start({
     StringSink? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     PromptMode? mode,
     PromptMode? userPreference,
     PromptMode? applicationPreference,
@@ -1009,7 +1009,7 @@ final class MultiSpinner {
 
   void start({
     StringSink? output,
-    TerminalIo? terminal,
+    IoAdapter? terminal,
     PromptMode? mode,
     PromptMode? userPreference,
     PromptMode? applicationPreference,

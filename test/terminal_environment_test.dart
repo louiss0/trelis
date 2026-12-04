@@ -1,7 +1,13 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -9,7 +15,7 @@ void main() {
     () async {
       final richOutput = StringBuffer();
       final linearOutput = StringBuffer();
-      final rich = TerminalEnvironment.scripted(
+      final rich = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: richOutput,
         profile: OutputProfile(
@@ -19,16 +25,16 @@ void main() {
         ),
         ownershipIdentity: 'rich-output',
       );
-      final linear = TerminalEnvironment.scripted(
+      final linear = IoEnvironment.scripted(
         input: Stream.value('Grace\r'),
         output: linearOutput,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
         ownershipIdentity: 'linear-output',
       );
 
-      final richResult = await TextInput('Name')
+      final richResult = await projectionTextInput('Name')
           .prompt(terminal: rich, mode: PromptMode.rich);
-      final linearResult = await TextInput('Name')
+      final linearResult = await projectionTextInput('Name')
           .prompt(terminal: linear, mode: PromptMode.linear);
 
       expect((richResult as Accepted<String>).value, 'Ada');
@@ -49,12 +55,12 @@ void main() {
       final input = StreamController<String>(onCancel: () => cancellations++);
       final output = StringBuffer();
       input.add('Ada\r');
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: input.stream,
         output: output,
       );
 
-      final result = await TextInput('Name')
+      final result = await projectionTextInput('Name')
           .prompt(terminal: environment, mode: PromptMode.linear);
 
       expect((result as Accepted<String>).value, 'Ada');
@@ -71,14 +77,14 @@ void main() {
   test('explicit ownership transfer closes the caller stream once', () async {
     var cancellations = 0;
     final input = StreamController<String>(onCancel: () => cancellations++);
-    final environment = TerminalEnvironment.scripted(
+    final environment = IoEnvironment.scripted(
       input: input.stream,
       output: StringBuffer(),
       closeInput: input.close,
     );
     input.add('Ada\r');
 
-    final result = await TextInput('Name')
+    final result = await projectionTextInput('Name')
         .prompt(terminal: environment, mode: PromptMode.linear);
 
     expect((result as Accepted<String>).value, 'Ada');
@@ -96,13 +102,13 @@ void main() {
         output: StringBuffer(),
         acquireError: acquisitionFailure,
       );
-      final environment = TerminalEnvironment.custom(
+      final environment = IoEnvironment.custom(
         adapter: adapter,
         closeInput: input.close,
       );
 
       await expectLater(
-        TextInput('Name')
+        projectionTextInput('Name')
             .prompt(terminal: environment, mode: PromptMode.linear),
         throwsA(same(acquisitionFailure)),
       );
@@ -122,14 +128,14 @@ void main() {
         output: StringBuffer(),
         restoreError: restorationFailure,
       );
-      final environment = TerminalEnvironment.custom(
+      final environment = IoEnvironment.custom(
         adapter: adapter,
         closeInput: input.close,
       );
       input.add('Grace\r');
 
       await expectLater(
-        TextInput('Name')
+        projectionTextInput('Name')
             .prompt(terminal: environment, mode: PromptMode.linear),
         throwsA(same(restorationFailure)),
       );
@@ -140,7 +146,7 @@ void main() {
   );
 
   test('native output resolves a declared 256-colour terminal', () {
-    final profile = TerminalEnvironment.nativeProfile(
+    final profile = IoEnvironment.nativeProfile(
       hasTerminal: true,
       supportsRich: true,
       term: 'xterm-256color',
@@ -211,7 +217,7 @@ void main() {
             depth: ColorDepth.none,
           ),
         ]) {
-          final profile = TerminalEnvironment.nativeProfile(
+          final profile = IoEnvironment.nativeProfile(
             hasTerminal: true,
             supportsRich: rich,
             term: observation.term,
@@ -235,7 +241,7 @@ void main() {
       (hasTerminal: true, term: 'dumb', disabled: false),
       (hasTerminal: true, term: 'xterm-256color', disabled: true),
     ]) {
-      final profile = TerminalEnvironment.nativeProfile(
+      final profile = IoEnvironment.nativeProfile(
         hasTerminal: restriction.hasTerminal,
         supportsRich: true,
         term: restriction.term,
@@ -249,7 +255,7 @@ void main() {
   });
 
   test('redirected native output declares no unsuitable capabilities', () {
-    final profile = TerminalEnvironment.nativeProfile(
+    final profile = IoEnvironment.nativeProfile(
       hasTerminal: false,
       supportsRich: true,
       term: 'xterm-256color',
@@ -267,12 +273,12 @@ void main() {
     'an explicit scripted profile override changes rich capability',
     () async {
       final output = StringBuffer();
-      final base = TerminalEnvironment.scripted(
+      final base = IoEnvironment.scripted(
         input: Stream.value('Ada\r'),
         output: output,
         profile: const OutputProfile(cursor: CapabilitySupport.unsupported),
       );
-      final overridden = TerminalEnvironment.custom(
+      final overridden = IoEnvironment.custom(
         adapter: base,
         profile: OutputProfile(
           cursor: CapabilitySupport.supported,
@@ -280,7 +286,7 @@ void main() {
         ),
       );
 
-      final result = await TextInput('Name')
+      final result = await projectionTextInput('Name')
           .prompt(terminal: overridden, mode: PromptMode.rich);
 
       expect((result as Accepted<String>).value, 'Ada');
@@ -291,16 +297,16 @@ void main() {
 
   test('a redirected native profile makes rich output unavailable', () async {
     final output = StringBuffer();
-    final environment = TerminalEnvironment.scripted(
+    final environment = IoEnvironment.scripted(
       input: Stream.value('Ada\r'),
       output: output,
-      profile: TerminalEnvironment.nativeProfile(
+      profile: IoEnvironment.nativeProfile(
         hasTerminal: false,
         supportsRich: true,
       ),
     );
 
-    final result = await TextInput('Name')
+    final result = await projectionTextInput('Name')
         .prompt(terminal: environment, mode: PromptMode.rich);
 
     expect(result, isA<Unavailable<String>>());
@@ -314,13 +320,13 @@ void main() {
       output: StringBuffer(),
       ownershipIdentity: shared,
     );
-    final first = TerminalEnvironment.custom(adapter: adapter);
-    final second = TerminalEnvironment.custom(adapter: adapter);
+    final first = IoEnvironment.custom(adapter: adapter);
+    final second = IoEnvironment.custom(adapter: adapter);
 
     expect(first.ownershipIdentity, same(shared));
     expect(second.ownershipIdentity, same(shared));
     expect(
-      TerminalEnvironment.custom(
+      IoEnvironment.custom(
         adapter: adapter,
         ownershipIdentity: 'override',
       ).ownershipIdentity,
@@ -345,7 +351,7 @@ void main() {
     final undeclaredOutput = StringBuffer();
 
     Text('Ready', colors: colors).present(
-      terminal: TerminalEnvironment.scripted(
+      terminal: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: declaredOutput,
         profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -379,7 +385,7 @@ void main() {
         border: const TerminalColor.terminalDefault(),
       ),
     ).present(
-      terminal: TerminalEnvironment.scripted(
+      terminal: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: output,
         profile: const OutputProfile(colorDepth: ColorDepth.rgb),
@@ -419,7 +425,7 @@ void main() {
   );
 }
 
-final class FailingTerminalIo implements TerminalIo, TerminalOwnershipIdentity {
+final class FailingTerminalIo implements IoAdapter, TerminalOwnershipIdentity {
   FailingTerminalIo({
     required this.input,
     required this.output,

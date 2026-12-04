@@ -88,7 +88,7 @@ void main() {
         'SuppliedAnswer',
         'SuppliedTags',
         'ScriptedInput',
-        'TerminalEnvironment',
+        'IoEnvironment',
         'instantiateIoRecipe',
         'nativeThemeDefault',
       ]) {

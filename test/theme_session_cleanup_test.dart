@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_session.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -30,13 +34,14 @@ void main() {
       );
 
       final first = owner.prompt(
-        (handle) => TextInput('First').prompt(session: handle.session),
+        (handle) =>
+            projectionTextInput('First').prompt(session: handle.session),
       );
       await _waitUntil(() => events.contains('cleanup-start'));
 
       final second = owner.prompt((handle) async {
         events.add('second-started');
-        return TextInput('Second').prompt(session: handle.session);
+        return projectionTextInput('Second').prompt(session: handle.session);
       });
       await _pump();
       expect(
@@ -304,14 +309,12 @@ Future<void> _waitUntil(bool Function() predicate) async {
   fail('condition was not met before the test deadline');
 }
 
-TerminalEnvironment _environment(
-  TerminalIo terminal, {
-  Object? ownershipIdentity,
-}) => TerminalEnvironment.custom(
-  adapter: terminal,
-  profile: const OutputProfile(glyphs: GlyphSet.ascii),
-  ownershipIdentity: ownershipIdentity,
-);
+IoEnvironment _environment(IoAdapter terminal, {Object? ownershipIdentity}) =>
+    IoEnvironment.custom(
+      adapter: terminal,
+      profile: const OutputProfile(glyphs: GlyphSet.ascii),
+      ownershipIdentity: ownershipIdentity,
+    );
 
 /// A stream that answers one prompt per subscription and can delay listener
 /// cancellation to hold a period in cleanup.
@@ -392,7 +395,7 @@ final class _GatedSubscription implements StreamSubscription<String> {
   Future<T> asFuture<T>([T? value]) => _inner.asFuture<T>(value);
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events);
 
   @override
@@ -417,7 +420,7 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-final class _FailingTerminal implements TerminalIo {
+final class _FailingTerminal implements IoAdapter {
   _FailingTerminal(this.input, this.output, {this.restoreError});
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:trelis/src/terminal_io.dart' show IoEnvironment;
 import 'package:trelis/trelis.dart';
 
 void main() {
@@ -28,7 +29,7 @@ void main() {
       final io = IoRecipe.scripted(
         input: Stream.value('Ada\r'),
         output: output,
-        profile: TerminalEnvironment.nativeProfile(
+        profile: IoEnvironment.nativeProfile(
           hasTerminal: true,
           supportsRich: false,
           windowsTerminal: true,
@@ -58,7 +59,7 @@ void main() {
       '$restricted output remains colourless with an explicit palette',
       () async {
         final output = StringBuffer();
-        final profile = TerminalEnvironment.nativeProfile(
+        final profile = IoEnvironment.nativeProfile(
           hasTerminal: restricted != 'redirected',
           supportsRich: false,
           term: restricted == 'dumb' ? 'dumb' : '',

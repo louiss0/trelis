@@ -26,26 +26,16 @@ import 'state_help_presentation.dart'
 import 'terminal_io.dart';
 import 'text_input.dart'
     show
-        DirectoryPicker,
-        EmailInput,
-        FilePicker,
-        IPAddressInput,
         IPAddressValue,
         InstructionDisplay,
-        PathInput,
         PathTarget,
         PromptResult,
-        URLInput,
+        promptProjectionEmailInputWithSession,
         promptProjectionFilesystemPickerWithSession,
-        promptProjectionPathInputWithSession;
+        promptProjectionIPAddressInputWithSession,
+        promptProjectionPathInputWithSession,
+        promptProjectionURLInputWithSession;
 import 'theme_session.dart';
-
-/// Temporary migrate-phase switch for the internal projection filesystem slice.
-///
-/// This hook is intentionally absent from the public barrel. Focused tests use
-/// it to compare the legacy implementation while the compatibility seam remains
-/// available during migration.
-bool projectionFilesystemSliceEnabled = true;
 
 /// Which real component a [ThemeFilesystemPrompt] delegates to.
 enum ThemeFilesystemKind {
@@ -62,7 +52,7 @@ final class ThemeFilesystemPrompt<T> {
   ThemeFilesystemPrompt._({
     required this.label,
     required this.kind,
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     this.base,
     this.initialValue = '',
@@ -96,7 +86,7 @@ final class ThemeFilesystemPrompt<T> {
   /// Browses for an existing file, reviewed before it is returned.
   static ThemeFilesystemPrompt<String> filePicker(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? base,
     ComponentColors colors = const ComponentColors(),
@@ -129,7 +119,7 @@ final class ThemeFilesystemPrompt<T> {
   /// Browses for an existing directory, reviewed before it is returned.
   static ThemeFilesystemPrompt<String> directoryPicker(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? base,
     ComponentColors colors = const ComponentColors(),
@@ -162,7 +152,7 @@ final class ThemeFilesystemPrompt<T> {
   /// A literal native path, reviewed before it is returned.
   static ThemeFilesystemPrompt<String> path(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     String? base,
     String initialValue = '',
@@ -200,7 +190,7 @@ final class ThemeFilesystemPrompt<T> {
   /// A numeric address with an optional family-specific prefix.
   static ThemeFilesystemPrompt<IPAddressValue> ipAddress(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool cidr = false,
     bool scoped = false,
@@ -236,7 +226,7 @@ final class ThemeFilesystemPrompt<T> {
   /// An absolute URL restricted to the configured web schemes.
   static ThemeFilesystemPrompt<String> url(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     required Set<String> allowedSchemes,
     ComponentColors colors = const ComponentColors(),
@@ -268,7 +258,7 @@ final class ThemeFilesystemPrompt<T> {
   /// One bare SMTP mailbox, with optional SMTPUTF8 local parts.
   static ThemeFilesystemPrompt<String> email(
     String label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ThemeSession? session,
     bool smtpUtf8 = false,
     String initialValue = '',
@@ -326,30 +316,17 @@ final class ThemeFilesystemPrompt<T> {
       handle.session.presentText(_essentialBefore(mode));
     }
     final PromptResult<T> result = switch (kind) {
-      ThemeFilesystemKind.path =>
-        projectionFilesystemSliceEnabled
-            ? await promptProjectionPathInputWithSession(
-                handle.session,
-                label: label,
-                base: base,
-                initialValue: initialValue,
-                allowNonexistent: allowNonexistent,
-                target: target,
-                supplementaryHelp: supplementaryHelp,
-                colors: palette,
-                structure: structure,
-              ) as PromptResult<T>
-            : await PathInput(
-                label,
-                base: base,
-                initialValue: initialValue,
-                allowNonexistent: allowNonexistent,
-                target: target,
-                colors: palette,
-                structure: structure,
-                instructions: instructions,
-                supplementaryHelp: supplementaryHelp,
-              ).prompt(session: handle.session) as PromptResult<T>,
+      ThemeFilesystemKind.path => await promptProjectionPathInputWithSession(
+        handle.session,
+        label: label,
+        base: base,
+        initialValue: initialValue,
+        allowNonexistent: allowNonexistent,
+        target: target,
+        supplementaryHelp: supplementaryHelp,
+        colors: palette,
+        structure: structure,
+      ) as PromptResult<T>,
       ThemeFilesystemKind.filePicker ||
       ThemeFilesystemKind.directoryPicker => await _browse(handle, palette),
       ThemeFilesystemKind.ipAddress ||
@@ -357,10 +334,15 @@ final class ThemeFilesystemPrompt<T> {
       ThemeFilesystemKind.email => await _network(handle, palette),
     };
     if (mode != PresentationMode.screenReader) {
-      // The real component describes its stage while it is live; the themed
-      // presentation closes it with the mandatory compact primary-action and
-      // help hint.
-      handle.session.presentText(_hintText(handle, mode));
+      // The compact primary-action and help footer is prompt chrome. It is
+      // written through the structural owner rather than as a raw transcript
+      // line so enclosure, heading and width contracts hold on the public route.
+      handle.session.presentStructuredHint(
+        _hintText(handle, mode),
+        structure: structure,
+        colors: palette,
+        outputProfile: handle.colors.outputProfile,
+      );
     }
     return result;
   });
@@ -375,39 +357,17 @@ final class ThemeFilesystemPrompt<T> {
     ThemeSessionHandle handle,
     ColorTheme palette,
   ) async {
-    if (projectionFilesystemSliceEnabled) {
-      final result = await promptProjectionFilesystemPickerWithSession(
-        handle.session,
-        label: label,
-        base: base,
-        target: kind == ThemeFilesystemKind.directoryPicker
-            ? PathTarget.directory
-            : PathTarget.file,
-        supplementaryHelp: supplementaryHelp,
-        colors: palette,
-        structure: structure,
-      );
-      return result as PromptResult<T>;
-    }
-    final PromptResult<String> result = switch (kind) {
-      ThemeFilesystemKind.filePicker => await FilePicker(
-        label,
-        base: base,
-        colors: palette,
-        structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      ThemeFilesystemKind.directoryPicker => await DirectoryPicker(
-        label,
-        base: base,
-        colors: palette,
-        structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      _ => throw StateError('Not a browser: $kind'),
-    };
+    final result = await promptProjectionFilesystemPickerWithSession(
+      handle.session,
+      label: label,
+      base: base,
+      target: kind == ThemeFilesystemKind.directoryPicker
+          ? PathTarget.directory
+          : PathTarget.file,
+      supplementaryHelp: supplementaryHelp,
+      colors: palette,
+      structure: structure,
+    );
     return result as PromptResult<T>;
   }
 
@@ -416,33 +376,36 @@ final class ThemeFilesystemPrompt<T> {
     ColorTheme palette,
   ) async {
     final PromptResult<dynamic> result = switch (kind) {
-      ThemeFilesystemKind.ipAddress => await IPAddressInput(
-        label,
-        cidr: cidr,
-        scoped: scoped,
-        initialValue: initialValue,
-        colors: palette,
-        structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      ThemeFilesystemKind.url => await URLInput(
-        label,
+      ThemeFilesystemKind.ipAddress =>
+        await promptProjectionIPAddressInputWithSession(
+          handle.session,
+          label: label,
+          cidr: cidr,
+          scoped: scoped,
+          initialValue: initialValue,
+          instructions: instructions,
+          supplementaryHelp: supplementaryHelp,
+          colors: palette,
+          structure: structure,
+        ),
+      ThemeFilesystemKind.url => await promptProjectionURLInputWithSession(
+        handle.session,
+        label: label,
         allowedSchemes: allowedSchemes,
+        supplementaryHelp: supplementaryHelp,
         colors: palette,
         structure: structure,
-        instructions: instructions,
-        supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
-      ThemeFilesystemKind.email => await EmailInput(
-        label,
+      ),
+      ThemeFilesystemKind.email => await promptProjectionEmailInputWithSession(
+        handle.session,
+        label: label,
         smtpUtf8: smtpUtf8,
         initialValue: initialValue,
-        colors: palette,
-        structure: structure,
         instructions: instructions,
         supplementaryHelp: supplementaryHelp,
-      ).prompt(session: handle.session),
+        colors: palette,
+        structure: structure,
+      ),
       _ => throw StateError('Not a network input: $kind'),
     };
     return result as PromptResult<T>;

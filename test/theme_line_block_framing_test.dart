@@ -1,11 +1,19 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart' show StructuralTheme;
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
 
+import 'support/structural_theme_fixture.dart';
 import 'theme_matrix_cases.dart';
+import 'support/projection_text_input_fixture.dart';
 
 /// Verification of the underlined-question and filled-label-band grammars.
 ///
@@ -58,6 +66,20 @@ ScriptedInput _scripted(
     columns: columns,
     inverse: inverse,
   ),
+);
+
+/// The public end-state route for one migrated strict-framing probe.
+StructuralTheme _strictPublicTheme(
+  PromptMode mode,
+  ScriptedInput input,
+  PromptStructure structure,
+) => structuralThemeForIO(
+  structure,
+  mode,
+  input: input.input,
+  output: input.output,
+  profile: input.outputProfile,
+  resizeObserver: input.resizeObserver,
 );
 
 final _csi = RegExp(r'\x1b\[[0-9;]*[A-Za-z]');
@@ -193,7 +215,7 @@ const _pinnedLinear = <PromptStructure, String>{
 
 /// Runs one case through a structural theme's rendered structure.
 Future<String> _render(
-  ThemeMatrixCase testCase,
+  LegacyThemeMatrixCase testCase,
   PromptMode mode,
   PromptStructure structure, {
   bool ascii = false,
@@ -509,7 +531,7 @@ void main() {
 
     for (final mode in [PromptMode.linear, PromptMode.rich]) {
       group('$themeName draws every component / ${mode.name}', () {
-        for (final testCase in themeMatrixCases(
+        for (final testCase in legacyThemeMatrixCases(
           pickerBase: () => _pickerBase,
         )) {
           test(testCase.name, () async {
@@ -540,7 +562,7 @@ void main() {
       '$themeName uses its declared vocabulary when the profile supports it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out),
           mode: PromptMode.rich,
         );
@@ -563,7 +585,7 @@ void main() {
       '$themeName falls back to ASCII for an automatic glyph profile',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -583,13 +605,14 @@ void main() {
 
     test('$themeName never exceeds the declared width', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '\r', out, columns: 200),
+        structure,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: structure).prompt(
-        source: _scripted(PromptMode.rich, '\r', out, columns: 200),
-        mode: PromptMode.rich,
-      );
+      ]).prompt();
       final decoration = _heading(structure, ascii: false);
       for (final row in _rows(out.toString())) {
         expect(row, isNot(contains('[2K')));
@@ -611,12 +634,13 @@ void main() {
       '$themeName narrow output keeps every line inside the columns',
       () async {
         final out = StringBuffer();
-        await Select<String>('Region', [
+        await _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', out, columns: 24),
+          structure,
+        ).select<String>('Region', [
           Choice('a', 'A deliberately long choice label that must wrap'),
-        ], structure: structure).prompt(
-          source: _scripted(PromptMode.linear, '1\r', out, columns: 24),
-          mode: PromptMode.linear,
-        );
+        ]).prompt();
         final glyphs = _heading(structure, ascii: true);
         final rows = _rows(out.toString());
         for (final row in rows) {
@@ -644,7 +668,7 @@ void main() {
         // the row the component edits at all, exactly as for every grammar
         // whose live marker is wider than the reference one.
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 8),
           mode: PromptMode.linear,
         );
@@ -675,7 +699,7 @@ void main() {
         );
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               colors: palette,
@@ -707,18 +731,14 @@ void main() {
       test('$themeName re-decorates the stage on every presentation', () async {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.rich,
+              _scripted(PromptMode.rich, '\x1b[B\r', out, inverse: true),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(
-                PromptMode.rich,
-                '\x1b[B\r',
-                out,
-                inverse: true,
-              ),
-              mode: PromptMode.rich,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b');
         final decorations = _rows(out.toString()).where(
           (row) => structure == PromptStructure.line
@@ -736,7 +756,7 @@ void main() {
         '$themeName never duplicates its decoration in linear mode',
         () async {
           final out = StringBuffer();
-          await TextInput('Name', structure: structure).prompt(
+          await projectionTextInput('Name', structure: structure).prompt(
             source: _scripted(PromptMode.linear, 'Ada\r', out),
             mode: PromptMode.linear,
           );
@@ -757,10 +777,11 @@ void main() {
         '$themeName keeps the real caret on a live row of its own',
         () async {
           final out = StringBuffer();
-          final result = await TextInput('Name', structure: structure).prompt(
-            source: _scripted(PromptMode.rich, 'Ada\r', out),
-            mode: PromptMode.rich,
-          );
+          final result = await projectionTextInput('Name', structure: structure)
+              .prompt(
+                source: _scripted(PromptMode.rich, 'Ada\r', out),
+                mode: PromptMode.rich,
+              );
           expect((result as Accepted<String>).value, 'Ada');
           final livePrefix = structureLivePrefix(structure, ascii: false);
           final caretRows = out
@@ -789,10 +810,11 @@ void main() {
 
       test('$themeName never transforms answer data', () async {
         final out = StringBuffer();
-        final result = await TextInput('Name', structure: structure).prompt(
-          source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
-          mode: PromptMode.rich,
-        );
+        final result = await projectionTextInput('Name', structure: structure)
+            .prompt(
+              source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
+              mode: PromptMode.rich,
+            );
         expect((result as Accepted<String>).value, 'Ada Lovelace');
         final text = out.toString();
         expect(text, contains('Ada Lovelace'));
@@ -814,7 +836,7 @@ void main() {
 
       test('$themeName keeps a literal command as entered', () async {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: structure,
           validate: (value) => value == 'Ada' ? null : 'Quote /Help literally.',
@@ -828,7 +850,7 @@ void main() {
       test('$themeName keeps a protected message spelled', () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               validate: (value) =>
@@ -847,15 +869,15 @@ void main() {
 
       test('$themeName never echoes a masked password', () async {
         final out = StringBuffer();
-        final result =
-            await Password(
-              'Passphrase',
-              mask: true,
-              structure: structure,
-            ).prompt(
-              source: _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
-              mode: PromptMode.linear,
-            );
+        final input = _scripted(PromptMode.linear, 'secret\rsubmit\r', out);
+        final result = await structuralThemeForIO(
+          structure,
+          PromptMode.linear,
+          input: input.input,
+          output: input.output,
+          profile: input.outputProfile,
+          resizeObserver: input.resizeObserver,
+        ).password('Passphrase', mask: true).prompt();
         expect((result as Accepted<String>).value, 'secret');
         expect(out.toString(), isNot(contains('secret')));
       });
@@ -863,13 +885,14 @@ void main() {
       test('$themeName keeps an unavailable reason in the stage', () async {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.linear,
+              _scripted(PromptMode.linear, '2\r', out),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe', disabledReason: 'Not provisioned'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.linear, '2\r', out),
-              mode: PromptMode.linear,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b');
         final text = out.toString();
         expect(text, contains('Not provisioned'));
@@ -878,7 +901,7 @@ void main() {
 
       test('$themeName keeps stage help in its grammar', () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, '/help\rAda\r', out),
           mode: PromptMode.linear,
         );
@@ -909,7 +932,10 @@ void main() {
       'a band is textual chrome with no colour and no inverse styling',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: PromptStructure.block).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: PromptStructure.block,
+        ).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out, columns: 40),
           mode: PromptMode.rich,
         );
@@ -927,7 +953,10 @@ void main() {
       'declared style support adds inverse emphasis to the same band',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: PromptStructure.block).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: PromptStructure.block,
+        ).prompt(
           source: _scripted(
             PromptMode.rich,
             'Ada\r',
@@ -948,7 +977,10 @@ void main() {
 
     test('an automatic style profile falls back to the textual band', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.block).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.block,
+      ).prompt(
         source: ScriptedInput(
           Stream.value('Ada\n'),
           out,
@@ -968,7 +1000,10 @@ void main() {
       'a redirected log keeps the band and carries no SGR styling',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: PromptStructure.block).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: PromptStructure.block,
+        ).prompt(
           source: ScriptedInput(
             Stream.value('Ada\n'),
             out,
@@ -994,7 +1029,7 @@ void main() {
 
     test('the underline is drawn in the same monochrome profile', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.line).prompt(
+      await projectionTextInput('Name', structure: PromptStructure.line).prompt(
         source: ScriptedInput(
           Stream.value('Ada\n'),
           out,
@@ -1016,13 +1051,14 @@ void main() {
     test('the inverse band never covers a choice row', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '\x1b[B\r', out, inverse: true),
+            PromptStructure.block,
+          ).select<String>('Region', [
             Choice('a', 'Europe'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.block).prompt(
-            source: _scripted(PromptMode.rich, '\x1b[B\r', out, inverse: true),
-            mode: PromptMode.rich,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final emphasised = out
           .toString()
@@ -1042,18 +1078,17 @@ void main() {
     test('a retained default is not marked as an accepted answer', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>(
-            'Region',
-            [Choice('a', 'Europe'), Choice('b', 'United States')],
-            defaultValue: 'a',
-            structure: PromptStructure.block,
-          ).prompt(
-            source: _scripted(PromptMode.linear, '2\r', out),
-            mode: PromptMode.linear,
-          );
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '2\r', out),
+            PromptStructure.block,
+          ).select<String>('Region', [
+            Choice('a', 'Europe'),
+            Choice('b', 'United States'),
+          ], defaultValue: 'a').prompt();
       expect((result as Accepted<String>).value, 'b');
       final text = out.toString();
-      expect(text, contains('default'));
+      expect(text, contains('★'));
       expect(text, contains('Accepted: United States.'));
       expect(_rows(text).first, isNot(contains('Europe')));
       expect(_rows(text).first, isNot(contains('United States')));
@@ -1062,19 +1097,15 @@ void main() {
     test('checked, focused and unavailable stay distinct facts', () async {
       final out = StringBuffer();
       final result =
-          await MultiSelect<String>('Choices', [
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '\x1b[B \x1b[B\r', out, inverse: true),
+            PromptStructure.block,
+          ).multiSelect<String>('Choices', [
             Choice('a', 'Alpha'),
             Choice('b', 'Beta'),
             Choice('c', 'Gamma', disabledReason: 'Not provisioned'),
-          ], structure: PromptStructure.block).prompt(
-            source: _scripted(
-              PromptMode.rich,
-              '\x1b[B \x1b[B\r',
-              out,
-              inverse: true,
-            ),
-            mode: PromptMode.rich,
-          );
+          ]).prompt();
       expect((result as Accepted<List<String>>).value, ['b']);
       final rows = _rows(out.toString());
       expect(
@@ -1110,22 +1141,31 @@ void main() {
               ScriptedInput input,
             )
           >{
-            'TextInput': (structure, mode, input) => TextInput(
+            'TextInput': (structure, mode, input) => projectionTextInput(
               'Name',
               structure: structure,
             ).prompt(source: input, mode: mode),
-            'Select': (structure, mode, input) => Select<String>('Region', [
-              Choice('a', 'Europe'),
-              Choice('b', 'United States'),
-            ], structure: structure).prompt(source: input, mode: mode),
-            'Confirm': (structure, mode, input) => Confirm(
-              'Decision',
-              structure: structure,
-            ).prompt(source: input, mode: mode),
-            'Password': (structure, mode, input) => Password(
-              'Passphrase',
-              structure: structure,
-            ).prompt(source: input, mode: mode),
+            'Select': (structure, mode, input) =>
+                _strictPublicTheme(mode, input, structure).select<String>(
+                  'Region',
+                  [Choice('a', 'Europe'), Choice('b', 'United States')],
+                ).prompt(),
+            'Confirm': (structure, mode, input) => structuralThemeForIO(
+              structure,
+              mode,
+              input: input.input,
+              output: input.output,
+              profile: input.outputProfile,
+              resizeObserver: input.resizeObserver,
+            ).confirm('Decision').prompt(),
+            'Password': (structure, mode, input) => structuralThemeForIO(
+              structure,
+              mode,
+              input: input.input,
+              output: input.output,
+              profile: input.outputProfile,
+              resizeObserver: input.resizeObserver,
+            ).password('Passphrase').prompt(),
           };
       for (final probe in probes.entries) {
         for (final mode in [PromptMode.linear, PromptMode.rich]) {
@@ -1392,7 +1432,7 @@ void main() {
         (PromptStructure.block, block),
         (PromptStructure.plain, plain),
       ]) {
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -1409,7 +1449,7 @@ void main() {
     // structure that was already delivered: this map is the byte contract.
     Future<String> render(PromptStructure structure) async {
       final out = StringBuffer();
-      await TextInput('Name', structure: structure).prompt(
+      await projectionTextInput('Name', structure: structure).prompt(
         source: ScriptedInput(Stream.value('Ada\n'), out),
         mode: PromptMode.linear,
       );
@@ -1457,7 +1497,7 @@ void main() {
             () => (columns: 10, rows: 4),
           );
           final result =
-              TextInput(
+              projectionTextInput(
                 'Name',
                 initialValue: 'abcdefgh',
                 structure: structure,

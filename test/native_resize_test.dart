@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/native_resize.dart';
 import 'package:test/test.dart';
 
 import 'support/bounded_wait.dart';
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test('a console observation reports the live geometry it reads', () {
@@ -120,7 +122,7 @@ void main() {
         () => (columns: columns, rows: 8),
       );
 
-      final result = TextInput('Name', initialValue: draft).prompt(
+      final result = projectionTextInput('Name', initialValue: draft).prompt(
         source: ScriptedInput(
           keys.stream,
           output,

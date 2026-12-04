@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:trelis/src/background_query.dart';
 import 'package:trelis/src/shared_terminal.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -111,7 +115,7 @@ void main() {
       var listens = 0;
       final input = StreamController<String>(onListen: () => listens++);
       final output = _QuerySink();
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: input.stream,
         output: output,
         profile: OutputProfile(
@@ -130,7 +134,8 @@ void main() {
           await input.close();
 
           expect(await query, BackgroundQueryResult.light);
-          final answer = await TextInput('Name').prompt(session: session);
+          final answer = await projectionTextInput('Name')
+              .prompt(session: session);
           expect((answer as Accepted<String>).value, 'A');
         },
         terminal: environment,
@@ -146,7 +151,7 @@ void main() {
     'a query write failure falls back without escaping the session',
     () async {
       final failure = StateError('cannot write query');
-      final environment = TerminalEnvironment.scripted(
+      final environment = IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: _ThrowingSink(failure),
         profile: const OutputProfile(colorDepth: ColorDepth.rgb),

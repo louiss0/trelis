@@ -18,6 +18,7 @@ import 'projection_feedback.dart'
     show ProjectionMultiSpinner, ProjectionProgress, ProjectionSpinner;
 import 'hint_observations.dart' show NativeHintObservations;
 import 'interaction_resolution.dart' show InteractionPreferences;
+import 'projection_keybind.dart' show KeybindGestureGrammar;
 import 'prompt_structure.dart' show PromptStructure;
 import 'state_help_presentation.dart' show SingleSelectionStyle;
 import 'terminal_io.dart' show IoEnvironment, IoRecipe, instantiateIoRecipe;
@@ -38,7 +39,6 @@ import 'text_input.dart'
         IPAddressValue,
         InstructionDisplay,
         KeyGesture,
-        Keybind,
         MaskInterpretation,
         MaskTemplate,
         MaskedValue,
@@ -1159,8 +1159,8 @@ abstract class StructuralTheme {
 
   ThemePrompt<List<String>> keybind(
     String label, {
-    List<String> modifiers = Keybind.defaultModifiers,
-    List<String> symbols = Keybind.defaultSymbols,
+    List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+    List<String> symbols = KeybindGestureGrammar.defaultSymbols,
     int? modifierKeyLimit,
     int? keyLimit,
     List<String> initialValue = const [],
@@ -1188,8 +1188,8 @@ abstract class StructuralTheme {
 
   ThemePrompt<String> joinedKeybind(
     String label, {
-    List<String> modifiers = Keybind.defaultModifiers,
-    List<String> symbols = Keybind.defaultSymbols,
+    List<String> modifiers = KeybindGestureGrammar.defaultModifiers,
+    List<String> symbols = KeybindGestureGrammar.defaultSymbols,
     int? modifierKeyLimit,
     int? keyLimit,
     List<String> initialValue = const [],

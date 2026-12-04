@@ -7,7 +7,10 @@ import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/structural_theme_palettes.dart';
 import 'package:trelis/src/text_input_tracer.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// Internal-seam evidence for the Box adaptive defaults.
 ///
@@ -21,7 +24,7 @@ void main() {
       final output = StringBuffer();
       final tracer = ThemeTextInputTracer(
         'Project name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _rgbProfile,
@@ -55,7 +58,7 @@ void main() {
       final output = StringBuffer();
       final tracer = ThemeTextInputTracer(
         'Project name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _rgbProfile,
@@ -84,7 +87,7 @@ void main() {
       final tracer = ThemeChoiceTracer<String>(
         'Choose features',
         _choices,
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _rgbProfile,
@@ -125,7 +128,7 @@ void main() {
       final tracer = ThemeChoiceTracer<String>(
         'Choose features',
         _choices,
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _rgbProfile,
@@ -155,7 +158,7 @@ void main() {
     final tracer = ThemeChoiceTracer<String>(
       'Choose features',
       _choices,
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: OutputProfile(

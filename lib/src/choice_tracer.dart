@@ -21,21 +21,22 @@ import 'state_help_presentation.dart'
         compactHint,
         composePromptPresentation;
 import 'terminal_io.dart';
+import 'prompt_surface.dart' show ChoiceProjectionKind;
 import 'text_input.dart'
     show
         Choice,
         InstructionDisplay,
-        MultiSelect,
+        promptProjectionMultiSelectWithSession,
         PromptMode,
         PromptResult,
-        Select;
+        promptProjectionSingleChoiceWithSession;
 import 'theme_session.dart';
 
 final class ThemeChoiceTracer<T> {
   ThemeChoiceTracer(
     this.label,
     this.choices, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     this.structure = PromptStructure.plain,
     this.defaultValues = const [],
     this.min = 0,
@@ -92,16 +93,16 @@ final class ThemeChoiceTracer<T> {
       );
       handle.session.presentText(presentation.essentialBefore!);
     }
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      instructions: instructions,
       colors: palette,
       structure: structure,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Renders a real single-choice component with the supplied configuration.
@@ -110,14 +111,15 @@ final class ThemeChoiceTracer<T> {
     List<Choice<R>> choices, {
     R? defaultValue,
   }) => _prompt(
-    (handle, palette) => Select<R>(
-      label,
-      choices,
+    (handle, palette) => promptProjectionSingleChoiceWithSession<R>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      structure: structure,
-      instructions: instructions,
       colors: palette,
-    ).prompt(session: handle.session),
+      structure: structure,
+    ),
   );
 
   /// Renders a real multi-choice component with the supplied configuration.
@@ -128,16 +130,16 @@ final class ThemeChoiceTracer<T> {
     int min = 0,
     int? max,
   }) => _prompt(
-    (handle, palette) => MultiSelect<R>(
-      label,
-      choices,
+    (handle, palette) => promptProjectionMultiSelectWithSession<R>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      structure: structure,
-      instructions: instructions,
       colors: palette,
-    ).prompt(session: handle.session),
+      structure: structure,
+    ),
   );
 
   Future<PromptResult<R>> _prompt<R>(

@@ -1,7 +1,12 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 OutputProfile _profile({required bool rich}) => OutputProfile(
   cursor: rich ? CapabilitySupport.supported : CapabilitySupport.automatic,
@@ -20,7 +25,7 @@ List<String> _rows(String output) => [
 void main() {
   test('inline help wraps at sentence and word boundaries', () async {
     final output = StringBuffer();
-    await TextInput('Name').prompt(
+    await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('Ada\n'),
         output,
@@ -48,7 +53,7 @@ void main() {
   test('decorated inline help wraps at sentence and word boundaries', () async {
     for (final structure in [PromptStructure.line, PromptStructure.box]) {
       final output = StringBuffer();
-      await TextInput('Name', structure: structure).prompt(
+      await projectionTextInput('Name', structure: structure).prompt(
         source: ScriptedInput(
           Stream.value('Ada\n'),
           output,
@@ -79,7 +84,7 @@ void main() {
     'rich single-line guidance is repainted below the editable row',
     () async {
       final output = StringBuffer();
-      await TextInput('Name').prompt(
+      await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('Ada\r'),
           output,
@@ -100,7 +105,13 @@ void main() {
 
   test('rich multiline guidance is repainted below the editable row', () async {
     final output = StringBuffer();
-    await Multiline('Notes').prompt(
+    await TerminalSession.run(
+      (session) => promptProjectionMultilineWithSession(
+        session,
+        label: 'Notes',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
       source: ScriptedInput(
         Stream.value('line1\rline2\t\r'),
         output,
@@ -126,7 +137,7 @@ void main() {
 
   test('detailed help uses the same sentence-aware wrapping', () async {
     final output = StringBuffer();
-    await TextInput('Name').prompt(
+    await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('ab\x1bOP\x1b\r'),
         output,

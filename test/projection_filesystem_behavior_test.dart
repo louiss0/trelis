@@ -41,6 +41,23 @@ final class _FakeSurface implements PromptSurface {
   }
 }
 
+Future<void> _directoryLink(String linked, String target) async {
+  if (Platform.isWindows) {
+    final result = await Process.run('cmd', [
+      '/c',
+      'mklink',
+      '/J',
+      linked,
+      target,
+    ]);
+    if (result.exitCode != 0) {
+      throw StateError('mklink failed: ${result.stdout} ${result.stderr}');
+    }
+  } else {
+    await Link(linked).create(target);
+  }
+}
+
 List<PromptInputEvent> _line(String text) => [
   for (final char in text.split('')) PromptTextEvent(char),
   const PromptKeyEvent(PromptSurfaceKey.enter),
@@ -346,6 +363,161 @@ void main() {
           (projection) => projection.notices.any(
             (notice) => notice.text.contains('Cannot choose ${file.path}:'),
           ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('literal paths preserve dot segments and shell punctuation', () async {
+      final root = await Directory.systemTemp.createTemp('projection-literal-');
+      addTearDown(() => root.delete(recursive: true));
+      final value = 'folder${path.separator}..${path.separator}\$HOME *';
+      final surface = _FakeSurface([
+        ..._line(value),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+
+      final result = await ProjectionPathInput(
+        'Path',
+        base: root.path,
+        allowNonexistent: true,
+      ).prompt(surface);
+
+      expect(
+        (result as Accepted<String>).value,
+        '${root.path}${path.separator}$value',
+      );
+    });
+
+    test(
+      'invalid names and file parents fail closed with correction evidence',
+      () async {
+        final root = await Directory.systemTemp.createTemp(
+          'projection-invalid-',
+        );
+        addTearDown(() => root.delete(recursive: true));
+        await File(path.join(root.path, 'file')).writeAsString('x');
+        for (final (draft, expected) in [
+          ('bad<name', 'Cannot inspect target'),
+          ('file${path.separator}child', 'not a directory'),
+        ]) {
+          final surface = _FakeSurface([
+            ..._line(draft),
+            const PromptKeyEvent(PromptSurfaceKey.interrupt),
+          ], interaction: PromptSurfaceInteraction.linear);
+
+          final result = await ProjectionPathInput(
+            'Path',
+            base: root.path,
+            allowNonexistent: true,
+            target: 'file',
+          ).prompt(surface);
+
+          expect(result, isA<Interrupted<String>>());
+          expect(
+            surface.projections.any(
+              (projection) =>
+                  projection.validation?.value.contains(expected) == true,
+            ),
+            isTrue,
+            reason: draft,
+          );
+        }
+      },
+      skip: Platform.isWindows ? false : 'requires a Windows host',
+    );
+
+    test('missing nested prospective targets remain acceptable', () async {
+      final root = await Directory.systemTemp.createTemp('projection-nested-');
+      addTearDown(() => root.delete(recursive: true));
+      final value = 'new${path.separator}child';
+      final surface = _FakeSurface([
+        ..._line(value),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+
+      final result = await ProjectionPathInput(
+        'Path',
+        base: root.path,
+        allowNonexistent: true,
+        target: 'file',
+      ).prompt(surface);
+
+      expect((result as Accepted<String>).value, path.join(root.path, value));
+    });
+
+    test(
+      'parent navigation stays at roots and otherwise moves upward',
+      () async {
+        final root = path.rootPrefix(Directory.current.path);
+        for (final (base, expected) in [
+          (root, root),
+          (Directory.current.path, path.dirname(Directory.current.path)),
+        ]) {
+          final surface = _FakeSurface([
+            ..._line('parent'),
+            ..._line('choose'),
+            const PromptKeyEvent(PromptSurfaceKey.enter),
+          ], interaction: PromptSurfaceInteraction.linear);
+
+          final result = await ProjectionFilesystemPicker(
+            'Directory',
+            base: base,
+            target: 'directory',
+          ).prompt(surface);
+
+          expect((result as Accepted<String>).value, expected);
+        }
+      },
+    );
+
+    test('linked directories require explicit approval and cycles remain contextual', () async {
+      final root = await Directory.systemTemp.createTemp('projection-links-');
+      addTearDown(() => root.delete(recursive: true));
+      final target = await Directory(path.join(root.path, 'target')).create();
+      final browser = await Directory(path.join(root.path, 'browser')).create();
+      final linked = path.join(browser.path, 'linked');
+      await _directoryLink(linked, target.path);
+      final surface = _FakeSurface([
+        ..._line('open 1'),
+        ..._line('open 1 links'),
+        ..._line('choose'),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+
+      final result = await ProjectionFilesystemPicker(
+        'Directory',
+        base: browser.path,
+        target: 'directory',
+      ).prompt(surface);
+
+      expect((result as Accepted<String>).value, linked);
+      expect(
+        surface.projections.any(
+          (projection) => projection.notices.any(
+            (notice) => notice.text.contains('Linked traversal approved'),
+          ),
+        ),
+        isTrue,
+      );
+
+      final loop = path.join(root.path, 'loop');
+      await _directoryLink(loop, root.path);
+      final cycleSurface = _FakeSurface([
+        ..._line('open 2 links'),
+        ..._line('choose'),
+        const PromptKeyEvent(PromptSurfaceKey.enter),
+      ], interaction: PromptSurfaceInteraction.linear);
+      final cycle = await ProjectionFilesystemPicker(
+        'Directory',
+        base: root.path,
+        target: 'directory',
+      ).prompt(cycleSurface);
+      expect((cycle as Accepted<String>).value, root.path);
+      expect(
+        cycleSurface.projections.any(
+          (projection) =>
+              projection.notices.any((notice) => notice.text.contains('cycle')),
         ),
         isTrue,
       );

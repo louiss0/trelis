@@ -4,7 +4,8 @@ import 'dart:math' as math;
 import 'package:test/test.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/structural_theme_palettes.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
 
 /// Palette evidence for the Box structural theme.
 ///
@@ -391,14 +392,6 @@ void main() {
   });
 
   group('no partial public cutover', () {
-    test('public Box factories still default to terminal-native colours', () {
-      expect(BoxTheme.textInput('Name').colors, ColorThemes.terminalDefault);
-      expect(
-        BoxTheme.multiSelect<String>('Choice', const []).colors,
-        ColorThemes.terminalDefault,
-      );
-    });
-
     test(
       'the adaptive defaults are not one of the generated atlas presets',
       () {

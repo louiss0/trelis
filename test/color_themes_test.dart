@@ -1,4 +1,4 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
 import 'package:test/test.dart';
 
 void main() {

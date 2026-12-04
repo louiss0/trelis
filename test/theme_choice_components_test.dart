@@ -5,7 +5,10 @@ import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/theme_choice_components.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   test(
@@ -19,7 +22,7 @@ void main() {
           ThemeChoiceOption('b', 'Beta', selected: true),
           ThemeChoiceOption('c', 'Gamma', unavailableReason: 'offline'),
         ],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[B\r'),
           output: output,
           profile: _richProfile,
@@ -72,7 +75,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeBooleanPrompt.confirm(
           'Continue?',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('n y\r'),
             output: output,
             profile: _richProfile,
@@ -103,7 +106,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeBooleanPrompt.checkbox(
           'Email me',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('y\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -165,7 +168,7 @@ void main() {
         final reused = ThemeBooleanPrompt.toggle(
           'Flag',
           initialValue: true,
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: _AnswersPerListen(['\r', 'n\r']),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -188,7 +191,7 @@ void main() {
         var resolutions = 0;
         final prompt = ThemeBooleanPrompt.toggle(
           'Flag',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: input.stream,
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -221,7 +224,7 @@ void main() {
               ThemeChoiceOption('a', 'Alpha', selected: true),
               ThemeChoiceOption('b', 'Beta', isDefault: true),
             ],
-            io: TerminalEnvironment.scripted(
+            io: IoEnvironment.scripted(
               input: Stream.value('2\r'),
               output: output,
               profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -265,7 +268,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha', selected: true),
             ThemeChoiceOption('b', 'Beta'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('2\r'),
             output: unicodeOutput,
             profile: const OutputProfile(glyphs: GlyphSet.unicode),
@@ -290,7 +293,7 @@ void main() {
             ThemeChoiceOption('b', 'Beta', unavailableReason: 'offline'),
             ThemeChoiceOption('c', 'Gamma'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\r\x1b[B\r\x1b[B\x1bOP\x1b\r'),
             output: output,
             profile: _richProfile,
@@ -337,7 +340,7 @@ void main() {
             ...List.generate(11, (i) => ThemeChoiceOption('id$i', 'Choice $i')),
             ThemeChoiceOption('last', 'Later', unavailableReason: 'offline'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('99\r\x7f\x7f12\r\x7f\x7f/next\r11\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -369,7 +372,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha'),
             ThemeChoiceOption('b', 'Beta', lockedReason: 'needs owner role'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('1\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -432,7 +435,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha', selected: true),
             ThemeChoiceOption('b', 'Beta'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: _AnswersPerListen(['2\r', '1\r']),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -461,7 +464,7 @@ void main() {
             ThemeChoiceOption('c', 'Gamma', lockedReason: 'needs owner role'),
             ThemeChoiceOption('d', 'Delta', unavailableReason: 'offline'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('/done\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -510,7 +513,7 @@ void main() {
             ThemeChoiceOption('c', 'Charlie', unavailableReason: 'offline'),
             ThemeChoiceOption('d', 'Delta'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('/done\r2\r3\r4\r/done\r'),
             output: output,
             profile: OutputProfile(
@@ -549,7 +552,7 @@ void main() {
           ThemeChoiceOption('a', 'Alpha', selected: true),
           ThemeChoiceOption('b', 'Beta', lockedReason: 'needs owner role'),
         ],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('/done\r'),
           output: output,
           profile: OutputProfile(
@@ -578,7 +581,7 @@ void main() {
         final prompt = ThemeMultiSelectPrompt<String>(
           'Features',
           [ThemeChoiceOption('a', 'Alpha'), ThemeChoiceOption('b', 'Beta')],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('1\r/done\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -618,7 +621,7 @@ void main() {
         final probe = ThemeMultiSelectPrompt<String>(
           'Features',
           [ThemeChoiceOption('a', 'Alpha')],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('1\r/done\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -635,7 +638,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha', selected: true),
             ThemeChoiceOption('b', 'Beta'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: _AnswersPerListen(['2\r/done\r', '/done\r']),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -656,7 +659,7 @@ void main() {
         final shared = ThemeMultiSelectPrompt<String>(
           'Features',
           [ThemeChoiceOption('a', 'Alpha', selected: true)],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: input.stream,
             output: sharedOutput,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -689,7 +692,7 @@ void main() {
           ThemeChoiceOption('a', 'Alpha', selected: true),
           ThemeChoiceOption('b', 'Beta'),
         ],
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('/done\r'),
           output: output,
           profile: const OutputProfile(
@@ -727,7 +730,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha', lockedReason: 'needs owner role'),
             ThemeChoiceOption('b', 'Beta'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('1\r\x7f2\r'),
             output: selectOutput,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -749,7 +752,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha', selected: true),
             ThemeChoiceOption('b', 'Beta', lockedReason: 'needs owner role'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\x1b[B \r'),
             output: multiOutput,
             profile: _richProfile,
@@ -784,7 +787,7 @@ void main() {
 
         final boolean = ThemeBooleanPrompt.confirm(
           'Ready?',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('y\r'),
             output: output(),
             profile: narrow,
@@ -798,7 +801,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha'),
             ThemeChoiceOption('b', 'Beta', selected: true),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('2\r'),
             output: output(),
             profile: narrow,
@@ -813,7 +816,7 @@ void main() {
             ThemeChoiceOption('a', 'Alpha', selected: true),
             ThemeChoiceOption('b', 'Beta'),
           ],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('2\r/done\r'),
             output: output(),
             profile: narrow,
@@ -848,7 +851,7 @@ void main() {
         final select = ThemeSingleChoicePrompt<String>.select(
           'Pick',
           [ThemeChoiceOption('a', 'Alpha'), ThemeChoiceOption('b', 'Beta')],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\x1b[200~2\x1b[201~\r'),
             output: selectOutput,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -861,7 +864,7 @@ void main() {
         final multi = ThemeMultiSelectPrompt<String>(
           'Features',
           [ThemeChoiceOption('a', 'Alpha'), ThemeChoiceOption('b', 'Beta')],
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\x1b[200~1\x1b[201~\r/done\r'),
             output: multiOutput,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -879,7 +882,7 @@ ThemeMultiSelectPrompt<String> _multi(String input) =>
     ThemeMultiSelectPrompt<String>(
       'Features',
       [ThemeChoiceOption('a', 'Alpha')],
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value(input),
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -913,7 +916,7 @@ ThemeSingleChoicePrompt<String> _singleWith(
   required StringBuffer output,
   required InteractionPreferences interaction,
 }) {
-  final io = TerminalEnvironment.scripted(
+  final io = IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -962,7 +965,7 @@ ThemeBooleanPrompt _booleanWith(
   required StringBuffer output,
   required InteractionPreferences interaction,
 }) {
-  final io = TerminalEnvironment.scripted(
+  final io = IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: const OutputProfile(glyphs: GlyphSet.ascii),

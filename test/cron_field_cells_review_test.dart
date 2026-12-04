@@ -1,7 +1,10 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_cron_input_fixture.dart';
 
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -48,7 +51,7 @@ void main() {
         'submits six fields', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             preview: _yearConfig(),
@@ -80,7 +83,7 @@ void main() {
     test('quartz year cell bounds the preview to the declared year', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             preview: _yearConfig(),
@@ -112,7 +115,7 @@ void main() {
       addTearDown(input.close);
       final output = StringBuffer();
       final result =
-          CronInput(
+          projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: _slowConfig(),
@@ -155,7 +158,7 @@ void main() {
         addTearDown(input.close);
         final output = StringBuffer();
         final result =
-            CronInput(
+            projectionCronInput(
               'Schedule',
               profile: CronProfile.unix,
               preview: _slowConfig(),
@@ -187,7 +190,7 @@ void main() {
         addTearDown(input.close);
         final output = StringBuffer();
         final result =
-            CronInput(
+            projectionCronInput(
               'Schedule',
               profile: CronProfile.unix,
               preview: _slowConfig(),
@@ -219,7 +222,7 @@ void main() {
       () async {
         final output = StringBuffer();
         final result =
-            await CronInput(
+            await projectionCronInput(
               'Schedule',
               profile: CronProfile.unix,
               preview: _yearConfig(),

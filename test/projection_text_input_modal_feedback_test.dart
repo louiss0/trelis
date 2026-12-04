@@ -1,7 +1,12 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 final _alternateProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -13,53 +18,76 @@ final _alternateProfile = OutputProfile(
 );
 
 void main() {
-  test('supplemental legacy-oracle: linear modal help coordinates deferred feedback in legacy order', () async {
-    final legacy = await _runModalFeedbackCase(projection: false);
-    final projection = await _runModalFeedbackCase(projection: true);
+  test('linear modal help defers feedback until help is dismissed', () async {
+    final output = await _runModalFeedbackCase();
 
-    expect(projection, legacy);
+    final dismissed = output.indexOf('Help dismissed.');
+    final update = output.indexOf('- Index: reading cache');
+    final completed = output.indexOf('+ Index: completed');
+    expect(dismissed, isNonNegative);
+    expect(update, greaterThan(dismissed));
+    expect(completed, greaterThan(update));
   });
 
-  test('supplemental legacy-oracle: rich alternate-screen help coordinates deferred feedback exactly', () async {
-    final legacy = await _runModalFeedbackCase(
-      projection: false,
-      profile: _alternateProfile,
-      mode: PromptMode.rich,
+  test(
+    'rich alternate-screen help defers feedback until the screen exits',
+    () async {
+      final output = await _runModalFeedbackCase(
+        profile: _alternateProfile,
+        mode: PromptMode.rich,
+      );
+
+      final entered = output.indexOf('\x1b[?1049h');
+      final exitedWithDeferredUpdate = output.indexOf(
+        '\x1b[?1049l[status] - Index: reading cache',
+      );
+      final completed = output.indexOf('[status] + Index: completed');
+      expect(entered, isNonNegative);
+      expect(exitedWithDeferredUpdate, greaterThan(entered));
+      expect(completed, greaterThan(exitedWithDeferredUpdate));
+    },
+  );
+
+  test('linear modal help aborts and restores feedback on input end', () async {
+    final output = await _runModalAbortCase();
+
+    final help = output.indexOf('Help:');
+    final update = output.indexOf('- Index: reading cache');
+    final completed = output.indexOf('+ Index: completed');
+    expect(help, isNonNegative);
+    expect(update, greaterThan(help));
+    expect(completed, greaterThan(update));
+    expect(output, isNot(contains('Help dismissed.')));
+  });
+
+  test(
+    'linear modal help aborts and restores feedback on interruption',
+    () async {
+      final output = await _runModalInterruptCase();
+
+      final help = output.indexOf('Help:');
+      final update = output.indexOf('- Index: reading cache');
+      final completed = output.indexOf('+ Index: completed');
+      expect(help, isNonNegative);
+      expect(update, greaterThan(help));
+      expect(completed, greaterThan(update));
+      expect(output, isNot(contains('Help dismissed.')));
+    },
+  );
+
+  test('rich resize geometry compacts coordinated feedback', () async {
+    final output = await _runResizeFeedbackGeometryCase();
+
+    expect(output, contains('Feedback (2): - First, / Second'));
+    expect(output, contains('Feedback (2): - First, - Second'));
+    expect(
+      output.indexOf('[status] + Second: completed'),
+      greaterThan(output.indexOf('[status] + First: completed')),
     );
-    final projection = await _runModalFeedbackCase(
-      projection: true,
-      profile: _alternateProfile,
-      mode: PromptMode.rich,
-    );
-
-    expect(projection, legacy);
-  });
-
-  test('supplemental legacy-oracle: linear modal help aborts and restores feedback on input end', () async {
-    final legacy = await _runModalAbortCase(projection: false);
-    final projection = await _runModalAbortCase(projection: true);
-
-    expect(projection, legacy);
-  });
-
-  test('supplemental legacy-oracle: linear modal help aborts and restores feedback on interruption', () async {
-    final legacy = await _runModalInterruptCase(projection: false);
-    final projection = await _runModalInterruptCase(projection: true);
-
-    expect(projection, legacy);
-  });
-
-  test('supplemental legacy-oracle: rich resize geometry coordinates feedback compaction exactly', () async {
-    final legacy = await _runResizeFeedbackGeometryCase(projection: false);
-    final projection = await _runResizeFeedbackGeometryCase(projection: true);
-
-    expect(projection, legacy);
-    expect(projection, contains('Feedback (2)'));
   });
 }
 
 Future<String> _runModalFeedbackCase({
-  required bool projection,
   OutputProfile profile = const OutputProfile(),
   PromptMode mode = PromptMode.linear,
 }) async {
@@ -68,14 +96,12 @@ Future<String> _runModalFeedbackCase({
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Index')..start(session: session);
-      final prompt = projection
-          ? promptProjectionTextInputWithSession(
-              session,
-              label: 'Name',
-              colors: ColorThemes.terminalDefault,
-              structure: PromptStructure.plain,
-            )
-          : TextInput('Name').prompt(session: session);
+      final prompt = promptProjectionTextInputWithSession(
+        session,
+        label: 'Name',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      );
       await Future<void>.delayed(Duration.zero);
       input.add('ab\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -92,20 +118,18 @@ Future<String> _runModalFeedbackCase({
   return output.toString();
 }
 
-Future<String> _runModalAbortCase({required bool projection}) async {
+Future<String> _runModalAbortCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Index')..start(session: session);
-      final prompt = projection
-          ? promptProjectionTextInputWithSession(
-              session,
-              label: 'Name',
-              colors: ColorThemes.terminalDefault,
-              structure: PromptStructure.plain,
-            )
-          : TextInput('Name').prompt(session: session);
+      final prompt = promptProjectionTextInputWithSession(
+        session,
+        label: 'Name',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      );
       await Future<void>.delayed(Duration.zero);
       input.add('ab\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -125,9 +149,7 @@ Future<String> _runModalAbortCase({required bool projection}) async {
   return output.toString();
 }
 
-Future<String> _runResizeFeedbackGeometryCase({
-  required bool projection,
-}) async {
+Future<String> _runResizeFeedbackGeometryCase() async {
   final input = StreamController<String>();
   final resized = StreamController<void>();
   final output = StringBuffer();
@@ -139,14 +161,12 @@ Future<String> _runResizeFeedbackGeometryCase({
     (session) async {
       final first = Spinner('First')..start(session: session);
       final second = Spinner('Second')..start(session: session);
-      final prompt = projection
-          ? promptProjectionTextInputWithSession(
-              session,
-              label: 'Name',
-              colors: ColorThemes.terminalDefault,
-              structure: PromptStructure.plain,
-            )
-          : TextInput('Name').prompt(session: session);
+      final prompt = promptProjectionTextInputWithSession(
+        session,
+        label: 'Name',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      );
       await pumpEventQueue();
       resized.add(null);
       await pumpEventQueue();
@@ -174,20 +194,18 @@ Future<String> _runResizeFeedbackGeometryCase({
   return output.toString();
 }
 
-Future<String> _runModalInterruptCase({required bool projection}) async {
+Future<String> _runModalInterruptCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Index')..start(session: session);
-      final prompt = projection
-          ? promptProjectionTextInputWithSession(
-              session,
-              label: 'Name',
-              colors: ColorThemes.terminalDefault,
-              structure: PromptStructure.plain,
-            )
-          : TextInput('Name').prompt(session: session);
+      final prompt = promptProjectionTextInputWithSession(
+        session,
+        label: 'Name',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      );
       await Future<void>.delayed(Duration.zero);
       input.add('ab\x1bOP');
       await Future<void>.delayed(Duration.zero);

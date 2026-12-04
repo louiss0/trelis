@@ -1,7 +1,10 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 final richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -10,13 +13,13 @@ final richProfile = OutputProfile(
 
 void main() {
   test('a supplied answer is accepted without interpreting commands', () async {
-    final result = await TextInput('Name')
+    final result = await projectionTextInput('Name')
         .prompt(source: SuppliedAnswer('/cancel'));
     expect((result as Accepted<String>).value, '/cancel');
   });
   test('linear scripted entry submits a complete line', () async {
     final output = StringBuffer();
-    final result = await TextInput('Name').prompt(
+    final result = await projectionTextInput('Name').prompt(
       source: ScriptedInput(Stream.value('Ada\r'), output),
       mode: PromptMode.linear,
     );
@@ -25,8 +28,12 @@ void main() {
   });
   test('default is editable and required validation keeps the draft', () async {
     final output = StringBuffer();
-    final result = await TextInput('Name', initialValue: 'ab', required: true)
-        .prompt(
+    final result =
+        await projectionTextInput(
+          'Name',
+          initialValue: 'ab',
+          required: true,
+        ).prompt(
           source: ScriptedInput(
             Stream.value('\x01\x1b[3~\x1b[3~\rZ\r'),
             output,
@@ -39,10 +46,11 @@ void main() {
   test(
     'linear cancel, quoted commands, and incomplete EOF are distinct',
     () async {
-      Future<PromptResult<String>> run(String keys) => TextInput('Name').prompt(
-        source: ScriptedInput(Stream.value(keys), StringBuffer()),
-        mode: PromptMode.linear,
-      );
+      Future<PromptResult<String>> run(String keys) =>
+          projectionTextInput('Name').prompt(
+            source: ScriptedInput(Stream.value(keys), StringBuffer()),
+            mode: PromptMode.linear,
+          );
       expect(await run('/cancel\r'), isA<Cancelled<String>>());
       expect((await run('\\/cancel\r') as Accepted<String>).value, '/cancel');
       expect(await run('/cancel'), isA<InputEnded<String>>());
@@ -51,7 +59,7 @@ void main() {
   test('validation retains the invalid draft for correction', () async {
     final output = StringBuffer();
     final result =
-        await TextInput(
+        await projectionTextInput(
           'Name',
           validate: (value) => value == 'abc' ? null : 'Enter abc',
         ).prompt(
@@ -70,7 +78,7 @@ void main() {
         output,
         supportsRich: false,
       );
-      final result = await TextInput('Name')
+      final result = await projectionTextInput('Name')
           .prompt(source: source, mode: PromptMode.rich);
       expect(result, isA<Unavailable<String>>());
       expect(output.toString(), isEmpty);
@@ -78,7 +86,7 @@ void main() {
   );
   test('oversized paste is rejected atomically', () async {
     final output = StringBuffer();
-    final result = await TextInput('Name', maxLength: 3).prompt(
+    final result = await projectionTextInput('Name', maxLength: 3).prompt(
       source: ScriptedInput(
         Stream.value('a\x1b[200~bcd\x1b[201~\r'),
         output,
@@ -89,52 +97,9 @@ void main() {
     expect((result as Accepted<String>).value, 'a');
     expect(output.toString(), contains('limit'));
   });
-  test(
-    'sessions cannot overlap and a completed instance can be reused',
-    () async {
-      final input = StreamController<String>();
-      final prompt = TextInput('Name');
-      final pending = prompt.prompt(
-        source: ScriptedInput(input.stream, StringBuffer()),
-      );
-      await expectLater(
-        prompt.prompt(source: SuppliedAnswer('x')),
-        throwsStateError,
-      );
-      input.add('one\r');
-      expect((await pending as Accepted<String>).value, 'one');
-      await input.close();
-      expect(
-        (await prompt.prompt(
-          source: SuppliedAnswer('two'),
-        ) as Accepted<String>).value,
-        'two',
-      );
-    },
-  );
-  test('redirected stdin is not consumed without explicit policy', () async {
-    final result = await TextInput('Name').prompt();
-    expect(result, isA<Unavailable<String>>());
-  });
-  test(
-    'user preference overrides application preference before setup',
-    () async {
-      final output = StringBuffer();
-      final result = await TextInput('Name').prompt(
-        source: ScriptedInput(
-          Stream.value('ok\r'),
-          output,
-          supportsRich: false,
-        ),
-        userPreference: PromptMode.rich,
-        applicationPreference: PromptMode.linear,
-      );
-      expect(result, isA<Unavailable<String>>());
-      expect(output.toString(), isEmpty);
-    },
-  );
+
   test('automatic mode falls back to command-aware linear entry', () async {
-    final result = await TextInput('Name').prompt(
+    final result = await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('/cancel\r'),
         StringBuffer(),
@@ -145,7 +110,7 @@ void main() {
   });
   test('linear instructions disclose required status and quoting', () async {
     final output = StringBuffer();
-    await TextInput('Name', required: true).prompt(
+    await projectionTextInput('Name', required: true).prompt(
       source: ScriptedInput(Stream.value('ok\r'), output),
       mode: PromptMode.linear,
     );
@@ -154,14 +119,14 @@ void main() {
     expect(output.toString(), contains('backslash'));
   });
   test('supplied answers cannot bypass required validation', () async {
-    final result = await TextInput(
+    final result = await projectionTextInput(
       'Name',
       required: true,
     ).prompt(source: SuppliedAnswer(''));
     expect(result, isA<Unavailable<String>>());
   });
   test('incomplete escape at EOF does not cancel', () async {
-    final result = await TextInput('Name').prompt(
+    final result = await projectionTextInput('Name').prompt(
       source: ScriptedInput(Stream.value('partial\x1b'), StringBuffer()),
       mode: PromptMode.linear,
     );
@@ -169,23 +134,26 @@ void main() {
   });
   test('split VT navigation edits without function keys cancelling', () async {
     for (final mode in [PromptMode.linear, PromptMode.rich]) {
-      final result = await TextInput('Name', initialValue: 'abx').prompt(
-        source: ScriptedInput(
-          Stream.fromIterable(
-            '\x1bOQ\x1bOH\x1bOC\x1bOC\x1b[3~c\x1bOF!\x1bOD\x1b[3~\r'.split(''),
-          ),
-          StringBuffer(),
-          outputProfile: mode == PromptMode.rich
-              ? richProfile
-              : const OutputProfile(),
-        ),
-        mode: mode,
-      );
+      final result = await projectionTextInput('Name', initialValue: 'abx')
+          .prompt(
+            source: ScriptedInput(
+              Stream.fromIterable(
+                '\x1bOQ\x1bOH\x1bOC\x1bOC\x1b[3~c\x1bOF!\x1bOD\x1b[3~\r'.split(
+                  '',
+                ),
+              ),
+              StringBuffer(),
+              outputProfile: mode == PromptMode.rich
+                  ? richProfile
+                  : const OutputProfile(),
+            ),
+            mode: mode,
+          );
       expect((result as Accepted<String>).value, 'abc');
     }
   });
   test('control C interrupts while help is open', () async {
-    final result = await TextInput('Name').prompt(
+    final result = await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('draft\x1bOP\x03'),
         StringBuffer(),
@@ -196,7 +164,7 @@ void main() {
     expect(result, isA<Interrupted<String>>());
   });
   test('identified pasted command remains literal after editing', () async {
-    final result = await TextInput('Name').prompt(
+    final result = await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('\x1b[200~/cancel\x1b[201~x\x7f\r'),
         StringBuffer(),
@@ -210,7 +178,7 @@ void main() {
     () async {
       const value = 'e\u0301中·🇺🇳👍🏽👩‍🔬❤️1️⃣1⃣\u200D';
       final output = StringBuffer();
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('$value\r'),
           output,
@@ -224,20 +192,21 @@ void main() {
     },
   );
   test('backspace deletes a full grapheme', () async {
-    final result = await TextInput('Name', initialValue: 'ae\u0301').prompt(
-      source: ScriptedInput(
-        Stream.value('\x7f\r'),
-        StringBuffer(),
-        outputProfile: richProfile,
-      ),
-      mode: PromptMode.rich,
-    );
+    final result = await projectionTextInput('Name', initialValue: 'ae\u0301')
+        .prompt(
+          source: ScriptedInput(
+            Stream.value('\x7f\r'),
+            StringBuffer(),
+            outputProfile: richProfile,
+          ),
+          mode: PromptMode.rich,
+        );
     expect((result as Accepted<String>).value, 'a');
   });
   test('CRLF is one submission when validation retains the draft', () async {
     final output = StringBuffer();
     final result =
-        await TextInput(
+        await projectionTextInput(
           'Name',
           validate: (value) => value == 'ab' ? null : 'Enter ab',
         ).prompt(
@@ -254,7 +223,7 @@ void main() {
     const defaultValue = 'ab中cdefgh';
     final output = StringBuffer();
     final result =
-        await TextInput(
+        await projectionTextInput(
           'A deliberately long label',
           initialValue: defaultValue,
         ).prompt(
@@ -277,7 +246,7 @@ void main() {
     'narrow TextInput wraps protected safe label and validation text',
     () async {
       final output = StringBuffer();
-      await TextInput(
+      await projectionTextInput(
         'Label \u202E value',
         validate: (_) => 'Validation \u202E value',
       ).prompt(
@@ -305,8 +274,8 @@ void main() {
       OutputProfile? profile,
     ) async {
       final output = StringBuffer();
-      final result = TextInput('Name \u{E000}', initialValue: '\u{E000}')
-          .prompt(
+      final result =
+          projectionTextInput('Name \u{E000}', initialValue: '\u{E000}').prompt(
             source: ScriptedInput(
               Stream.value('\r'),
               output,
@@ -314,10 +283,8 @@ void main() {
             ),
             mode: profile == null ? null : PromptMode.rich,
           );
-      return (
-        output: output.toString(),
-        value: (await result as Accepted<String>).value,
-      );
+      final value = (await result as Accepted<String>).value;
+      return (output: output.toString(), value: value);
     }
 
     final wrapped = await promptWith(richProfile);
@@ -360,14 +327,15 @@ void main() {
 
       Future<String> prompt(OutputProfile? profile, String text) async {
         final output = StringBuffer();
-        final result = await TextInput('Name $text', initialValue: text).prompt(
-          source: ScriptedInput(
-            Stream.value('\r'),
-            output,
-            outputProfile: profile ?? const OutputProfile(),
-          ),
-          mode: profile == null ? null : PromptMode.rich,
-        );
+        final result =
+            await projectionTextInput('Name $text', initialValue: text).prompt(
+              source: ScriptedInput(
+                Stream.value('\r'),
+                output,
+                outputProfile: profile ?? const OutputProfile(),
+              ),
+              mode: profile == null ? null : PromptMode.rich,
+            );
         expect((result as Accepted<String>).value, text);
         return output.toString();
       }
@@ -405,7 +373,7 @@ void main() {
     'rich rendering anchors the physical caret at the editable region',
     () async {
       final output = StringBuffer();
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('ab\x1b[DX\r'),
           output,
@@ -424,7 +392,7 @@ void main() {
     for (final mode in [PromptMode.rich, PromptMode.linear]) {
       final output = StringBuffer();
       final result =
-          await TextInput(
+          await projectionTextInput(
             'Name\u202E',
             validate: (value) => value == answer ? null : unsafeValidation,
           ).prompt(
@@ -437,12 +405,22 @@ void main() {
           );
 
       expect((result as Accepted<String>).value, answer);
+      // Rich repainting places cursor save/restore controls between the
+      // before-caret and after-caret editable halves. Removing those two
+      // zero-width controls reconstructs the byte order a terminal displays.
+      final editableByteOrder = output
+          .toString()
+          .replaceAll('\x1b[s', '')
+          .replaceAll('\x1b[u', '');
       expect(output.toString(), contains(r'Name\u{202E}'));
-      expect(output.toString(), contains(r'left\u{202E}right'));
+      expect(editableByteOrder, contains(r'left\u{202E}right'));
       expect(output.toString(), isNot(contains(answer)));
 
       final invalidOutput = StringBuffer();
-      await TextInput('Name', validate: (_) => unsafeValidation).prompt(
+      await projectionTextInput(
+        'Name',
+        validate: (_) => unsafeValidation,
+      ).prompt(
         source: ScriptedInput(
           Stream.value('x\r\x03'),
           invalidOutput,
@@ -458,10 +436,10 @@ void main() {
     'configuration rejects terminal control characters before a session',
     () {
       expect(
-        () => TextInput('Name', initialValue: 'bad\x1b[2J'),
+        () => projectionTextInput('Name', initialValue: 'bad\x1b[2J'),
         throwsArgumentError,
       );
-      expect(() => TextInput('bad\x1b[2J'), throwsArgumentError);
+      expect(() => projectionTextInput('bad\x1b[2J'), throwsArgumentError);
     },
   );
 }

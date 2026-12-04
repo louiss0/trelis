@@ -1,7 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 import 'support/bounded_wait.dart';
@@ -11,10 +15,75 @@ OutputProfile _rich({int columns = 80, int rows = 24}) => OutputProfile(
   geometry: OutputGeometry.fixed(columns: columns, rows: rows),
 );
 
+Future<PromptResult<String>> _promptMultiline(
+  String label, {
+  String initialValue = '',
+  bool required = false,
+  String? Function(String)? validate,
+  int? maxLength,
+  required ScriptedInput source,
+  PromptMode? mode,
+}) => TerminalSession.run(
+  (session) => promptProjectionMultilineWithSession(
+    session,
+    label: label,
+    initialValue: initialValue,
+    required: required,
+    validate: validate,
+    maxLength: maxLength,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: source,
+  mode: mode,
+);
+
+Future<PromptResult<String>> _sessionMultiline(
+  TerminalSession session, {
+  String label = 'Notes',
+}) => promptProjectionMultilineWithSession(
+  session,
+  label: label,
+  colors: ColorThemes.terminalDefault,
+  structure: PromptStructure.plain,
+);
+
+Future<PromptResult<List<String>>> _promptTags(
+  String label, {
+  TagStyle style = TagStyle.kebabCase,
+  int? maxLength,
+  String? Function(String)? validate,
+  required ScriptedInput source,
+  PromptMode? mode,
+}) => TerminalSession.run(
+  (session) => promptProjectionTagInputWithSession(
+    session,
+    label: label,
+    style: style,
+    maxLength: maxLength,
+    validate: validate,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: source,
+  mode: mode,
+);
+
+Future<PromptResult<List<String>>> _sessionTags(
+  TerminalSession session, {
+  String label = 'Tags',
+}) => promptProjectionTagInputWithSession(
+  session,
+  label: label,
+  colors: ColorThemes.terminalDefault,
+  structure: PromptStructure.plain,
+);
+
 void main() {
   test('a declared rich profile enables Multiline rich editing', () async {
     final output = StringBuffer();
-    final result = await Multiline('Notes').prompt(
+    final result = await _promptMultiline(
+      'Notes',
       source: ScriptedInput(
         Stream.value('one\rtwo\t\r'),
         output,
@@ -30,7 +99,8 @@ void main() {
     'Multiline rich mode stays unavailable without declared capability',
     () async {
       final output = StringBuffer();
-      final result = await Multiline('Notes').prompt(
+      final result = await _promptMultiline(
+        'Notes',
         source: ScriptedInput(
           Stream.value('one\r'),
           output,
@@ -43,31 +113,6 @@ void main() {
     },
   );
 
-  test('a terminal lease and competing invocation are explicit', () async {
-    final output = StringBuffer();
-    final terminal = _MigrationTerminal(
-      Stream.value('one\rtwo\t\r'),
-      output,
-      _rich(),
-    );
-    final result = await Multiline('Notes')
-        .prompt(terminal: terminal, mode: PromptMode.rich);
-    expect((result as Accepted<String>).value, 'one\ntwo');
-    expect(terminal.events, ['acquire', 'restore']);
-
-    await expectLater(
-      Multiline('Notes').prompt(
-        source: ScriptedInput(Stream.value(''), StringBuffer()),
-        terminal: terminal,
-      ),
-      throwsArgumentError,
-    );
-    await expectLater(
-      Multiline('Notes').prompt(output: stderr, terminal: terminal),
-      throwsArgumentError,
-    );
-  });
-
   test(
     'a Multiline prompt keeps its draft while session feedback updates',
     () async {
@@ -77,7 +122,7 @@ void main() {
         (session) async {
           final spinner = Spinner('Upload');
           spinner.start(session: session);
-          final pending = Multiline('Notes').prompt(session: session);
+          final pending = _sessionMultiline(session);
           await Future<void>.delayed(Duration.zero);
           input.add('one\r');
           await Future<void>.delayed(Duration.zero);
@@ -105,7 +150,9 @@ void main() {
 
   test('rich Multiline help describes its own editing stages', () async {
     final output = StringBuffer();
-    final result = await Multiline('Notes', maxLength: 5).prompt(
+    final result = await _promptMultiline(
+      'Notes',
+      maxLength: 5,
       source: ScriptedInput(
         Stream.value('\x1bOP\x1b\t\r'),
         output,
@@ -148,7 +195,7 @@ void main() {
       (session) async {
         final spinner = Spinner('Upload');
         spinner.start(session: session);
-        final pending = Multiline('Notes').prompt(session: session);
+        final pending = _sessionMultiline(session);
         await Future<void>.delayed(Duration.zero);
         input.add('ab');
         await Future<void>.delayed(Duration.zero);
@@ -188,15 +235,13 @@ void main() {
 
   test('linear Multiline help is component and stage specific', () async {
     final output = StringBuffer();
-    final result =
-        await Multiline(
-          'Notes',
-          required: true,
-          validate: (value) => value == 'ok' ? null : 'Enter ok',
-        ).prompt(
-          source: ScriptedInput(Stream.value('/help\rok\r/done\r'), output),
-          mode: PromptMode.linear,
-        );
+    final result = await _promptMultiline(
+      'Notes',
+      required: true,
+      validate: (value) => value == 'ok' ? null : 'Enter ok',
+      source: ScriptedInput(Stream.value('/help\rok\r/done\r'), output),
+      mode: PromptMode.linear,
+    );
     expect((result as Accepted<String>).value, 'ok');
     final text = output.toString();
     expect(text, contains('Help:'));
@@ -218,7 +263,9 @@ void main() {
         resized.stream,
         () => (columns: 12, rows: 4),
       );
-      final result = Multiline('Notes', initialValue: 'abcdefgh').prompt(
+      final result = _promptMultiline(
+        'Notes',
+        initialValue: 'abcdefgh',
         source: ScriptedInput(
           keys.stream,
           output,
@@ -251,34 +298,21 @@ void main() {
     },
   );
 
-  test(
-    'a declared rich profile drives TagInput stages and terminal leases',
-    () async {
-      final output = StringBuffer();
-      final result = await TagInput('Tags').prompt(
-        source: ScriptedInput(
-          Stream.value('My NewTag\r\t\r'),
-          output,
-          supportsRich: false,
-          outputProfile: _rich(),
-        ),
-        mode: PromptMode.rich,
-      );
-      expect((result as Accepted<List<String>>).value, ['my-new-tag']);
-      expect(output.toString(), contains('Preview: my-new-tag'));
-
-      final terminalOutput = StringBuffer();
-      final terminal = _MigrationTerminal(
-        Stream.value('one\r/done\r'),
-        terminalOutput,
-        _rich(),
-      );
-      final viaTerminal = await TagInput('Tags')
-          .prompt(terminal: terminal, mode: PromptMode.linear);
-      expect((viaTerminal as Accepted<List<String>>).value, ['one']);
-      expect(terminal.events, ['acquire', 'restore']);
-    },
-  );
+  test('a declared rich profile drives TagInput stages', () async {
+    final output = StringBuffer();
+    final result = await _promptTags(
+      'Tags',
+      source: ScriptedInput(
+        Stream.value('My NewTag\r\t\r'),
+        output,
+        supportsRich: false,
+        outputProfile: _rich(),
+      ),
+      mode: PromptMode.rich,
+    );
+    expect((result as Accepted<List<String>>).value, ['my-new-tag']);
+    expect(output.toString(), contains('Preview: my-new-tag'));
+  });
 
   test(
     'TagInput keeps its draft and accepted tags while feedback updates',
@@ -289,7 +323,7 @@ void main() {
         (session) async {
           final spinner = Spinner('Upload');
           spinner.start(session: session);
-          final pending = TagInput('Tags').prompt(session: session);
+          final pending = _sessionTags(session);
           await Future<void>.delayed(Duration.zero);
           input.add('one\r');
           await Future<void>.delayed(Duration.zero);
@@ -320,7 +354,9 @@ void main() {
 
   test('TagInput help names its stage actions and constraints', () async {
     final richOutput = StringBuffer();
-    final rich = await TagInput('Tags', maxLength: 6).prompt(
+    final rich = await _promptTags(
+      'Tags',
+      maxLength: 6,
       source: ScriptedInput(
         Stream.value('\x1bOP\x1b\t\r'),
         richOutput,
@@ -336,15 +372,13 @@ void main() {
     expect(richText, contains('Maximum 6 graphemes per canonical tag'));
 
     final linearOutput = StringBuffer();
-    final linear =
-        await TagInput(
-          'Tags',
-          style: TagStyle.snakeCase,
-          validate: (value) => value == 'bad' ? 'Not allowed' : null,
-        ).prompt(
-          source: ScriptedInput(Stream.value('/help\r/done\r'), linearOutput),
-          mode: PromptMode.linear,
-        );
+    final linear = await _promptTags(
+      'Tags',
+      style: TagStyle.snakeCase,
+      validate: (value) => value == 'bad' ? 'Not allowed' : null,
+      source: ScriptedInput(Stream.value('/help\r/done\r'), linearOutput),
+      mode: PromptMode.linear,
+    );
     expect(linear, isA<Accepted<List<String>>>());
     final linearText = linearOutput.toString();
     expect(linearText, contains('Help:'));
@@ -366,7 +400,8 @@ void main() {
       resized.stream,
       () => (columns: 8, rows: 4),
     );
-    final result = TagInput('Tags').prompt(
+    final result = _promptTags(
+      'Tags',
       source: ScriptedInput(
         keys.stream,
         output,
@@ -400,7 +435,8 @@ void main() {
     'draft tags stay separate with canonical casing and edit/remove rules',
     () async {
       final output = StringBuffer();
-      final result = await TagInput('Tags').prompt(
+      final result = await _promptTags(
+        'Tags',
         source: ScriptedInput(
           Stream.value(
             'HelloWorld\r'
@@ -431,7 +467,8 @@ void main() {
 
   test('both modes keep explicit outcomes and source invocation', () async {
     Future<PromptResult<String>> multiline(String input, PromptMode mode) =>
-        Multiline('Notes').prompt(
+        _promptMultiline(
+          'Notes',
           source: ScriptedInput(
             Stream.value(input),
             StringBuffer(),
@@ -442,7 +479,8 @@ void main() {
           mode: mode,
         );
     Future<PromptResult<List<String>>> tags(String input, PromptMode mode) =>
-        TagInput('Tags').prompt(
+        _promptTags(
+          'Tags',
           source: ScriptedInput(
             Stream.value(input),
             StringBuffer(),
@@ -489,14 +527,16 @@ void main() {
 
     // Source invocation without a declared profile keeps working.
     expect(
-      (await Multiline('Notes').prompt(
+      (await _promptMultiline(
+        'Notes',
         source: ScriptedInput(Stream.value('plain\r/done\r'), StringBuffer()),
         mode: PromptMode.linear,
       ) as Accepted<String>).value,
       'plain',
     );
     expect(
-      (await TagInput('Tags').prompt(
+      (await _promptTags(
+        'Tags',
         source: ScriptedInput(Stream.value('One\r/done\r'), StringBuffer()),
         mode: PromptMode.linear,
       ) as Accepted<List<String>>).value,
@@ -517,31 +557,4 @@ final class _ResizeObserver implements TerminalResizeObserver {
 
   @override
   Duration get fallbackInterval => const Duration(days: 1);
-}
-
-final class _MigrationTerminal implements TerminalIo, TerminalIoOutputProfile {
-  _MigrationTerminal(this.input, this.output, this.outputProfile);
-
-  @override
-  final Stream<String> input;
-
-  @override
-  final StringSink output;
-
-  @override
-  final OutputProfile outputProfile;
-
-  @override
-  bool get supportsRich => false;
-
-  @override
-  final Map<String, String?> environment = const {};
-
-  final List<String> events = [];
-
-  @override
-  TerminalLease acquire() {
-    events.add('acquire');
-    return TerminalLease(() => events.add('restore'));
-  }
 }

@@ -1,7 +1,11 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -9,7 +13,7 @@ void main() {
     () async {
       final output = StringBuffer();
 
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         terminal: _Terminal(
           Stream.value('/cancel\r'),
           output,
@@ -26,7 +30,7 @@ void main() {
   test('a prompt leaves alternate output before interruption', () async {
     final output = StringBuffer();
 
-    final result = await TextInput('Name').prompt(
+    final result = await projectionTextInput('Name').prompt(
       source: ScriptedInput(
         Stream.value('\x1bOP\x03'),
         output,
@@ -53,7 +57,7 @@ void main() {
     );
 
     await expectLater(
-      TextInput('Name').prompt(terminal: terminal),
+      projectionTextInput('Name').prompt(terminal: terminal),
       throwsA(same(inputFailure)),
     );
     expect(terminal.events, ['acquire', 'restore']);
@@ -70,7 +74,7 @@ void main() {
     );
 
     await expectLater(
-      TextInput('Name').prompt(terminal: terminal),
+      projectionTextInput('Name').prompt(terminal: terminal),
       throwsA(
         isA<TerminalRestorationException>()
             .having(
@@ -89,7 +93,7 @@ void main() {
   });
 }
 
-final class _Terminal implements TerminalIo, TerminalIoOutputProfile {
+final class _Terminal implements IoAdapter, IoAdapterOutputProfile {
   _Terminal(this.input, this.output, this.outputProfile, {this.restoreError});
 
   @override

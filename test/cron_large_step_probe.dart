@@ -1,11 +1,10 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/cron_domain.dart';
 
 Future<void> main() async {
-  final accepted = await CronInput(
-    'Schedule',
-    profile: CronProfile.unix,
-  ).prompt(source: SuppliedAnswer('0 0 1-31/9223372036854775807 * *'));
-  final expression = (accepted as Accepted<CronExpression>).value;
+  final expression = cronExpressionFor(
+    '0 0 1-31/9223372036854775807 * *',
+    CronProfile.unix,
+  );
   final result = await expression.preview(
     CronPreviewConfig(
       providerTimeout: const Duration(seconds: 5),

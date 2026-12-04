@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_session.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -11,14 +15,14 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: _AnswersPerListen(['x\r', '\r']),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
         ),
         interaction: const InteractionPreferences(mode: PromptMode.linear),
       );
-      final prompt = TextInput('Name', initialValue: 'seed');
+      final prompt = projectionTextInput('Name', initialValue: 'seed');
 
       final first = await owner.prompt(
         (handle) => prompt.prompt(session: handle.session),
@@ -34,7 +38,7 @@ void main() {
 
   test('exhausted scripted input ends the prompt with InputEnded', () async {
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -43,7 +47,7 @@ void main() {
     );
 
     final result = await owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
 
     expect(result, isA<InputEnded<String>>());
@@ -56,7 +60,7 @@ void main() {
     );
     callerInput.add('Ada\r');
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: callerInput.stream,
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -65,7 +69,7 @@ void main() {
     );
 
     final result = await owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
 
     expect((result as Accepted<String>).value, 'Ada');
@@ -80,7 +84,7 @@ void main() {
     final transferred = StreamController<String>();
     transferred.add('Grace\r');
     final transferredOwner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: transferred.stream,
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -90,7 +94,7 @@ void main() {
     );
 
     final transferredResult = await transferredOwner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
 
     expect((transferredResult as Accepted<String>).value, 'Grace');

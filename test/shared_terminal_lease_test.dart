@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:trelis/src/shared_terminal.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/terminal_io.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -114,7 +114,7 @@ void main() {
   );
 }
 
-final class _SeamTerminal implements TerminalIo {
+final class _SeamTerminal implements IoAdapter {
   _SeamTerminal(this.input, {this.acquireError, this.restoreError});
 
   @override

@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   List<TreeNode<String>> nodes() => [
@@ -16,55 +20,28 @@ void main() {
 
   final searchChoices = [Choice('a', 'Apple'), Choice('b', 'Banana')];
 
-  Future<PromptResult<String>> treePrompt(
-    TerminalSession session, {
-    required bool projection,
-  }) {
-    if (projection) {
-      return promptProjectionTreeSelectWithSession<String>(
-        session,
-        label: 'Pick',
-        nodes: nodes(),
-        colors: ColorThemes.terminalDefault,
-        structure: PromptStructure.plain,
-      );
-    }
-    return TreeSelect<String>(
-      'Pick',
-      nodes(),
+  Future<PromptResult<String>> treePrompt(TerminalSession session) {
+    return promptProjectionTreeSelectWithSession<String>(
+      session,
+      label: 'Pick',
+      nodes: nodes(),
       colors: ColorThemes.terminalDefault,
       structure: PromptStructure.plain,
-    ).prompt(session: session);
+    );
   }
 
-  Future<PromptResult<String>> searchPrompt(
-    TerminalSession session, {
-    required bool projection,
-  }) {
-    if (projection) {
-      return promptProjectionSearchWithSession<String>(
-        session,
-        label: 'Fruit',
-        choices: searchChoices,
-        colors: ColorThemes.terminalDefault,
-        structure: PromptStructure.plain,
-      );
-    }
-    return SearchSelect<String>(
-      'Fruit',
-      searchChoices,
+  Future<PromptResult<String>> searchPrompt(TerminalSession session) {
+    return promptProjectionSearchWithSession<String>(
+      session,
+      label: 'Fruit',
+      choices: searchChoices,
       colors: ColorThemes.terminalDefault,
       structure: PromptStructure.plain,
-    ).prompt(session: session);
+    );
   }
 
   Future<String> runLinearModalFeedback(
-    Future<PromptResult<String>> Function(
-      TerminalSession, {
-      required bool projection,
-    })
-    promptFor, {
-    required bool projection,
+    Future<PromptResult<String>> Function(TerminalSession) promptFor, {
     required String acceptance,
   }) async {
     final input = StreamController<String>();
@@ -72,7 +49,7 @@ void main() {
     await TerminalSession.run(
       (session) async {
         final spinner = Spinner('Index')..start(session: session);
-        final prompt = promptFor(session, projection: projection);
+        final prompt = promptFor(session);
         await Future<void>.delayed(Duration.zero);
         input.add('\x1bOP');
         await Future<void>.delayed(Duration.zero);
@@ -94,12 +71,7 @@ void main() {
   }
 
   Future<(String, PromptResult<String>)> runLinearModalAbort(
-    Future<PromptResult<String>> Function(
-      TerminalSession, {
-      required bool projection,
-    })
-    promptFor, {
-    required bool projection,
+    Future<PromptResult<String>> Function(TerminalSession) promptFor, {
     required bool interrupt,
   }) async {
     final input = StreamController<String>();
@@ -108,7 +80,7 @@ void main() {
     await TerminalSession.run(
       (session) async {
         final spinner = Spinner('Index')..start(session: session);
-        final prompt = promptFor(session, projection: projection);
+        final prompt = promptFor(session);
         await Future<void>.delayed(Duration.zero);
         input.add('\x1bOP');
         await Future<void>.delayed(Duration.zero);
@@ -133,66 +105,64 @@ void main() {
   }
 
   group('tree modal help and feedback coordination', () {
-    test(
-      'linear modal help coordinates deferred feedback in legacy order',
-      () async {
-        final legacy = await runLinearModalFeedback(
-          treePrompt,
-          projection: false,
-          acceptance: '/choose\r1\r',
-        );
-        final projection = await runLinearModalFeedback(
-          treePrompt,
-          projection: true,
-          acceptance: '/choose\r1\r',
-        );
+    test('linear modal help defers feedback until help is dismissed', () async {
+      final output = await runLinearModalFeedback(
+        treePrompt,
+        acceptance: '/choose\r1\r',
+      );
 
-        expect(projection, legacy);
-      },
-    );
+      final help = output.indexOf('Help:');
+      final dismissed = output.indexOf('Help dismissed.');
+      final update = output.indexOf('Index: reading cache');
+      final completed = output.indexOf('Index: completed');
+      expect(help, isNonNegative);
+      expect(dismissed, greaterThan(help));
+      expect(update, greaterThan(dismissed));
+      expect(completed, greaterThan(update));
+    });
 
     test(
       'linear modal help aborts and restores feedback on input end',
       () async {
-        final legacy = await runLinearModalAbort(
+        final (output, result) = await runLinearModalAbort(
           treePrompt,
-          projection: false,
-          interrupt: false,
-        );
-        final projection = await runLinearModalAbort(
-          treePrompt,
-          projection: true,
           interrupt: false,
         );
 
-        expect(projection.$2, isA<InputEnded<String>>());
-        expect(projection.$1, legacy.$1);
+        expect(result, isA<InputEnded<String>>());
+        final help = output.indexOf('Help:');
+        final update = output.indexOf('Index: reading cache');
+        final completed = output.indexOf('Index: completed');
+        expect(help, isNonNegative);
+        expect(update, greaterThan(help));
+        expect(completed, greaterThan(update));
+        expect(output, isNot(contains('Help dismissed.')));
       },
     );
 
     test(
       'linear modal help aborts and restores feedback on interruption',
       () async {
-        final legacy = await runLinearModalAbort(
+        final (output, result) = await runLinearModalAbort(
           treePrompt,
-          projection: false,
-          interrupt: true,
-        );
-        final projection = await runLinearModalAbort(
-          treePrompt,
-          projection: true,
           interrupt: true,
         );
 
-        expect(projection.$2, isA<Interrupted<String>>());
-        expect(projection.$1, legacy.$1);
+        expect(result, isA<Interrupted<String>>());
+        final help = output.indexOf('Help:');
+        final update = output.indexOf('Index: reading cache');
+        final completed = output.indexOf('Index: completed');
+        expect(help, isNonNegative);
+        expect(update, greaterThan(help));
+        expect(completed, greaterThan(update));
+        expect(output, isNot(contains('Help dismissed.')));
       },
     );
 
     test(
-      'rich feedback coexistence repaints the tree frame in legacy order',
+      'rich feedback coexistence repaints the tree frame in session order',
       () async {
-        Future<String> runRichFeedback({required bool projection}) async {
+        Future<String> runRichFeedback() async {
           final input = StreamController<String>();
           final output = StringBuffer();
           final profile = OutputProfile(
@@ -202,7 +172,7 @@ void main() {
           await TerminalSession.run(
             (session) async {
               final spinner = Spinner('Index')..start(session: session);
-              final prompt = treePrompt(session, projection: projection);
+              final prompt = treePrompt(session);
               await Future<void>.delayed(Duration.zero);
               input.add('\x1b[C\x1b[B');
               await Future<void>.delayed(Duration.zero);
@@ -219,12 +189,15 @@ void main() {
           return output.toString();
         }
 
-        final legacy = await runRichFeedback(projection: false);
-        final projection = await runRichFeedback(projection: true);
+        final output = await runRichFeedback();
 
-        expect(projection, legacy);
-        expect(projection, contains('Child'));
-        expect(projection, contains('[status] - Index: checking'));
+        expect(output, contains('Child'));
+        expect(output, contains('[status] - Index: checking'));
+        expect(
+          output.lastIndexOf('Child'),
+          greaterThan(output.indexOf('[status] - Index: checking')),
+          reason: 'the coordinated frame repaint follows the feedback update',
+        );
       },
     );
 
@@ -240,7 +213,7 @@ void main() {
         await TerminalSession.run(
           (session) async {
             final spinner = Spinner('Index')..start(session: session);
-            final prompt = treePrompt(session, projection: true);
+            final prompt = treePrompt(session);
             await Future<void>.delayed(Duration.zero);
             input.add('\x1bOP');
             await Future<void>.delayed(Duration.zero);
@@ -278,7 +251,7 @@ void main() {
         await TerminalSession.run(
           (session) async {
             final spinner = Spinner('Index')..start(session: session);
-            final prompt = treePrompt(session, projection: true);
+            final prompt = treePrompt(session);
             await Future<void>.delayed(Duration.zero);
             input.add('\x1bOP');
             await Future<void>.delayed(Duration.zero);
@@ -298,66 +271,64 @@ void main() {
   });
 
   group('search modal help and feedback coordination', () {
-    test(
-      'linear modal help coordinates deferred feedback in legacy order',
-      () async {
-        final legacy = await runLinearModalFeedback(
-          searchPrompt,
-          projection: false,
-          acceptance: 'banana\r2\r',
-        );
-        final projection = await runLinearModalFeedback(
-          searchPrompt,
-          projection: true,
-          acceptance: 'banana\r2\r',
-        );
+    test('linear modal help defers feedback until help is dismissed', () async {
+      final output = await runLinearModalFeedback(
+        searchPrompt,
+        acceptance: 'banana\r2\r',
+      );
 
-        expect(projection, legacy);
-      },
-    );
+      final help = output.indexOf('Help:');
+      final dismissed = output.indexOf('Help dismissed.');
+      final update = output.indexOf('Index: reading cache');
+      final completed = output.indexOf('Index: completed');
+      expect(help, isNonNegative);
+      expect(dismissed, greaterThan(help));
+      expect(update, greaterThan(dismissed));
+      expect(completed, greaterThan(update));
+    });
 
     test(
       'linear modal help aborts and restores feedback on input end',
       () async {
-        final legacy = await runLinearModalAbort(
+        final (output, result) = await runLinearModalAbort(
           searchPrompt,
-          projection: false,
-          interrupt: false,
-        );
-        final projection = await runLinearModalAbort(
-          searchPrompt,
-          projection: true,
           interrupt: false,
         );
 
-        expect(projection.$2, isA<InputEnded<String>>());
-        expect(projection.$1, legacy.$1);
+        expect(result, isA<InputEnded<String>>());
+        final help = output.indexOf('Help:');
+        final update = output.indexOf('Index: reading cache');
+        final completed = output.indexOf('Index: completed');
+        expect(help, isNonNegative);
+        expect(update, greaterThan(help));
+        expect(completed, greaterThan(update));
+        expect(output, isNot(contains('Help dismissed.')));
       },
     );
 
     test(
       'linear modal help aborts and restores feedback on interruption',
       () async {
-        final legacy = await runLinearModalAbort(
+        final (output, result) = await runLinearModalAbort(
           searchPrompt,
-          projection: false,
-          interrupt: true,
-        );
-        final projection = await runLinearModalAbort(
-          searchPrompt,
-          projection: true,
           interrupt: true,
         );
 
-        expect(projection.$2, isA<Interrupted<String>>());
-        expect(projection.$1, legacy.$1);
+        expect(result, isA<Interrupted<String>>());
+        final help = output.indexOf('Help:');
+        final update = output.indexOf('Index: reading cache');
+        final completed = output.indexOf('Index: completed');
+        expect(help, isNonNegative);
+        expect(update, greaterThan(help));
+        expect(completed, greaterThan(update));
+        expect(output, isNot(contains('Help dismissed.')));
       },
     );
 
     test(
-      'rich feedback coexistence repaints the results frame in legacy order',
+      'rich feedback coexistence repaints the results frame in session order',
       () async {
-        Future<String> runRichFeedback({required bool projection}) async {
+        Future<String> runRichFeedback() async {
           final input = StreamController<String>();
           final output = StringBuffer();
           final profile = OutputProfile(
@@ -367,7 +338,7 @@ void main() {
           await TerminalSession.run(
             (session) async {
               final spinner = Spinner('Index')..start(session: session);
-              final prompt = searchPrompt(session, projection: projection);
+              final prompt = searchPrompt(session);
               await Future<void>.delayed(Duration.zero);
               input.add('banana\r');
               await Future<void>.delayed(Duration.zero);
@@ -384,12 +355,15 @@ void main() {
           return output.toString();
         }
 
-        final legacy = await runRichFeedback(projection: false);
-        final projection = await runRichFeedback(projection: true);
+        final output = await runRichFeedback();
 
-        expect(projection, legacy);
-        expect(projection, contains('Banana'));
-        expect(projection, contains('[status] - Index: checking'));
+        expect(output, contains('Banana'));
+        expect(output, contains('[status] - Index: checking'));
+        expect(
+          output.lastIndexOf('Banana'),
+          greaterThan(output.indexOf('[status] - Index: checking')),
+          reason: 'the coordinated results repaint follows the feedback update',
+        );
       },
     );
   });

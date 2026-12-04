@@ -1,9 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/trelis.dart' show StructuralTheme;
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/text_measurement.dart';
 import 'package:test/test.dart';
+
+import 'support/structural_theme_fixture.dart';
+import 'support/projection_text_input_fixture.dart';
 
 /// Verification of the form, ledger and diagnostic colon grammars.
 ///
@@ -71,6 +79,20 @@ List<String> _visibleLines(String text) => [
 
 int _cells(String line) => TextDisplayMap(line).cellWidth;
 
+/// The public end-state route for one migrated strict-framing row.
+StructuralTheme _strictPublicTheme(
+  PromptMode mode,
+  ScriptedInput input,
+  PromptStructure structure,
+) => structuralThemeForIO(
+  structure,
+  mode,
+  input: input.input,
+  output: input.output,
+  profile: input.outputProfile,
+  resizeObserver: input.resizeObserver,
+);
+
 class _Case {
   const _Case(
     this.name,
@@ -111,28 +133,28 @@ List<_Case> _cases() => [
     'TextInput',
     'Deployment target',
     'Ada\r',
-    (mode, input, structure) => TextInput(
-      'Deployment target',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).textInput('Deployment target').prompt(),
   ),
   _Case(
     'Password',
     'Passphrase',
     'secret\rsubmit\r',
-    (mode, input, structure) => Password(
-      'Passphrase',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).password('Passphrase').prompt(),
   ),
   _Case(
     'Confirm',
     'Decision',
     'yes\r',
-    (mode, input, structure) => Confirm(
-      'Decision',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).confirm('Decision').prompt(),
     richAnswer: 'y\r',
     outcome: 'Accepted: Yes.',
   ),
@@ -140,10 +162,8 @@ List<_Case> _cases() => [
     'Checkbox',
     'Terms',
     'yes\r',
-    (mode, input, structure) => Checkbox(
-      'Terms',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).checkbox('Terms').prompt(),
     richAnswer: 'y\r',
   ),
   _Case(
@@ -151,27 +171,24 @@ List<_Case> _cases() => [
     'Cache',
     'yes\r',
     (mode, input, structure) =>
-        Toggle('Cache', structure: structure).prompt(source: input, mode: mode),
+        _strictPublicTheme(mode, input, structure).toggle('Cache').prompt(),
     richAnswer: 'y\r',
   ),
   _Case(
     'Multiline',
     'Notes',
     'abc\r/done\r',
-    (mode, input, structure) => Multiline(
-      'Notes',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).multiline('Notes').prompt(),
     richAnswer: 'abc\t\r',
   ),
   _Case(
     'Select',
     'Choice',
     '2\r',
-    (mode, input, structure) => Select<String>('Choice', [
-      Choice('a', 'First'),
-      Choice('b', 'Second'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .select<String>('Choice', [Choice('a', 'First'), Choice('b', 'Second')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Second.',
   ),
@@ -179,10 +196,9 @@ List<_Case> _cases() => [
     'Radio',
     'Signal',
     '2\r',
-    (mode, input, structure) => Radio<String>('Signal', [
-      Choice('a', 'Red'),
-      Choice('b', 'Green'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .radio<String>('Signal', [Choice('a', 'Red'), Choice('b', 'Green')])
+        .prompt(),
     richAnswer: '\x1b[B\r',
     outcome: 'Accepted: Green.',
   ),
@@ -190,10 +206,11 @@ List<_Case> _cases() => [
     'MultiSelect',
     'Choices',
     '2\r1\r/done\r',
-    (mode, input, structure) => MultiSelect<String>('Choices', [
-      Choice('a', 'Alpha'),
-      Choice('b', 'Beta'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).multiSelect<String>(
+          'Choices',
+          [Choice('a', 'Alpha'), Choice('b', 'Beta')],
+        ).prompt(),
     richAnswer: '\x1b[B \x1b[A \r',
     outcome: 'Beta: checked.',
   ),
@@ -201,42 +218,43 @@ List<_Case> _cases() => [
     'Slider',
     'Volume',
     '\x7f\x7f\x7f0.6\r',
-    (mode, input, structure) => Slider(
-      'Volume',
-      minimum: '0',
-      maximum: '1',
-      step: '0.2',
-      initialValue: '0.4',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .slider(
+          'Volume',
+          minimum: '0',
+          maximum: '1',
+          step: '0.2',
+          initialValue: '0.4',
+        )
+        .prompt(),
     richAnswer: '\x1b[C\t\t\r',
   ),
   _Case(
     'RangeSlider',
     'Window',
     '\x7f2\r\x7f8\r\r',
-    (mode, input, structure) => RangeSlider(
-      'Window',
-      minimum: '0',
-      maximum: '10',
-      step: '1',
-      initialLower: '3',
-      initialUpper: '5',
-      minimumGap: '2',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .rangeSlider(
+          'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '3',
+          initialUpper: '5',
+          minimumGap: '2',
+        )
+        .prompt(),
     richAnswer: '\x1b[C\t\x1b[C\t\t\t\r',
   ),
   _Case(
     'TreeSelect',
     'Tree',
     '/choose\r2\r',
-    (mode, input, structure) => TreeSelect<String>(
-      'Tree',
-      [TreeNode('a', 'A'), TreeNode('b', 'B')],
-      defaultValue: 'b',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).treeSelect<String>('Tree', [
+          TreeNode('a', 'A'),
+          TreeNode('b', 'B'),
+        ], defaultValue: 'b').prompt(),
     richAnswer: '\r',
     outcome: 'Accepted: B.',
   ),
@@ -244,10 +262,9 @@ List<_Case> _cases() => [
     'SortableSelect',
     'Order',
     '/move\r2\r1\r/done\r',
-    (mode, input, structure) => SortableSelect<String>('Order', [
-      Choice('a', 'A'),
-      Choice('b', 'B'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .sortableSelect<String>('Order', [Choice('a', 'A'), Choice('b', 'B')])
+        .prompt(),
     richAnswer: ' \x1b[B\r\r',
     outcome: 'moved to position ',
   ),
@@ -255,221 +272,219 @@ List<_Case> _cases() => [
     'TimeInput',
     'Time',
     '\r',
-    (mode, input, structure) => TimeInput(
-      'Time',
-      initialValue: '23:59',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).timeInput('Time', initialValue: '23:59').prompt(),
     richAnswer: '+\t+\t\t\r',
   ),
   _Case(
     'TagInput',
     'Tags',
     'NewTag\r/done\r',
-    (mode, input, structure) => TagInput(
-      'Tags',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).tagInput('Tags').prompt(),
     richAnswer: 'NewTag\r\t\r',
   ),
   _Case(
     'Autocomplete',
     'Suggestion',
     'A\r1\r/submit\r',
-    (mode, input, structure) => Autocomplete(
-      'Suggestion',
-      suggestions: (_) => ['Ada'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).autocomplete('Suggestion', suggestions: (_) => ['Ada']).prompt(),
     richAnswer: 'A\x1b[B\r\r',
   ),
   _Case(
     'SearchSelect',
     'Fruit',
     '\r1\r',
-    (mode, input, structure) => SearchSelect<String>('Fruit', [
-      Choice('a', 'Apple'),
-    ], structure: structure).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).searchSelect<String>('Fruit', [Choice('a', 'Apple')]).prompt(),
     richAnswer: '\r\r',
   ),
   _Case(
     'TimezoneSelect',
     'Zone',
     'US/Eastern\r105\r',
-    (mode, input, structure) => TimezoneSelect(
-      'Zone',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).timezoneSelect('Zone').prompt(),
     richAnswer: 'US/Eastern\r\r',
   ),
   _Case(
     'MaskedInput',
     'Code',
     '/value\r\x7f3\r/done\r',
-    (mode, input, structure) => MaskedInput(
-      'Code',
-      templates: [
-        MaskTemplate('code', [
-          MaskSlot('digit', (s) => '0123456789'.contains(s)),
-          MaskLiteral('-'),
-          MaskSlot('digit', (s) => '0123456789'.contains(s)),
-        ]),
-      ],
-      initialValue: MaskedValue('code', ['1', '2'], '1-2'),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(mode, input, structure)
+        .maskedInput(
+          'Code',
+          templates: [
+            MaskTemplate('code', [
+              MaskSlot('digit', (s) => '0123456789'.contains(s)),
+              MaskLiteral('-'),
+              MaskSlot('digit', (s) => '0123456789'.contains(s)),
+            ]),
+          ],
+          initialValue: MaskedValue('code', ['1', '2'], '1-2'),
+        )
+        .prompt(),
     richAnswer: '\x7f3\r',
   ),
   _Case(
     'NumberInput',
     'Count',
     '12\r',
-    (mode, input, structure) => NumberInput(
-      'Count',
-      convention: NumericConvention.ascii(),
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).numberInput('Count', convention: NumericConvention.ascii()).prompt(),
   ),
   _Case(
     'PortInput',
     'Port',
     '99999\r\x7f\x7f\x7f\x7f\x7f443\r',
-    (mode, input, structure) => PortInput(
-      'Port',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).portInput('Port').prompt(),
   ),
   _Case(
     'IPAddressInput',
     'Address',
     '192.0.2.7/24\r',
-    (mode, input, structure) => IPAddressInput(
-      'Address',
-      cidr: true,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).ipAddressInput('Address', cidr: true).prompt(),
   ),
   _Case(
     'URLInput',
     'URL',
     'https://example.com/\r',
-    (mode, input, structure) => URLInput(
-      'URL',
-      allowedSchemes: {'https'},
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).urlInput('URL', allowedSchemes: {'https'}).prompt(),
   ),
   _Case(
     'EmailInput',
     'Email',
     'Case@example.com\r',
-    (mode, input, structure) => EmailInput(
-      'Email',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) =>
+        _strictPublicTheme(mode, input, structure).emailInput('Email').prompt(),
   ),
   _Case(
     'ColorInput',
     'Colour',
     '\r',
-    (mode, input, structure) => ColorInput(
-      'Colour',
-      initialValue: '#fff',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).colorInput('Colour', initialValue: '#fff').prompt(),
   ),
   _Case(
     'DurationInput',
     'Span',
     '1s\r',
-    (mode, input, structure) => DurationInput(
-      'Span',
-      durationMode: DurationInputMode.elapsed,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).durationInput('Span', durationMode: DurationInputMode.elapsed).prompt(),
   ),
   _Case(
     'DateInput',
     'Date',
     '29/02/2024\r/submit\r',
-    (mode, input, structure) => DateInput(
-      'Date',
-      order: DateFieldOrder.dayMonthYear,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).dateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(),
   ),
   _Case(
     'CronInput',
     'Schedule',
     '* * * * *\r/submit\r',
-    (mode, input, structure) => CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).cronInput('Schedule', profile: CronProfile.unix).prompt(),
     richAnswer: '*\t*\t*\t*\t*\r',
   ),
   _Case(
     'PathInput',
     'Path',
     '\r\r',
-    (mode, input, structure) => PathInput(
-      'Path',
-      initialValue: 'draft',
-      allowNonexistent: true,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).pathInput('Path', initialValue: 'draft', allowNonexistent: true).prompt(),
   ),
   _Case(
     'FilePicker',
     'Workspace',
     'choose 1\r\r',
-    (mode, input, structure) => FilePicker(
-      'Workspace',
-      base: _pickerBase,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).filePicker('Workspace', base: _pickerBase).prompt(),
   ),
   _Case(
     'DirectoryPicker',
     'Workspace',
     'choose\r\r',
-    (mode, input, structure) => DirectoryPicker(
-      'Workspace',
-      base: _pickerBase,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).directoryPicker('Workspace', base: _pickerBase).prompt(),
   ),
   _Case(
     'Keypress',
     'Shortcut',
     '/capture\ra/done\r',
-    (mode, input, structure) => Keypress(
-      'Shortcut',
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).keypress('Shortcut').prompt(),
     richAnswer: 'ca\r',
   ),
   _Case(
     'Keybind',
     'Sequence',
     'Ctrl,b\r',
-    (mode, input, structure) => Keybind<List<String>>(
-      'Sequence',
-      symbols: const ['a', 'b'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).keybind('Sequence', symbols: const ['a', 'b']).prompt(),
     richAnswer: '\x1b[B\t\x1b[B\r',
   ),
   _Case(
     'JoinedKeybind',
     'Sequence',
     'Ctrl,b\r',
-    (mode, input, structure) => Keybind<String>.joined(
-      'Sequence',
-      symbols: const ['a', 'b'],
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).joinedKeybind('Sequence', symbols: const ['a', 'b']).prompt(),
     richAnswer: '\x1b[B\t\x1b[B\r',
   ),
 ];
@@ -707,7 +722,7 @@ void main() {
       '$themeName uses its declared vocabulary when it supports it',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out),
           mode: PromptMode.rich,
         );
@@ -728,7 +743,7 @@ void main() {
       '$themeName falls back to ASCII for an automatic glyph profile',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out),
           mode: PromptMode.linear,
         );
@@ -749,13 +764,14 @@ void main() {
 
     test('$themeName never exceeds the declared width', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '\r', out, columns: 200),
+        structure,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: structure).prompt(
-        source: _scripted(PromptMode.rich, '\r', out, columns: 200),
-        mode: PromptMode.rich,
-      );
+      ]).prompt();
       for (final line in _lines(out.toString())) {
         expect(line, isNot(contains('[2K')));
         if (line.contains('\x1b')) continue;
@@ -767,12 +783,13 @@ void main() {
       '$themeName narrow output keeps every line inside the columns',
       () async {
         final out = StringBuffer();
-        await Select<String>('Region', [
+        await _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', out, columns: 24),
+          structure,
+        ).select<String>('Region', [
           Choice('a', 'A deliberately long choice label that must wrap'),
-        ], structure: structure).prompt(
-          source: _scripted(PromptMode.linear, '1\r', out, columns: 24),
-          mode: PromptMode.linear,
-        );
+        ]).prompt();
         for (final line in _lines(out.toString())) {
           if (line.contains('\x1b')) continue;
           expect(_cells(line), lessThanOrEqualTo(24), reason: '"$line"');
@@ -785,7 +802,7 @@ void main() {
       '$themeName simplifies the decoration instead of replacing the structure',
       () async {
         final out = StringBuffer();
-        await TextInput('Name', structure: structure).prompt(
+        await projectionTextInput('Name', structure: structure).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', out, columns: 4),
           mode: PromptMode.linear,
         );
@@ -814,7 +831,7 @@ void main() {
         );
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: structure,
               colors: palette,
@@ -834,7 +851,11 @@ void main() {
           border: TerminalColor.rgb(7, 8, 9),
         );
         final out = StringBuffer();
-        await TextInput('Name', structure: structure, colors: palette).prompt(
+        await projectionTextInput(
+          'Name',
+          structure: structure,
+          colors: palette,
+        ).prompt(
           source: _scripted(PromptMode.rich, 'Ada\r', out, rgb: true),
           mode: PromptMode.rich,
         );
@@ -856,10 +877,11 @@ void main() {
 
     test('$themeName never case-transforms answer data', () async {
       final out = StringBuffer();
-      final result = await TextInput('Name', structure: structure).prompt(
-        source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
-        mode: PromptMode.rich,
-      );
+      final result = await projectionTextInput('Name', structure: structure)
+          .prompt(
+            source: _scripted(PromptMode.rich, 'Ada Lovelace\r', out),
+            mode: PromptMode.rich,
+          );
       expect((result as Accepted<String>).value, 'Ada Lovelace');
       final text = out.toString();
       expect(text, contains('Ada Lovelace'));
@@ -868,7 +890,7 @@ void main() {
 
     test('$themeName keeps a literal command as entered', () async {
       final out = StringBuffer();
-      await TextInput(
+      await projectionTextInput(
         'Name',
         structure: structure,
         validate: (value) => value == 'Ada' ? null : 'Quote /Help literally.',
@@ -882,7 +904,7 @@ void main() {
     test('$themeName keeps a protected message spelled', () async {
       final out = StringBuffer();
       final result =
-          await TextInput(
+          await projectionTextInput(
             'Name',
             structure: structure,
             validate: (value) =>
@@ -897,11 +919,11 @@ void main() {
 
     test('$themeName never echoes a masked password', () async {
       final out = StringBuffer();
-      final result =
-          await Password('Passphrase', mask: true, structure: structure).prompt(
-            source: _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
-            mode: PromptMode.linear,
-          );
+      final result = await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, 'secret\rsubmit\r', out),
+        structure,
+      ).password('Passphrase', mask: true).prompt();
       expect((result as Accepted<String>).value, 'secret');
       expect(out.toString(), isNot(contains('secret')));
     });
@@ -909,13 +931,14 @@ void main() {
     test('$themeName keeps an unavailable reason in the stage', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '2\r', out),
+            structure,
+          ).select<String>('Region', [
             Choice('a', 'Europe', disabledReason: 'Not provisioned'),
             Choice('b', 'United States'),
-          ], structure: structure).prompt(
-            source: _scripted(PromptMode.linear, '2\r', out),
-            mode: PromptMode.linear,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final text = out.toString();
       expect(text, contains('Not provisioned'));
@@ -924,7 +947,7 @@ void main() {
 
     test('$themeName keeps stage help in its grammar', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: structure).prompt(
+      await projectionTextInput('Name', structure: structure).prompt(
         source: _scripted(PromptMode.linear, '/help\rAda\r', out),
         mode: PromptMode.linear,
       );
@@ -978,12 +1001,11 @@ void main() {
 
     test('a form stage edges its field and keeps the hint unedged', () async {
       final out = StringBuffer();
-      await Select<String>('Name', [
-        Choice('a', 'Ada'),
-      ], structure: PromptStructure.form).prompt(
-        source: _scripted(PromptMode.linear, '1\r', out),
-        mode: PromptMode.linear,
-      );
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '1\r', out),
+        PromptStructure.form,
+      ).select<String>('Name', [Choice('a', 'Ada')]).prompt();
       final lines = _visibleLines(out.toString());
       expect(lines.first, startsWith('NAME SELECT:'));
       expect(lines[1].split('').every((char) => char == '-'), isTrue);
@@ -1004,7 +1026,10 @@ void main() {
       () async {
         for (final columns in [8, 12, 40, 120]) {
           final out = StringBuffer();
-          await TextInput('Name', structure: PromptStructure.form).prompt(
+          await projectionTextInput(
+            'Name',
+            structure: PromptStructure.form,
+          ).prompt(
             source: _scripted(
               PromptMode.linear,
               'Ada\r',
@@ -1031,16 +1056,17 @@ void main() {
           final ascii = mode != PromptMode.rich;
           for (final columns in [80, 120]) {
             final out = StringBuffer();
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              mode,
+              _scripted(mode, '1\r', out, columns: columns),
+              structure,
+            ).select<String>('Region', [
               Choice(
                 'a',
                 'A deliberately long choice label that has to wrap inside '
                     'the stage it belongs to',
               ),
-            ], structure: structure).prompt(
-              source: _scripted(mode, '1\r', out, columns: columns),
-              mode: mode,
-            );
+            ]).prompt();
             final lines = _visibleLines(out.toString());
             final ruleIndex = lines.indexWhere(
               (line) => _isRule(structure, line, ascii: ascii),
@@ -1082,16 +1108,17 @@ void main() {
         for (final mode in [PromptMode.linear, PromptMode.rich]) {
           Future<List<String>> stage(int columns) async {
             final out = StringBuffer();
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              mode,
+              _scripted(mode, '1\r', out, columns: columns),
+              structure,
+            ).select<String>('Region', [
               Choice(
                 'a',
                 'A deliberately long choice label that has to wrap and then '
                     'wrap again inside the stage it belongs to',
               ),
-            ], structure: structure).prompt(
-              source: _scripted(mode, '1\r', out, columns: columns),
-              mode: mode,
-            );
+            ]).prompt();
             return _visibleLines(out.toString());
           }
 
@@ -1121,7 +1148,7 @@ void main() {
     test('a ledger stage starts at 01 in every mode', () async {
       for (final mode in [PromptMode.linear, PromptMode.rich]) {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: PromptStructure.ledger,
         ).prompt(source: _scripted(mode, 'Ada\r', out), mode: mode);
@@ -1132,13 +1159,14 @@ void main() {
     test('a repaint keeps the number it already displayed', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '\x1b[B\x1b[A\x1b[B\r', out),
+            PromptStructure.ledger,
+          ).select<String>('Region', [
             Choice('a', 'Europe'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.ledger).prompt(
-            source: _scripted(PromptMode.rich, '\x1b[B\x1b[A\x1b[B\r', out),
-            mode: PromptMode.rich,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final shown = numbers(out.toString());
       expect(shown.length, greaterThan(1), reason: 'the repaint re-headed');
@@ -1150,13 +1178,14 @@ void main() {
     test('temporary help does not allocate another number', () async {
       final out = StringBuffer();
       final result =
-          await Select<String>('Region', [
+          await _strictPublicTheme(
+            PromptMode.linear,
+            _scripted(PromptMode.linear, '/help\r2\r', out),
+            PromptStructure.ledger,
+          ).select<String>('Region', [
             Choice('a', 'Europe'),
             Choice('b', 'United States'),
-          ], structure: PromptStructure.ledger).prompt(
-            source: _scripted(PromptMode.linear, '/help\r2\r', out),
-            mode: PromptMode.linear,
-          );
+          ]).prompt();
       expect((result as Accepted<String>).value, 'b');
       final text = out.toString();
       expect(text, contains('Help:'));
@@ -1169,15 +1198,11 @@ void main() {
 
     test('revisiting a stage keeps its number', () async {
       final out = StringBuffer();
-      final result =
-          await TimeInput(
-            'Time',
-            initialValue: '23:59',
-            structure: PromptStructure.ledger,
-          ).prompt(
-            source: _scripted(PromptMode.rich, '+\t+\t\t\r', out),
-            mode: PromptMode.rich,
-          );
+      final result = await _strictPublicTheme(
+        PromptMode.rich,
+        _scripted(PromptMode.rich, '+\t+\t\t\r', out),
+        PromptStructure.ledger,
+      ).timeInput('Time', initialValue: '23:59').prompt();
       expect(result, isA<Accepted<Object?>>());
       final shown = numbers(out.toString());
       expect(shown.length, greaterThan(1), reason: 'several field stages ran');
@@ -1187,11 +1212,17 @@ void main() {
     test('each invocation starts a fresh sequence', () async {
       final first = StringBuffer();
       final second = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.ledger).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Ada\r', first),
         mode: PromptMode.linear,
       );
-      await TextInput('Other', structure: PromptStructure.ledger).prompt(
+      await projectionTextInput(
+        'Other',
+        structure: PromptStructure.ledger,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Grace\r', second),
         mode: PromptMode.linear,
       );
@@ -1203,16 +1234,15 @@ void main() {
       final left = StringBuffer();
       final right = StringBuffer();
       await Future.wait([
-        TextInput('Left', structure: PromptStructure.ledger).prompt(
+        projectionTextInput('Left', structure: PromptStructure.ledger).prompt(
           source: _scripted(PromptMode.linear, 'Ada\r', left),
           mode: PromptMode.linear,
         ),
-        Select<String>('Right', [
-          Choice('a', 'A'),
-        ], structure: PromptStructure.ledger).prompt(
-          source: _scripted(PromptMode.linear, '1\r', right),
-          mode: PromptMode.linear,
-        ),
+        _strictPublicTheme(
+          PromptMode.linear,
+          _scripted(PromptMode.linear, '1\r', right),
+          PromptStructure.ledger,
+        ).select<String>('Right', [Choice('a', 'A')]).prompt(),
       ]);
       expect(numbers(left.toString()), ['01 / ']);
       expect(numbers(right.toString()), ['01 / ']);
@@ -1221,8 +1251,14 @@ void main() {
     test('the theme namespace holds no numbering state', () async {
       // Factories are construction-pure and stateless: building two ledgers
       // never advances anything, and each run still starts at 01.
-      final first = LedgerTheme.textInput('Name');
-      final second = LedgerTheme.textInput('Name');
+      final first = projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      );
+      final second = projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      );
       expect(identical(first, second), isFalse);
       expect(first.structure, PromptStructure.ledger);
       final out = StringBuffer();
@@ -1235,7 +1271,10 @@ void main() {
 
     test('a ledger body is indented and its hint is a note', () async {
       final out = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.ledger).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.ledger,
+      ).prompt(
         source: _scripted(PromptMode.linear, 'Ada\r', out),
         mode: PromptMode.linear,
       );
@@ -1259,13 +1298,14 @@ void main() {
       for (final structure in [PromptStructure.plain, PromptStructure.ledger]) {
         final out = StringBuffer();
         final result =
-            await Select<String>('Region', [
+            await _strictPublicTheme(
+              PromptMode.linear,
+              _scripted(PromptMode.linear, '2\r', out),
+              structure,
+            ).select<String>('Region', [
               Choice('a', 'Europe'),
               Choice('b', 'United States'),
-            ], structure: structure).prompt(
-              source: _scripted(PromptMode.linear, '2\r', out),
-              mode: PromptMode.linear,
-            );
+            ]).prompt();
         expect((result as Accepted<String>).value, 'b', reason: '$structure');
       }
     });
@@ -1332,7 +1372,7 @@ void main() {
     test('a warning is a typed row that keeps its semantic content', () async {
       final out = StringBuffer();
       final result =
-          await TextInput(
+          await projectionTextInput(
             'Name',
             structure: PromptStructure.colon,
             validate: (value) => value == 'Ada' ? null : 'Name must be Ada.',
@@ -1351,17 +1391,12 @@ void main() {
 
     test('a slider refusal is a typed warning', () async {
       final out = StringBuffer();
-      final result =
-          await Slider(
-            'Opacity',
-            minimum: '0',
-            maximum: '10',
-            step: '1',
-            structure: PromptStructure.colon,
-          ).prompt(
-            source: _scripted(PromptMode.linear, '\r0\r', out),
-            mode: PromptMode.linear,
-          );
+      final input = _scripted(PromptMode.linear, '\r0\r', out);
+      final result = await _strictPublicTheme(
+        PromptMode.linear,
+        input,
+        PromptStructure.colon,
+      ).slider('Opacity', minimum: '0', maximum: '10', step: '1').prompt();
       expect((result as Accepted<String>).value, '0');
       expect(
         _visibleLines(out.toString()),
@@ -1376,17 +1411,20 @@ void main() {
         'digit',
         (value) => RegExp(r'^[0-9]$').hasMatch(value),
       );
+      final input = _scripted(PromptMode.rich, '\r12\r', out);
       final result =
-          await MaskedInput(
-            'Code',
-            templates: [
-              MaskTemplate('pair', [digit, MaskLiteral('-'), digit]),
-            ],
-            structure: PromptStructure.colon,
-          ).prompt(
-            source: _scripted(PromptMode.rich, '\r12\r', out),
-            mode: PromptMode.rich,
-          );
+          await _strictPublicTheme(
+                PromptMode.rich,
+                input,
+                PromptStructure.colon,
+              )
+              .maskedInput(
+                'Code',
+                templates: [
+                  MaskTemplate('pair', [digit, MaskLiteral('-'), digit]),
+                ],
+              )
+              .prompt();
       expect(result, isA<Accepted<MaskedValue>>());
       expect(
         _visibleLines(out.toString()),
@@ -1397,13 +1435,14 @@ void main() {
 
     test('a result is a typed row that keeps its semantic content', () async {
       final out = StringBuffer();
-      await Select<String>('Region', [
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '2\r', out),
+        PromptStructure.colon,
+      ).select<String>('Region', [
         Choice('a', 'Europe'),
         Choice('b', 'United States'),
-      ], structure: PromptStructure.colon).prompt(
-        source: _scripted(PromptMode.linear, '2\r', out),
-        mode: PromptMode.linear,
-      );
+      ]).prompt();
       expect(
         _visibleLines(out.toString()),
         contains('result:Accepted: United States.'),
@@ -1412,12 +1451,11 @@ void main() {
 
     test('a state row is typed and an editable row keeps its marker', () async {
       final out = StringBuffer();
-      await Select<String>('Name', [
-        Choice('a', 'Ada'),
-      ], structure: PromptStructure.colon).prompt(
-        source: _scripted(PromptMode.linear, '1\r', out),
-        mode: PromptMode.linear,
-      );
+      await _strictPublicTheme(
+        PromptMode.linear,
+        _scripted(PromptMode.linear, '1\r', out),
+        PromptStructure.colon,
+      ).select<String>('Name', [Choice('a', 'Ada')]).prompt();
       final lines = _visibleLines(out.toString());
       expect(
         lines.where((line) => line.startsWith('state:')),
@@ -1425,7 +1463,10 @@ void main() {
         reason: 'the page cue and the caret are typed state rows',
       );
       final live = StringBuffer();
-      await TextInput('Name', structure: PromptStructure.colon).prompt(
+      await projectionTextInput(
+        'Name',
+        structure: PromptStructure.colon,
+      ).prompt(
         source: _scripted(PromptMode.rich, 'Ada\r', live),
         mode: PromptMode.rich,
       );
@@ -1439,8 +1480,11 @@ void main() {
     test('a typed label is not a command and never replaces one', () async {
       final out = StringBuffer();
       // "ask:/help" is answer text, while a bare /help is still the command.
-      final result = await TextInput('Name', structure: PromptStructure.colon)
-          .prompt(
+      final result =
+          await projectionTextInput(
+            'Name',
+            structure: PromptStructure.colon,
+          ).prompt(
             source: _scripted(PromptMode.linear, 'ask:/help\r', out),
             mode: PromptMode.linear,
           );
@@ -1455,7 +1499,7 @@ void main() {
       () async {
         final out = StringBuffer();
         final result =
-            await TextInput(
+            await projectionTextInput(
               'Name',
               structure: PromptStructure.colon,
               validate: (value) =>
@@ -1476,7 +1520,7 @@ void main() {
     test('the typed hints cover both modes', () async {
       for (final mode in [PromptMode.linear, PromptMode.rich]) {
         final out = StringBuffer();
-        await TextInput(
+        await projectionTextInput(
           'Name',
           structure: PromptStructure.colon,
         ).prompt(source: _scripted(mode, 'Ada\r', out), mode: mode);
@@ -1694,22 +1738,25 @@ void main() {
             ScriptedInput input,
           )
         >{
-          'TextInput': (structure, mode, input) => TextInput(
+          'TextInput': (structure, mode, input) => projectionTextInput(
             'Name',
             structure: structure,
           ).prompt(source: input, mode: mode),
-          'Select': (structure, mode, input) => Select<String>('Choice', [
-            Choice('a', 'First'),
-            Choice('b', 'Second'),
-          ], structure: structure).prompt(source: input, mode: mode),
-          'Confirm': (structure, mode, input) => Confirm(
-            'Decision',
-            structure: structure,
-          ).prompt(source: input, mode: mode),
-          'Password': (structure, mode, input) => Password(
-            'Passphrase',
-            structure: structure,
-          ).prompt(source: input, mode: mode),
+          'Select': (structure, mode, input) =>
+              _strictPublicTheme(mode, input, structure).select<String>(
+                'Choice',
+                [Choice('a', 'First'), Choice('b', 'Second')],
+              ).prompt(),
+          'Confirm': (structure, mode, input) => _strictPublicTheme(
+            mode,
+            input,
+            structure,
+          ).confirm('Decision').prompt(),
+          'Password': (structure, mode, input) => _strictPublicTheme(
+            mode,
+            input,
+            structure,
+          ).password('Passphrase').prompt(),
         };
 
     final answers = <String, ({String linear, String rich})>{
@@ -1759,7 +1806,7 @@ void main() {
 
     test('the reference presentation still emits no decoration', () async {
       final out = StringBuffer();
-      await TextInput('Name').prompt(
+      await projectionTextInput('Name').prompt(
         source: _scripted(PromptMode.rich, 'Ada\r', out),
         mode: PromptMode.rich,
       );

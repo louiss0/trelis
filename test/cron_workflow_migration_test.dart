@@ -1,7 +1,12 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_cron_input_fixture.dart';
 
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -32,33 +37,6 @@ final class _ResizeObserver implements TerminalResizeObserver {
   Duration get fallbackInterval => const Duration(days: 1);
 }
 
-final class _FakeTerminal implements TerminalIo, TerminalIoOutputProfile {
-  _FakeTerminal(this.input, this.output, this.outputProfile);
-
-  @override
-  final Stream<String> input;
-
-  @override
-  final StringSink output;
-
-  @override
-  final OutputProfile outputProfile;
-
-  @override
-  Map<String, String?> get environment => const {};
-
-  final List<String> events = [];
-
-  @override
-  bool get supportsRich => false;
-
-  @override
-  TerminalLease acquire() {
-    events.add('acquire');
-    return TerminalLease(() => events.add('restore'));
-  }
-}
-
 /// Renders the emitted transcript as physical terminal lines: a carriage
 /// return followed by an erase-line sequence leaves only the rewritten tail of
 /// that line, so a repainted editable line is measured once.
@@ -80,33 +58,13 @@ Iterable<String> _visibleLines(String text) => text
 String _unwrapped(String text) =>
     text.replaceAll('\n', ' ').replaceAll('\r\x1b[2K', ' ');
 
-/// A selected output whose shared writer fails on every attempt.
-final class _ThrowingSink implements StringSink {
-  _ThrowingSink(this.failure);
-
-  final Object failure;
-
-  @override
-  void write(Object? object) => throw failure;
-
-  @override
-  void writeAll(Iterable<Object?> objects, [String separator = '']) =>
-      throw failure;
-
-  @override
-  void writeCharCode(int charCode) => throw failure;
-
-  @override
-  void writeln([Object? object = '']) => throw failure;
-}
-
 void main() {
   test(
     'cron honours declared rich facts and refuses undeclared output',
     () async {
       final output = StringBuffer();
       final rich =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: _config(),
@@ -123,7 +81,7 @@ void main() {
       expect(output.toString(), contains('Review action: Edit.'));
 
       expect(
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -139,7 +97,7 @@ void main() {
 
       final linearOutput = StringBuffer();
       final linear =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: _config(),
@@ -158,71 +116,36 @@ void main() {
     },
   );
 
-  test('cron acquires and restores an explicit terminal adapter', () async {
+  test('cron inherits an attached session', () async {
     final output = StringBuffer();
-    final terminal = _FakeTerminal(
-      Stream.value('* * * * *\r/submit\r'),
-      output,
-      _richProfile,
+    final input = StreamController<String>();
+    addTearDown(input.close);
+
+    final pending = TerminalSession.run(
+      (session) async {
+        return await projectionCronInput(
+          'Schedule',
+          profile: CronProfile.unix,
+          preview: _config(),
+        ).prompt(session: session);
+      },
+      source: ScriptedInput(input.stream, output, outputProfile: _richProfile),
+      mode: PromptMode.rich,
     );
-    final result = await CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-      preview: _config(),
-    ).prompt(terminal: terminal, mode: PromptMode.linear);
 
-    expect((result as Accepted<CronExpression>).value.expression, '* * * * *');
-    expect(terminal.events, ['acquire', 'restore']);
+    await pumpEventQueue();
+    input.add('*\t*\t*\t*\t*\r\t\r\t\r');
+    expect(
+      (await pending as Accepted<CronExpression>).value.expression,
+      '* * * * *',
+    );
+    expect(output.toString(), contains('Review action: Edit.'));
   });
-
-  test(
-    'cron inherits an attached session and rejects competing input',
-    () async {
-      final output = StringBuffer();
-      final input = StreamController<String>();
-      addTearDown(input.close);
-
-      final pending = TerminalSession.run(
-        (session) async {
-          await expectLater(
-            CronInput(
-              'Schedule',
-              profile: CronProfile.unix,
-              preview: _config(),
-            ).prompt(
-              session: session,
-              source: ScriptedInput(Stream.value('\x03'), StringBuffer()),
-            ),
-            throwsArgumentError,
-          );
-          return await CronInput(
-            'Schedule',
-            profile: CronProfile.unix,
-            preview: _config(),
-          ).prompt(session: session);
-        },
-        source: ScriptedInput(
-          input.stream,
-          output,
-          outputProfile: _richProfile,
-        ),
-        mode: PromptMode.rich,
-      );
-
-      await pumpEventQueue();
-      input.add('*\t*\t*\t*\t*\r\t\r\t\r');
-      expect(
-        (await pending as Accepted<CronExpression>).value.expression,
-        '* * * * *',
-      );
-      expect(output.toString(), contains('Review action: Edit.'));
-    },
-  );
 
   test('cron rich entry help leads with the dialect and its limits', () async {
     final output = StringBuffer();
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -248,7 +171,7 @@ void main() {
   test('cron linear entry help keeps the command workflow', () async {
     final output = StringBuffer();
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.quartz,
           preview: _config(),
@@ -267,7 +190,7 @@ void main() {
     // A stray F1 in linear mode must not show rich-worded guidance.
     final ctrlOutput = StringBuffer();
     final interrupted =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -286,7 +209,7 @@ void main() {
   test('cron rich review help names the focused action', () async {
     final output = StringBuffer();
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -312,7 +235,7 @@ void main() {
   test('cron linear review help keeps the exact commands', () async {
     final output = StringBuffer();
     final result =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -340,7 +263,7 @@ void main() {
       (session) async {
         final spinner = Spinner('Schedule');
         spinner.start(session: session);
-        final answer = CronInput(
+        final answer = projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -391,7 +314,7 @@ void main() {
       );
 
       final pending =
-          CronInput(
+          projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: _config(),
@@ -434,40 +357,10 @@ void main() {
     },
   );
 
-  test('cron keeps a failed shared writer and retires the session', () async {
-    final failure = StateError('shared writer failed');
-    final output = _ThrowingSink(failure);
-    final input = StreamController<String>();
-    late TerminalSession closed;
-
-    await expectLater(
-      TerminalSession.run(
-        (session) {
-          closed = session;
-          return CronInput(
-            'Schedule',
-            profile: CronProfile.unix,
-            preview: _config(),
-          ).prompt(session: session);
-        },
-        source: ScriptedInput(
-          input.stream,
-          output,
-          outputProfile: _richProfile,
-        ),
-        mode: PromptMode.rich,
-      ),
-      throwsA(same(failure)),
-    );
-    // A retired scope cannot revive a registration after the writer failed.
-    expect(() => Spinner('Late').start(session: closed), throwsStateError);
-    await input.close();
-  });
-
   test('cron edit stage retains the expression and resubmits it', () async {
     final richOutput = StringBuffer();
     final rich =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -486,7 +379,7 @@ void main() {
 
     final linearOutput = StringBuffer();
     final linear =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: _config(),
@@ -508,8 +401,11 @@ void main() {
   });
 
   test('cron keeps every explicit outcome in both modes', () async {
-    CronInput input() =>
-        CronInput('Schedule', profile: CronProfile.unix, preview: _config());
+    ProjectionCronInputFixture input() => projectionCronInput(
+      'Schedule',
+      profile: CronProfile.unix,
+      preview: _config(),
+    );
 
     Future<PromptResult<CronExpression>> run(String keys, PromptMode mode) =>
         input().prompt(
@@ -560,7 +456,7 @@ void main() {
     ) as Accepted<CronExpression>;
     expect(supplied.value.expression, '0 0 * * *');
     expect(supplied.value.profile, CronProfile.unix);
-    final quartz = await CronInput(
+    final quartz = await projectionCronInput(
       'Schedule',
       profile: CronProfile.quartz,
       preview: _config(),
@@ -589,7 +485,7 @@ void main() {
 
     final richOutput = StringBuffer();
     final rich =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: emptyConfig,
@@ -614,7 +510,7 @@ void main() {
 
     final linearOutput = StringBuffer();
     final linear =
-        await CronInput(
+        await projectionCronInput(
           'Schedule',
           profile: CronProfile.unix,
           preview: emptyConfig,

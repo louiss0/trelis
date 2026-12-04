@@ -5,12 +5,16 @@ import 'package:trelis/src/background_query.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/text_input_tracer.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   test('rich text input renders its resolved component palette to the selected output', () async {
     final output = StringBuffer();
-    final environment = TerminalEnvironment.scripted(
+    final environment = IoEnvironment.scripted(
       input: Stream.value('Ada\r'),
       output: output,
       profile: _richProfile,
@@ -48,7 +52,7 @@ void main() {
       var callbacks = 0;
       final tracer = ThemeTextInputTracer(
         'Name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -84,7 +88,7 @@ void main() {
       final tracer = ThemeTextInputTracer(
         'Name',
         initialValue: 'seed',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: _AnswersPerListen(['x\r', '\r']),
           output: StringBuffer(),
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -115,7 +119,7 @@ void main() {
     () async {
       final tracer = ThemeTextInputTracer(
         'Name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: StringBuffer(),
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -133,7 +137,7 @@ void main() {
     var callbacks = 0;
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: input.stream,
         output: output,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -167,7 +171,7 @@ void main() {
       var callbacks = 0;
       final tracer = ThemeTextInputTracer(
         'Name',
-        io: TerminalEnvironment.custom(
+        io: IoEnvironment.custom(
           adapter: _LifecycleTerminal(
             Stream.value('Ada\r'),
             StringBuffer(),
@@ -205,7 +209,7 @@ void main() {
     var callbacks = 0;
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.custom(
+      io: IoEnvironment.custom(
         adapter: _LifecycleTerminal(const Stream<String>.empty(), sink, events),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
       ),
@@ -223,7 +227,7 @@ void main() {
     final failure = StateError('restore failed');
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.custom(
+      io: IoEnvironment.custom(
         adapter: _LifecycleTerminal(
           Stream.value('Ada\r'),
           StringBuffer(),
@@ -248,7 +252,7 @@ void main() {
     final output = StringBuffer();
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.custom(
+      io: IoEnvironment.custom(
         adapter: _LifecycleTerminal(
           Stream.value('Ada\r'),
           output,
@@ -283,7 +287,7 @@ void main() {
     final output = StringBuffer();
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.custom(
+      io: IoEnvironment.custom(
         adapter: _LifecycleTerminal(Stream.value('Ada\r'), output, events),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
       ),
@@ -303,7 +307,7 @@ void main() {
     input.add('Ada\r');
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: input.stream,
         output: StringBuffer(),
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -321,7 +325,7 @@ void main() {
     final output = StringBuffer();
     final tracer = ThemeTextInputTracer(
       'Name',
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r\\/cancel\r'),
         output: output,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -344,7 +348,7 @@ void main() {
       final tracer = ThemeTextInputTracer(
         'Name',
         initialValue: 'seed',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\x1b[200~line1\nline2\x1b[201~X\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -368,7 +372,7 @@ void main() {
     final tracer = ThemeTextInputTracer(
       'Password',
       secret: true,
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('$canary\x1bOP\x1b\rsubmit\r'),
         output: output,
         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -385,7 +389,7 @@ void main() {
   });
 }
 
-final class _LifecycleTerminal implements TerminalIo {
+final class _LifecycleTerminal implements IoAdapter {
   _LifecycleTerminal(
     this.input,
     this.output,

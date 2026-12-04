@@ -1,7 +1,12 @@
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 /// Independent verification of the 45 named colour palettes.
 ///
@@ -156,8 +161,12 @@ Future<String> _render(
   PromptStructure structure = PromptStructure.plain,
 }) async {
   final out = StringBuffer();
-  final result = await TextInput(label, structure: structure, colors: colors)
-      .prompt(
+  final result =
+      await projectionTextInput(
+        label,
+        structure: structure,
+        colors: colors,
+      ).prompt(
         source: ScriptedInput(
           Stream.value('Ada\r'),
           out,

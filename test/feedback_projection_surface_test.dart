@@ -9,10 +9,11 @@ import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
-import 'package:trelis/src/text_input.dart'
-    show Accepted, PromptMode, TextInput;
+import 'package:trelis/src/text_input.dart' show Accepted, PromptMode;
 import 'package:trelis/src/theme_feedback_tracer.dart';
 import 'package:trelis/src/theme_session.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -20,7 +21,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -60,7 +61,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -124,7 +125,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: OutputProfile(
@@ -170,7 +171,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -249,7 +250,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -292,7 +293,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: const Stream<String>.empty(),
           output: output,
           profile: OutputProfile(
@@ -409,7 +410,7 @@ void main() {
     final input = StreamController<String>();
     final output = StringBuffer();
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: input.stream,
         output: output,
         profile: OutputProfile(
@@ -442,7 +443,8 @@ void main() {
       );
     }, stop: () {});
     final prompt = owner.prompt(
-      (handle) => TextInput('Project').prompt(session: handle.session),
+      (handle) =>
+          projectionTextInput('Project').prompt(session: handle.session),
     );
 
     await _pump();
@@ -474,7 +476,7 @@ void main() {
   test('completion is exact once and retires the output lifecycle', () async {
     final output = StringBuffer();
     final owner = ThemeSession(
-      environment: TerminalEnvironment.scripted(
+      environment: IoEnvironment.scripted(
         input: const Stream<String>.empty(),
         output: output,
       ),
@@ -513,7 +515,7 @@ void main() {
       final input = StreamController<String>();
       final output = StringBuffer();
       final owner = ThemeSession(
-        environment: TerminalEnvironment.scripted(
+        environment: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: OutputProfile(
@@ -547,7 +549,8 @@ void main() {
         );
       }, stop: () {});
       final prompt = owner.prompt(
-        (handle) => TextInput('Project').prompt(session: handle.session),
+        (handle) =>
+            projectionTextInput('Project').prompt(session: handle.session),
       );
 
       await _pump();

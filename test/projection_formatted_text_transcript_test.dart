@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/projection_formatted_inputs.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   group('supplemental internal prompt-session evidence: projection formatted text-like transcript', () {

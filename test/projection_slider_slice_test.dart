@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/trelis.dart' as public_api;
 import 'package:trelis/src/interaction_resolution.dart';
 
@@ -41,126 +45,11 @@ Iterable<String> _visibleLines(String text) => text
     )
     .where((line) => line.isNotEmpty);
 
-Future<(PromptResult<String>, String)> _legacySlider(String keys) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => Slider(
-      'Volume',
-      minimum: '0',
-      maximum: '1',
-      step: '0.2',
-      initialValue: '0.4',
-    ).prompt(session: session),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
-Future<(PromptResult<String>, String)> _projectionSlider(String keys) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => promptProjectionSliderWithSession(
-      session,
-      label: 'Volume',
-      minimum: '0',
-      maximum: '1',
-      step: '0.2',
-      initialValue: '0.4',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
-Future<(PromptResult<(String, String)>, String)> _legacyRange(
-  String keys,
-) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => RangeSlider(
-      'Window',
-      minimum: '0',
-      maximum: '10',
-      step: '1',
-      minimumGap: '2',
-      initialLower: '3',
-      initialUpper: '5',
-    ).prompt(session: session),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
-
-Future<(PromptResult<(String, String)>, String)> _projectionRange(
-  String keys,
-) async {
-  final output = StringBuffer();
-  final result = await TerminalSession.run(
-    (session) => promptProjectionRangeSliderWithSession(
-      session,
-      label: 'Window',
-      minimum: '0',
-      maximum: '10',
-      step: '1',
-      minimumGap: '2',
-      initialLower: '3',
-      initialUpper: '5',
-      colors: ColorThemes.terminalDefault,
-      structure: PromptStructure.plain,
-    ),
-    source: ScriptedInput(
-      Stream.value(keys),
-      output,
-      outputProfile: _richProfile,
-    ),
-    mode: PromptMode.rich,
-  );
-  return (result, output.toString());
-}
+String _plainTranscript(String text) => text
+    .replaceAll(RegExp(r'\x1b\[[0-9;?]*[A-Za-z]'), '')
+    .replaceAll(RegExp(r'\s+'), ' ');
 
 void main() {
-  group('temporary scripted slider parity oracle', () {
-    test('rich slider adjustment and submission match byte-for-byte', () async {
-      const keys = '\x1b[C\t\t\r';
-      final legacy = await _legacySlider(keys);
-      final projection = await _projectionSlider(keys);
-
-      expect((projection.$1 as Accepted<String>).value, '0.6');
-      expect((legacy.$1 as Accepted<String>).value, '0.6');
-      expect(projection.$2, legacy.$2);
-    });
-
-    test(
-      'rich range focus navigation and submission match byte-for-byte',
-      () async {
-        const keys = '\t\t\t\t\r';
-        final legacy = await _legacyRange(keys);
-        final projection = await _projectionRange(keys);
-
-        expect((projection.$1 as Accepted<(String, String)>).value, ('3', '5'));
-        expect((legacy.$1 as Accepted<(String, String)>).value, ('3', '5'));
-        expect(projection.$2, legacy.$2);
-      },
-    );
-  });
-
   test(
     'narrow slider presentation wraps inside renderer-owned geometry',
     () async {
@@ -250,6 +139,103 @@ void main() {
     expect(watcherCancelled, isTrue);
   });
 
+  test(
+    'narrow range presentation wraps inside renderer-owned geometry',
+    () async {
+      final output = StringBuffer();
+      final result = await TerminalSession.run(
+        (session) => promptProjectionRangeSliderWithSession(
+          session,
+          label: 'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          precision: 0,
+          initialLower: '3',
+          initialUpper: '5',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        ),
+        source: ScriptedInput(
+          Stream.value('\t\t\t\t\r'),
+          output,
+          outputProfile: _narrowProfile,
+        ),
+        mode: PromptMode.rich,
+      );
+
+      expect((result as Accepted<(String, String)>).value, ('3', '5'));
+      final lines = _visibleLines(output.toString()).toList();
+      for (final line in lines) {
+        expect(line.length, lessThanOrEqualTo(18), reason: line);
+      }
+      expect(lines.join(), contains('Lower: 3'));
+      expect(lines.join(), contains('Upper: 5'));
+    },
+  );
+
+  test(
+    'renderer-owned range resize repaint does not accept the pair',
+    () async {
+      final keys = StreamController<String>();
+      var watcherCancelled = false;
+      final resized = StreamController<void>.broadcast(
+        onCancel: () => watcherCancelled = true,
+      );
+      final output = StringBuffer();
+      final observer = _ResizeObserver(
+        resized.stream,
+        () => (columns: 16, rows: 6),
+      );
+
+      final pending = TerminalSession.run(
+        (session) => promptProjectionRangeSliderWithSession(
+          session,
+          label: 'Window',
+          minimum: '0',
+          maximum: '10',
+          step: '1',
+          initialLower: '3',
+          initialUpper: '5',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        ),
+        source: ScriptedInput(
+          keys.stream,
+          output,
+          outputProfile: _richProfile,
+          resizeObserver: observer,
+        ),
+        mode: PromptMode.rich,
+      );
+      await pumpEventQueue();
+      keys.add('\t');
+      await pumpEventQueue();
+      final beforeResize = output.length;
+
+      resized.add(null);
+      await pumpEventQueue();
+
+      var completed = false;
+      unawaited(pending.then((_) => completed = true));
+      expect(output.length, greaterThan(beforeResize));
+      final tail = _visibleLines(output.toString().substring(beforeResize))
+          .toList();
+      expect(tail.join(), contains('Focus: Upper'));
+      for (final line in tail) {
+        expect(line.length, lessThanOrEqualTo(16), reason: line);
+      }
+      await pumpEventQueue();
+      expect(completed, isFalse, reason: 'a repaint must not submit the pair');
+
+      keys.add('\t\t\t\r');
+      expect((await pending as Accepted<(String, String)>).value, ('3', '5'));
+      await keys.close();
+      await resized.close();
+      expect(watcherCancelled, isTrue);
+    },
+  );
+
   test('undeclared rich output remains an unavailable outcome', () async {
     final result = await TerminalSession.run(
       (session) => promptProjectionSliderWithSession(
@@ -266,6 +252,22 @@ void main() {
     );
 
     expect(result, isA<Unavailable<String>>());
+
+    final rangeResult = await TerminalSession.run(
+      (session) => promptProjectionRangeSliderWithSession(
+        session,
+        label: 'Window',
+        minimum: '0',
+        maximum: '10',
+        step: '1',
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
+      source: ScriptedInput(Stream.value('\t\t\t\t\r'), StringBuffer()),
+      mode: PromptMode.rich,
+    );
+
+    expect(rangeResult, isA<Unavailable<(String, String)>>());
   });
 
   group('default theme projection path', () {
@@ -273,7 +275,7 @@ void main() {
       'public rich slider editing keeps caret and outcome semantics',
       () async {
         final theme = public_api.PlainTheme(
-          io: public_api.TerminalEnvironment.scripted(
+          io: public_api.IoRecipe.scripted(
             input: Stream.value('\t\r\x1b[D\x7f3\r\t\r'),
             output: StringBuffer(),
             profile: _richProfile,
@@ -300,7 +302,7 @@ void main() {
       final input = StreamController<String>();
       final output = StringBuffer();
       final theme = public_api.PlainTheme(
-        io: public_api.TerminalEnvironment.scripted(
+        io: public_api.IoRecipe.scripted(
           input: input.stream,
           output: output,
           profile: _richProfile,
@@ -317,16 +319,72 @@ void main() {
       input.add('\x1b');
       await awaitLoneEscape();
       await awaitOutputContains(output, 'Help dismissed');
+      input.add('\t\x1bOP');
+      await awaitOutputContains(output, 'Help: Editing the value');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
+      input.add('\t\x1bOP');
+      await awaitOutputContains(output, 'Help: Submit.');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
       input.add('\x03');
       await input.close();
 
       expect(await pending, isA<public_api.Interrupted<String>>());
+      final transcript = _plainTranscript(output.toString());
+      expect(transcript, contains('Help: Adjusting the value'));
+      expect(transcript, contains('Help: Editing the value'));
+      expect(transcript, contains('Help: Submit.'));
+      expect(transcript, contains('on the 1 grid'));
+      expect(transcript, contains('between 0 and 2'));
+    });
+
+    test('public rich range modal help names endpoint stages', () async {
+      final input = StreamController<String>();
+      final output = StringBuffer();
+      final theme = public_api.PlainTheme(
+        io: public_api.IoRecipe.scripted(
+          input: input.stream,
+          output: output,
+          profile: _richProfile,
+          supportsRich: true,
+        ),
+        interaction: const InteractionPreferences(mode: PromptMode.rich),
+      );
+
+      final pending = theme
+          .rangeSlider(
+            'Window',
+            minimum: '0',
+            maximum: '10',
+            step: '1',
+            minimumGap: '2',
+          )
+          .prompt();
+      input.add('\x1bOP');
+      await awaitOutputContains(output, 'Help: Adjusting the Lower endpoint');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      await awaitOutputContains(output, 'Help dismissed');
+      input.add('\t\x1bOP');
+      await awaitOutputContains(output, 'Help: Adjusting the Upper endpoint');
+      input.add('\x1b');
+      await awaitLoneEscape();
+      input.add('\x03');
+      await input.close();
+
+      expect(await pending, isA<public_api.Interrupted<(String, String)>>());
+      final transcript = _plainTranscript(output.toString());
+      expect(transcript, contains('minimum gap 2'));
+      expect(transcript, contains('pair is reviewed'));
     });
 
     test('public linear slider command help reaches the transcript', () async {
       final output = StringBuffer();
       final theme = public_api.PlainTheme(
-        io: public_api.TerminalEnvironment.scripted(
+        io: public_api.IoRecipe.scripted(
           input: Stream.value('/help\r/cancel\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -354,7 +412,7 @@ void main() {
     test('public linear range preserves endpoint roles and review', () async {
       final output = StringBuffer();
       final theme = public_api.PlainTheme(
-        io: public_api.TerminalEnvironment.scripted(
+        io: public_api.IoRecipe.scripted(
           input: Stream.value('8\r2\r\x7f1\r\r\r'),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),

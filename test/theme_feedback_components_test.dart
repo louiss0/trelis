@@ -6,7 +6,13 @@ import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/state_help_presentation.dart';
 import 'package:trelis/src/theme_feedback_tracer.dart';
 import 'package:trelis/src/theme_session.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -334,7 +340,7 @@ void main() {
     final feedback = ThemeFeedbackTracer(owner);
     final index = await feedback.spinner('Index');
     final prompt = owner.prompt(
-      (handle) => TextInput(
+      (handle) => projectionTextInput(
         'Name',
         instructions: InstructionDisplay.hidden,
       ).prompt(session: handle.session),
@@ -377,7 +383,7 @@ void main() {
     );
     final prompt = owner.prompt((handle) async {
       handle.session.presentText(presentation.essentialBefore!);
-      return await TextInput(
+      return await projectionTextInput(
         'Name',
         instructions: InstructionDisplay.hidden,
       ).prompt(session: handle.session);
@@ -408,7 +414,7 @@ void main() {
     final upload = await feedback.progress('Upload', total: 2);
     final tasks = await feedback.multiSpinner(const ['build']);
     final prompt = owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
     input.add('Ada\r');
     await input.close();
@@ -443,7 +449,8 @@ void main() {
       );
       final index = await ThemeFeedbackTracer(owner).spinner('Index');
       final prompt = owner.prompt(
-        (handle) => TextInput('Project').prompt(session: handle.session),
+        (handle) =>
+            projectionTextInput('Project').prompt(session: handle.session),
       );
       input.add('de\x1bOP');
       await _pump();
@@ -487,7 +494,8 @@ void main() {
     final index = await feedback.spinner('Index');
     final upload = await feedback.progress('Upload', total: 10);
     final prompt = owner.prompt(
-      (handle) => TextInput('Project').prompt(session: handle.session),
+      (handle) =>
+          projectionTextInput('Project').prompt(session: handle.session),
     );
     index.component.update('reading cache');
     upload.component.update(1);
@@ -553,7 +561,7 @@ void main() {
     );
     final index = await ThemeFeedbackTracer(owner).spinner('Index');
     final answer = await owner.prompt(
-      (handle) => TextInput('Name').prompt(session: handle.session),
+      (handle) => projectionTextInput('Name').prompt(session: handle.session),
     );
     await index.stop();
 
@@ -703,7 +711,7 @@ final class _FakeFeedbackTimer implements FeedbackTimer {
   void cancel() => cancelled = true;
 }
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output, {
   OutputProfile profile = const OutputProfile(glyphs: GlyphSet.ascii),
   Stream<String>? input,
@@ -712,7 +720,7 @@ TerminalEnvironment _environment(
   Object? restoreError,
   Map<String, String?> environment = const <String, String?>{},
   bool supportsRich = false,
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     input ?? const Stream<String>.empty(),
     output,
@@ -725,7 +733,7 @@ TerminalEnvironment _environment(
   ownershipIdentity: ownershipIdentity,
 );
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(
     this.input,
     this.output,

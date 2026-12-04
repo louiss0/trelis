@@ -1,7 +1,11 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test('an idle notification repaints at new geometry without changing draft, caret, or events', () async {
@@ -14,16 +18,17 @@ void main() {
       () => (columns: 10, rows: 4),
     );
 
-    final result = TextInput('A long label', initialValue: 'abcdefgh').prompt(
-      source: ScriptedInput(
-        keys.stream,
-        output,
-        outputProfile: _rich(columns: 30),
-        transcript: transcript,
-        resizeObserver: observer,
-      ),
-      mode: PromptMode.rich,
-    );
+    final result = projectionTextInput('A long label', initialValue: 'abcdefgh')
+        .prompt(
+          source: ScriptedInput(
+            keys.stream,
+            output,
+            outputProfile: _rich(columns: 30),
+            transcript: transcript,
+            resizeObserver: observer,
+          ),
+          mode: PromptMode.rich,
+        );
     await pumpEventQueue();
     resized.add(null);
     await pumpEventQueue();
@@ -56,7 +61,7 @@ void main() {
         _ => throw StateError('dimension probe failed'),
       };
     });
-    final result = TextInput('Name', initialValue: 'abcdefgh').prompt(
+    final result = projectionTextInput('Name', initialValue: 'abcdefgh').prompt(
       source: ScriptedInput(
         keys.stream,
         output,
@@ -91,7 +96,7 @@ void main() {
       onCancel: () => observer.cancelled = true,
     );
     observer = _ResizeObserver(resized.stream, () => (columns: 10, rows: 4));
-    final result = TextInput('Name').prompt(
+    final result = projectionTextInput('Name').prompt(
       source: ScriptedInput(
         keys.stream,
         StringBuffer(),

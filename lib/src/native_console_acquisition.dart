@@ -492,7 +492,7 @@ NativeConsoleInputAcquisition _acquirePosixConsoleInput({
       output.write('\x1b[?2004h');
       pasteEnabled = true;
     }
-    final profile = TerminalEnvironment._observedNativeProfile(
+    final profile = IoEnvironment._observedNativeProfile(
       output,
       Platform.environment,
       supportsRich: capable,
@@ -636,7 +636,7 @@ NativeConsoleInputAcquisition _acquireWindowsConsoleInput({
         output.write('\x1b[?2004h');
       }
     }
-    final profile = TerminalEnvironment._observedNativeProfile(
+    final profile = IoEnvironment._observedNativeProfile(
       output,
       Platform.environment,
       supportsRich: capable,

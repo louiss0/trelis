@@ -1,8 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test('TextInput acquires and restores an exposed terminal adapter around public interaction', () async {
@@ -13,7 +17,7 @@ void main() {
       supportsRich: false,
       environment: const {'TERM': 'dumb', 'NO_COLOR': '1'},
     );
-    final prompt = TextInput('Name');
+    final prompt = projectionTextInput('Name');
 
     expect(terminal.events, isEmpty, reason: 'construction is output-free');
     final result = await prompt.prompt(
@@ -60,7 +64,7 @@ void main() {
         acquireError: acquisitionFailure,
       );
       await expectLater(
-        TextInput('Name').prompt(terminal: unavailableTerminal),
+        projectionTextInput('Name').prompt(terminal: unavailableTerminal),
         throwsA(same(acquisitionFailure)),
       );
       expect(unavailableTerminal.events, ['acquire']);
@@ -73,7 +77,7 @@ void main() {
         environment: const {'TERM': 'dumb'},
       );
       await expectLater(
-        TextInput('Name')
+        projectionTextInput('Name')
             .prompt(terminal: outputTerminal, mode: PromptMode.linear),
         throwsA(same(outputFailure)),
       );
@@ -92,7 +96,7 @@ void main() {
       );
 
       await expectLater(
-        TextInput('Name').prompt(terminal: terminal, output: stderr),
+        projectionTextInput('Name').prompt(terminal: terminal, output: stderr),
         throwsArgumentError,
       );
       expect(terminal.events, isEmpty);
@@ -112,7 +116,8 @@ void main() {
       );
 
       await expectLater(
-        TextInput('Name').prompt(terminal: terminal, mode: PromptMode.linear),
+        projectionTextInput('Name')
+            .prompt(terminal: terminal, mode: PromptMode.linear),
         throwsA(same(restorationFailure)),
       );
       expect(terminal.events, ['acquire', 'restore']);
@@ -120,7 +125,7 @@ void main() {
   );
 }
 
-final class RecordingTerminalIo implements TerminalIo {
+final class RecordingTerminalIo implements IoAdapter {
   RecordingTerminalIo({
     required this.input,
     required this.output,

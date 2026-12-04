@@ -6,7 +6,10 @@ import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/rail_ink_blue_theme.dart';
 import 'package:trelis/src/text_measurement.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// Behavioral coverage for the internal Rail presentation seam.
 ///
@@ -461,7 +464,7 @@ RailInkBlueTheme railTheme(
 }) {
   final selected = profile ?? _profile();
   return RailInkBlueTheme(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(input),
       output: output,
       profile: selected,

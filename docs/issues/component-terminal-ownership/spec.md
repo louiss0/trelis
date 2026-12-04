@@ -89,8 +89,7 @@ Native, scripted, and custom terminal composition remain explicit. `IoRecipe` is
 - Custom recipes contain a factory for an advanced I/O adapter. The factory runs for each theme owner so one recipe does not force multiple themes to share one mutable adapter instance.
 - A custom I/O adapter exposes input, selected output, rich capability, environment observations, and acquisition. Optional adapter interfaces supply declared output profile, ownership identity, and resize observation.
 - A structural theme creates and owns one concrete I/O environment for its lifetime. The concrete environment is not constructed by component behavior.
-- During compatibility migration, the existing concrete environment type is accepted as its own recipe. New composition should use declarative recipes.
-- The concrete implementation currently named terminal environment will be renamed to the domain term I/O environment when compatibility contraction permits.
+- The concrete environment implementation uses the domain term I/O environment; legacy terminal-environment naming is historical only.
 - Environment instantiation is internal and must not be exported from the public package barrel.
 - The concise public theme constructor argument remains `io`; its type is the recipe rather than invocation-level I/O configuration.
 
@@ -120,10 +119,9 @@ Native, scripted, and custom terminal composition remain explicit. `IoRecipe` is
 
 - Migration follows expand-migrate-contract. The legacy implementation remains available as comparison evidence during migration and is deleted only by a separate gate.
 - TextInput is the first vertical slice because it exercises editing, validation, command-aware entry, paste, help, Unicode segmentation, narrow-terminal scrolling, transcript evidence, resize repaint, cancellation, interruption, EOF, and modal feedback.
-- The projection TextInput path is now the default internal implementation for ordinary theme-level single-line TextInput. The legacy path remains for comparison and compatibility until contraction.
+- The projection TextInput path is the internal implementation for ordinary theme-level single-line TextInput; the legacy constructor path has been contracted.
 - Password, multiline, choice, selection, formatted, filesystem, key capture, and all other interactive families migrate after TextInput using the same architectural rules.
 - Feedback families migrate after or alongside the remaining interactive families using output-only projections.
-- Compatibility aliases for prior adapter names remain during migration. They are not the preferred domain vocabulary.
 - Scripted recipes keep string-stream input during this migration. Byte-level scripting is a separate future decision.
 - Public custom component authoring is not implied by internal prompt surfaces or projections.
 
@@ -133,7 +131,7 @@ Native, scripted, and custom terminal composition remain explicit. `IoRecipe` is
 
 The primary behavioral seam is the public structural theme API consumed through the public package barrel and composed with native, scripted, or custom I/O recipes. Tests at this seam should invoke parameterless prompt or feedback methods and assert externally visible outcomes, output, transcript evidence, acquisition/restoration balance, or compile-time API shape. They must not construct legacy components directly, reach into private renderer state, or assert incidental implementation ordering unless that ordering is part of documented external behavior.
 
-A good test proves behavior a user, application author, embedded terminal integrator, or release maintainer can rely on. It should survive refactors of internal projection and rendering structure. Migration-only byte comparisons may use the legacy implementation as an oracle, but they are temporary evidence rather than permanent end-state architecture.
+A good test proves behavior a user, application author, embedded terminal integrator, or release maintainer can rely on. It should survive refactors of internal projection and rendering structure. Migration-only byte comparisons were temporary evidence and have been removed with the legacy implementation.
 
 ### Seams
 
@@ -142,7 +140,6 @@ A good test proves behavior a user, application author, embedded terminal integr
 - Public native fixture seam: native scenarios run through exported theme instances and native recipes rather than direct component constructors or internal session relabelling.
 - External compile seam: positive and negative public API fixtures verify what application authors can and cannot name from the public barrel.
 - Internal prompt-surface seam: focused tests may exercise environment-agnostic behavior with in-memory prompt surfaces where public tests cannot economically represent fragmented input, exact event ordering, or failure injection. These tests supplement rather than replace public-seam evidence.
-- Internal legacy-comparison seam: migration-only tests may compare projection and legacy output byte-for-byte until the legacy implementation is removed.
 
 No new public testing seam should be introduced. In particular, environment instantiation, prompt surfaces, input event types, presentation projections, resolver internals, direct component constructors, and invocation-level I/O must remain hidden.
 

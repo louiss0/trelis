@@ -20,13 +20,17 @@ import 'state_help_presentation.dart'
         composePromptPresentation;
 import 'terminal_io.dart';
 import 'text_input.dart'
-    show InstructionDisplay, Password, PromptResult, TextInput;
+    show
+        InstructionDisplay,
+        promptProjectionSecretInputWithSession,
+        PromptResult,
+        promptProjectionTextInputWithSession;
 import 'theme_session.dart';
 
 final class ThemeTextInputTracer {
   ThemeTextInputTracer(
     this.label, {
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     this.initialValue = '',
     this.required = false,
     this.validate,
@@ -89,19 +93,20 @@ final class ThemeTextInputTracer {
       handle.session.presentText(presentation.essentialBefore!);
     }
     if (secret) {
-      return Password(
-        label,
+      return promptProjectionSecretInputWithSession(
+        handle.session,
+        label: label,
         initialValue: initialValue,
+        mask: mask,
         required: required,
         validate: validate,
-        mask: mask,
-        instructions: instructions,
         colors: palette,
         structure: structure,
-      ).prompt(session: handle.session);
+      );
     }
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
@@ -109,7 +114,7 @@ final class ThemeTextInputTracer {
       instructions: instructions,
       colors: palette,
       structure: structure,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Starts live feedback that shares this tracer's active period.

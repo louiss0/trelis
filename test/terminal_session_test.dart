@@ -1,7 +1,10 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -12,8 +15,10 @@ void main() {
 
       final answers = await TerminalSession.run(
         (session) async {
-          final first = await TextInput('First').prompt(session: session);
-          final second = await TextInput('Second').prompt(session: session);
+          final first = await projectionTextInput('First')
+              .prompt(session: session);
+          final second = await projectionTextInput('Second')
+              .prompt(session: session);
           return [
             (first as Accepted<String>).value,
             (second as Accepted<String>).value,
@@ -33,10 +38,10 @@ void main() {
 
     await TerminalSession.run(
       (session) async {
-        final first = TextInput('First').prompt(session: session);
+        final first = projectionTextInput('First').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         await expectLater(
-          TextInput('Second').prompt(session: session),
+          projectionTextInput('Second').prompt(session: session),
           throwsStateError,
         );
         input.add('Ada\r');
@@ -53,13 +58,14 @@ void main() {
     await TerminalSession.run(
       (session) async {
         await expectLater(
-          TextInput('Name').prompt(
+          projectionTextInput('Name').prompt(
             session: session,
             source: ScriptedInput(Stream.value('wrong\r'), StringBuffer()),
           ),
           throwsArgumentError,
         );
-        final result = await TextInput('Name').prompt(session: session);
+        final result = await projectionTextInput('Name')
+            .prompt(session: session);
         expect((result as Accepted<String>).value, 'Ada');
       },
       source: ScriptedInput(Stream.value('Ada\r'), output),
@@ -77,7 +83,8 @@ void main() {
           isEmpty,
           reason: 'feedback-only scope has no input lease',
         );
-        final result = await TextInput('Name').prompt(session: session);
+        final result = await projectionTextInput('Name')
+            .prompt(session: session);
         expect((result as Accepted<String>).value, 'Ada');
       },
       terminal: terminal,
@@ -100,14 +107,14 @@ void main() {
         throwsA(same(failure)),
       );
       await expectLater(
-        TextInput('Name').prompt(session: closed),
+        projectionTextInput('Name').prompt(session: closed),
         throwsStateError,
       );
     },
   );
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input);
 
   @override

@@ -5,7 +5,10 @@ import 'package:test/test.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/themes/double_theme_internal.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 OutputProfile _profile({
   bool ascii = false,
@@ -100,7 +103,7 @@ Future<String> _renderSelect({
 }) async {
   final output = StringBuffer();
   final theme = DoubleInternalPresentation(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value('\r'),
       output: output,
       profile: profile ?? _profile(),
@@ -123,7 +126,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = DoubleInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('Ada\r'),
           output: output,
           profile: _profile(),
@@ -164,7 +167,7 @@ void main() {
     () async {
       final output = StringBuffer();
       final theme = DoubleInternalPresentation(
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('\r'),
           output: output,
           profile: _profile(),
@@ -462,7 +465,7 @@ void main() {
   Future<String> renderMultiSelect(int columns) async {
     final output = StringBuffer();
     final theme = DoubleInternalPresentation(
-      io: TerminalEnvironment.scripted(
+      io: IoEnvironment.scripted(
         input: Stream.value('\r'),
         output: output,
         profile: _profile(
@@ -595,33 +598,6 @@ void main() {
         reason: 'selection pair against ${reference.name}',
       );
     }
-  });
-
-  test('the pre-cutover Double factory keeps its public palette', () async {
-    final output = StringBuffer();
-    final result = await DoubleTheme.textInput('Name').prompt(
-      source: ScriptedInput(
-        Stream.value('Ada\r'),
-        output,
-        outputProfile: _profile(),
-      ),
-      mode: PromptMode.rich,
-    );
-    expect((result as Accepted<String>).value, 'Ada');
-    expect(output.toString(), isNot(contains('\x1b[38;')));
-    expect(output.toString(), contains('╔'));
-
-    final explicit = StringBuffer();
-    await DoubleTheme.textInput('Name', colors: ColorThemes.signal).prompt(
-      source: ScriptedInput(
-        Stream.value('Ada\r'),
-        explicit,
-        outputProfile: _profile(),
-      ),
-      mode: PromptMode.rich,
-    );
-    expect(explicit.toString(), contains('\x1b[38;2;230;232;244;'));
-    expect(explicit.toString(), contains('╔'));
   });
 
   test('component overrides cannot change the resolved background', () async {

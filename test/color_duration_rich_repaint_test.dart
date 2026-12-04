@@ -1,4 +1,7 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 /// A rich, cursor-capable profile: 100 columns so a preview row stays one row,
@@ -71,15 +74,20 @@ const _colourInvalid = 'Preview unavailable: draft is not a valid color.';
 /// Drives a rail colour input through [keys] in [mode] and returns its bytes.
 Future<String> _colour(String keys, PromptMode mode, {bool rich = true}) async {
   final out = StringBuffer();
-  final result = await ColorInput('Color', structure: PromptStructure.rail)
-      .prompt(
-        source: ScriptedInput(
-          Stream.value(keys),
-          out,
-          outputProfile: rich ? _richProfile : const OutputProfile(),
-        ),
-        mode: mode,
-      );
+  final result = await TerminalSession.run(
+    (session) => promptProjectionColorInputWithSession(
+      session,
+      label: 'Color',
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.rail,
+    ),
+    source: ScriptedInput(
+      Stream.value(keys),
+      out,
+      outputProfile: rich ? _richProfile : const OutputProfile(),
+    ),
+    mode: mode,
+  );
   expect(result, isA<Accepted<ColorValue?>>());
   return out.toString();
 }
@@ -91,19 +99,21 @@ Future<String> _duration(
   bool rich = true,
 }) async {
   final out = StringBuffer();
-  final result =
-      await DurationInput(
-        'Span',
-        durationMode: DurationInputMode.elapsed,
-        structure: PromptStructure.rail,
-      ).prompt(
-        source: ScriptedInput(
-          Stream.value(keys),
-          out,
-          outputProfile: rich ? _richProfile : const OutputProfile(),
-        ),
-        mode: mode,
-      );
+  final result = await TerminalSession.run(
+    (session) => promptProjectionDurationInputWithSession(
+      session,
+      label: 'Span',
+      durationMode: DurationInputMode.elapsed,
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.rail,
+    ),
+    source: ScriptedInput(
+      Stream.value(keys),
+      out,
+      outputProfile: rich ? _richProfile : const OutputProfile(),
+    ),
+    mode: mode,
+  );
   expect(result, isA<Accepted<DurationValue>>());
   return out.toString();
 }

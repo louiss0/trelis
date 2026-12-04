@@ -1,18 +1,16 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/date_value.dart';
 import 'package:test/test.dart';
 
 void main() {
   test(
     'accepted Buddhist date records calendar identity and provider provenance',
-    () async {
-      final value =
-          (await DateInput(
-                    'Date',
-                    calendar: DateCalendar.buddhist,
-                    order: DateFieldOrder.dayMonthYear,
-                  ).prompt(source: SuppliedAnswer('29/2/2567'))
-                  as Accepted<CivilDate>)
-              .value;
+    () {
+      final value = parseArithmeticCivilDateText(
+        '29/2/2567',
+        DateFieldOrder.dayMonthYear,
+        DateCalendar.buddhist,
+        DateDigits.ascii,
+      )!;
       expect(value.provider, 'prompty-civil-arithmetic-v1');
       expect(value.era, 'BE');
       expect(value.monthIdentity, 'M02');

@@ -1,16 +1,20 @@
+import 'package:trelis/src/cron_domain.dart';
+
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:timezone/data/latest_all.dart' as timezone_data;
 import 'package:timezone/timezone.dart' as timezone;
 import 'package:test/test.dart';
+
+import 'support/projection_cron_input_fixture.dart';
 
 Future<CronPreview> preview(
   String expression,
   CronProfile profile,
   DateTime at,
 ) async {
-  final result = await CronInput(
+  final result = await projectionCronInput(
     'Schedule',
     profile: profile,
   ).prompt(source: SuppliedAnswer(expression));
@@ -95,7 +99,7 @@ void main() {
   });
   test('oversized Quartz expression is rejected before parsing', () async {
     final expression = '${'0,' * 2100}0 0 0 ? * MON';
-    final result = await CronInput(
+    final result = await projectionCronInput(
       'Schedule',
       profile: CronProfile.quartz,
     ).prompt(source: SuppliedAnswer(expression));
@@ -124,7 +128,7 @@ void main() {
     };
     for (final entry in cases.entries) {
       for (final expression in entry.value) {
-        final result = await CronInput(
+        final result = await projectionCronInput(
           'Schedule',
           profile: entry.key,
         ).prompt(source: SuppliedAnswer(expression));
@@ -135,11 +139,7 @@ void main() {
   test(
     'empty horizon at maximum UTC instant reports horizon, not overflow',
     () async {
-      final result = await CronInput(
-        'Schedule',
-        profile: CronProfile.unix,
-      ).prompt(source: SuppliedAnswer('* * * * *'));
-      final expression = (result as Accepted<CronExpression>).value;
+      final expression = cronExpressionFor('* * * * *', CronProfile.unix);
       final maximum = DateTime.fromMicrosecondsSinceEpoch(
         8640000000000000000,
         isUtc: true,
@@ -162,11 +162,7 @@ void main() {
   test('preview does not change caller timezone package local zone', () async {
     timezone_data.initializeTimeZones();
     timezone.setLocalLocation(timezone.getLocation('America/New_York'));
-    final result = await CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-    ).prompt(source: SuppliedAnswer('* * * * *'));
-    final expression = (result as Accepted<CronExpression>).value;
+    final expression = cronExpressionFor('* * * * *', CronProfile.unix);
     await expression.preview(
       CronPreviewConfig(
         providerTimeout: const Duration(seconds: 5),
@@ -187,11 +183,7 @@ void main() {
       final handle = await File('${directory.path}/probe')
           .open(mode: FileMode.write);
       try {
-        final result = await CronInput(
-          'Schedule',
-          profile: CronProfile.unix,
-        ).prompt(source: SuppliedAnswer('* * * * *'));
-        final expression = (result as Accepted<CronExpression>).value;
+        final expression = cronExpressionFor('* * * * *', CronProfile.unix);
         final preview = await expression.preview(
           CronPreviewConfig(
             providerTimeout: const Duration(seconds: 5),
@@ -230,7 +222,7 @@ void main() {
   );
   test('Quartz rejects two specified days and two unspecified days', () async {
     for (final expression in ['0 0 12 1 * MON', '0 0 12 ? * ?']) {
-      final result = await CronInput(
+      final result = await projectionCronInput(
         'Schedule',
         profile: CronProfile.quartz,
       ).prompt(source: SuppliedAnswer(expression));

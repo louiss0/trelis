@@ -4,7 +4,10 @@ import 'package:test/test.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_text_components.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   group('theme-owned text family', () {
@@ -18,7 +21,7 @@ void main() {
         );
         final prompt = ThemeTextPrompt.text(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: _richProfile,
@@ -49,7 +52,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.secret(
           'Password',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('$canary\x1bOP\x1b\rsubmit\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -78,7 +81,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.secret(
           'Password',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('$canary\x1bOP\x1b\rsubmit\r'),
             output: output,
             profile: _richProfile,
@@ -101,7 +104,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.multiline(
           'Notes',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('line1\rline2\t\r'),
             output: output,
             profile: _richProfile,
@@ -127,7 +130,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.multiline(
           'Notes',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('first\r/done\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -150,7 +153,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.multiline(
           'Notes',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('first\r/done\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -219,7 +222,7 @@ void main() {
       final text = ThemeTextPrompt.text(
         'Name',
         initialValue: 'seed',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: _AnswersPerListen(['x\r', '\r']),
           output: StringBuffer(),
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -235,7 +238,7 @@ void main() {
       final multiline = ThemeTextPrompt.multiline(
         'Notes',
         initialValue: 'seed',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: _AnswersPerListen(['x\r/done\r', '/done\r']),
           output: StringBuffer(),
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -255,7 +258,7 @@ void main() {
         var callbacks = 0;
         final prompt = ThemeTextPrompt.multiline(
           'Notes',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: input.stream,
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -287,7 +290,7 @@ void main() {
       final output = StringBuffer();
       ThemeTextPrompt prompt(String input) => ThemeTextPrompt.text(
         'Name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value(input),
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -316,7 +319,7 @@ void main() {
         final prompt = ThemeTextPrompt.text(
           'Name',
           required: true,
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\x1b[200~/cancel\x1b[201~\r\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -335,7 +338,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.text(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value(
               '\x1b[200~/help\x1b[201~/help\r\x7f\x7f\x7f\x7f\x7fAda\r',
             ),
@@ -358,7 +361,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.text(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\\/help\r\x7f\x7f\x7f\x7f\x7f\x7fAda\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -379,7 +382,7 @@ void main() {
         final prompt = ThemeTextPrompt.text(
           'Name',
           initialValue: 'se',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\x1b[200~line1\nline2\x1b[201~ed\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -403,7 +406,7 @@ void main() {
         final prompt = ThemeTextPrompt.secret(
           'Password',
           validate: (value) => throw StateError('leak: $value'),
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('$canary\rsubmit\r'),
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -425,7 +428,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeTextPrompt.text(
         'Name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -455,7 +458,7 @@ void main() {
           'Name',
           required: true,
           validate: (value) => value == 'ok' ? null : 'not ok',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\rbad\r\x7f\x7f\x7fok\r'),
             output: output,
             profile: OutputProfile(
@@ -488,7 +491,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeTextPrompt.text(
         'Name',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: Stream.value('ok\r'),
           output: output,
           profile: OutputProfile(
@@ -514,7 +517,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeTextPrompt.text(
           'Name',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('ab\x1b[D\x1bOP\x1bX\r'),
             output: output,
             profile: _richProfile,
@@ -544,7 +547,7 @@ ThemeTextPrompt _make(
   required StringBuffer output,
   required InteractionPreferences interaction,
 }) {
-  final io = TerminalEnvironment.scripted(
+  final io = IoEnvironment.scripted(
     input: Stream.value(input),
     output: output,
     profile: const OutputProfile(glyphs: GlyphSet.ascii),

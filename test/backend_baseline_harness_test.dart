@@ -1,14 +1,16 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 import 'support/backend_baseline_fixture.dart';
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
     'scripted fixture drives a public prompt and records selected output',
     () async {
       final fixture = PromptFixture();
-      final result = TextInput('Name')
+      final result = projectionTextInput('Name')
           .prompt(source: fixture.source, mode: PromptMode.linear);
       fixture.add('Ada\r');
       await fixture.close();
@@ -46,7 +48,7 @@ void main() {
     'failure fixtures inject input and output errors at public seams',
     () async {
       final input = PromptFixture();
-      final prompt = TextInput('Name').prompt(source: input.source);
+      final prompt = projectionTextInput('Name').prompt(source: input.source);
       final inputFailure = StateError('scripted input failure');
       input.fail(inputFailure);
 

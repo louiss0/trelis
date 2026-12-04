@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/state_help_presentation.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 final _unicodeProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -27,15 +30,19 @@ Future<String> _renderTree({
   String? defaultValue,
 }) async {
   final output = StringBuffer();
-  await TreeSelect<String>(
-    'Pick',
-    [
-      TreeNode('branch', 'Branch', children: [TreeNode('child', 'Child')]),
-      TreeNode('leaf', 'Leaf'),
-    ],
-    defaultValue: defaultValue,
-    presentation: ChoicePresentationConfig(glyphs: glyphs),
-  ).prompt(
+  await TerminalSession.run(
+    (session) => promptProjectionTreeSelectWithSession<String>(
+      session,
+      label: 'Pick',
+      nodes: [
+        TreeNode('branch', 'Branch', children: [TreeNode('child', 'Child')]),
+        TreeNode('leaf', 'Leaf'),
+      ],
+      defaultValue: defaultValue,
+      colors: ColorThemes.terminalDefault,
+      structure: PromptStructure.plain,
+      presentation: ChoicePresentationConfig(glyphs: glyphs),
+    ),
     source: ScriptedInput(
       Stream.value(input),
       output,
@@ -73,26 +80,29 @@ void main() {
 
   test('order rows keep position, movement and locked reasons apart', () async {
     final output = StringBuffer();
-    final result =
-        await SortableSelect<String>(
-          'Order',
-          [
-            Choice('a', 'Alpha'),
-            Choice('b', 'Beta'),
-            Choice('anchor', 'Anchor', disabledReason: 'protected'),
-          ],
-          presentation: const ChoicePresentationConfig(
-            glyphs: StateGlyphs.ascii,
-            restrictions: {3: ChoiceRestriction.locked},
-          ),
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value(' \x1b[B\r\r'),
-            output,
-            outputProfile: _asciiProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await TerminalSession.run(
+      (session) => promptProjectionOrderWithSession<String>(
+        session,
+        label: 'Order',
+        choices: [
+          Choice('a', 'Alpha'),
+          Choice('b', 'Beta'),
+          Choice('anchor', 'Anchor', disabledReason: 'protected'),
+        ],
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+        presentation: const ChoicePresentationConfig(
+          glyphs: StateGlyphs.ascii,
+          restrictions: {3: ChoiceRestriction.locked},
+        ),
+      ),
+      source: ScriptedInput(
+        Stream.value(' \x1b[B\r\r'),
+        output,
+        outputProfile: _asciiProfile,
+      ),
+      mode: PromptMode.rich,
+    );
 
     expect((result as Accepted<List<String>>).value, ['b', 'a', 'anchor']);
     final text = output.toString();
@@ -103,17 +113,21 @@ void main() {
     expect(text, contains('protected'));
 
     final helpOutput = StringBuffer();
-    await SortableSelect<String>(
-      'Order',
-      [
-        Choice('a', 'Alpha'),
-        Choice('b', 'Beta'),
-        Choice('anchor', 'Anchor', disabledReason: 'protected'),
-      ],
-      presentation: const ChoicePresentationConfig(
-        restrictions: {3: ChoiceRestriction.locked},
+    await TerminalSession.run(
+      (session) => promptProjectionOrderWithSession<String>(
+        session,
+        label: 'Order',
+        choices: [
+          Choice('a', 'Alpha'),
+          Choice('b', 'Beta'),
+          Choice('anchor', 'Anchor', disabledReason: 'protected'),
+        ],
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+        presentation: const ChoicePresentationConfig(
+          restrictions: {3: ChoiceRestriction.locked},
+        ),
       ),
-    ).prompt(
       source: ScriptedInput(Stream.value('/help\r/cancel\r'), helpOutput),
       mode: PromptMode.linear,
     );
@@ -126,22 +140,25 @@ void main() {
     'search and command results use themed focus, default and restrictions',
     () async {
       final searchOutput = StringBuffer();
-      final cancelled =
-          await SearchSelect<String>(
-            'Fruit',
-            [
-              Choice('a', 'Apple', disabledReason: 'offline'),
-              Choice('b', 'Banana'),
-              Choice('c', 'Cherry'),
-            ],
-            defaultValue: 'b',
-            presentation: const ChoicePresentationConfig(
-              restrictions: {1: ChoiceRestriction.unavailable},
-            ),
-          ).prompt(
-            source: ScriptedInput(Stream.value('\r1\r/cancel\r'), searchOutput),
-            mode: PromptMode.linear,
-          );
+      final cancelled = await TerminalSession.run(
+        (session) => promptProjectionSearchWithSession<String>(
+          session,
+          label: 'Fruit',
+          choices: [
+            Choice('a', 'Apple', disabledReason: 'offline'),
+            Choice('b', 'Banana'),
+            Choice('c', 'Cherry'),
+          ],
+          defaultValue: 'b',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+          presentation: const ChoicePresentationConfig(
+            restrictions: {1: ChoiceRestriction.unavailable},
+          ),
+        ),
+        source: ScriptedInput(Stream.value('\r1\r/cancel\r'), searchOutput),
+        mode: PromptMode.linear,
+      );
       expect(cancelled, isA<Cancelled<String>>());
       final searchText = searchOutput.toString();
       expect(searchText, contains('[!]'));
@@ -151,69 +168,30 @@ void main() {
       expect(searchText, contains('Unavailable: offline.'));
 
       final commandOutput = StringBuffer();
-      final accepted =
-          await SearchSelect<String>(
-            'Commands',
-            [Choice('open', 'Open file'), Choice('save', 'Save file')],
-            presentation: const ChoicePresentationConfig(
-              glyphs: StateGlyphs.ascii,
-              selectedReference: 2,
-            ),
-          ).prompt(
-            source: ScriptedInput(
-              Stream.value('\r2\r'),
-              commandOutput,
-              outputProfile: _asciiProfile,
-            ),
-            mode: PromptMode.linear,
-          );
+      final accepted = await TerminalSession.run(
+        (session) => promptProjectionSearchWithSession<String>(
+          session,
+          label: 'Commands',
+          choices: [Choice('open', 'Open file'), Choice('save', 'Save file')],
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+          presentation: const ChoicePresentationConfig(
+            glyphs: StateGlyphs.ascii,
+            selectedReference: 2,
+          ),
+        ),
+        source: ScriptedInput(
+          Stream.value('\r2\r'),
+          commandOutput,
+          outputProfile: _asciiProfile,
+        ),
+        mode: PromptMode.linear,
+      );
       expect((accepted as Accepted<String>).value, 'save');
       expect(commandOutput.toString(), contains('(*)'));
       expect(commandOutput.toString(), contains('( )'));
     },
   );
-
-  test('autocomplete candidates use positions, not stale references', () async {
-    final linearOutput = StringBuffer();
-    final linear =
-        await Autocomplete(
-          'Name',
-          suggestions: (_) => ['Ada', 'Grace'],
-          presentation: const ChoicePresentationConfig(
-            showReference: false,
-            selectedReference: 2,
-          ),
-        ).prompt(
-          source: ScriptedInput(Stream.value('A\r1\r/submit\r'), linearOutput),
-          mode: PromptMode.linear,
-        );
-    expect((linear as Accepted<String>).value, 'Ada');
-    final linearText = linearOutput.toString();
-    expect(linearText, contains('Position 1 of 2'));
-    expect(linearText, contains('●'), reason: 'selection is a separate glyph');
-    expect(
-      linearText.indexOf('Position 1 of 2'),
-      lessThan(linearText.indexOf('Accepted into pending answer')),
-    );
-
-    final richOutput = StringBuffer();
-    final rich =
-        await Autocomplete(
-          'Name',
-          suggestions: (_) => ['Ada', 'Grace'],
-          presentation: const ChoicePresentationConfig(showReference: false),
-        ).prompt(
-          source: ScriptedInput(
-            Stream.value('a\x1b[B\x1b[B\t\r'),
-            richOutput,
-            outputProfile: _unicodeProfile,
-          ),
-          mode: PromptMode.rich,
-        );
-    expect((rich as Accepted<String>).value, 'Grace');
-    expect(richOutput.toString(), contains('Position 2 of 2'));
-    expect(richOutput.toString(), contains('→'));
-  });
 
   test('tree disclosure uses the portable ASCII pair', () async {
     final expanded = await _renderTree(

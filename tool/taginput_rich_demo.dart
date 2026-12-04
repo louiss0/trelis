@@ -10,7 +10,7 @@ Future<void> main() async {
     glyphs: GlyphSet.ascii,
   );
   final theme = RailTheme(
-    io: TerminalEnvironment.scripted(
+    io: IoRecipe.scripted(
       input: Stream.fromIterable(['a', 'b', '\r']),
       output: out,
       profile: profile,

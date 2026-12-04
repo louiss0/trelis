@@ -49,9 +49,6 @@ abstract interface class IoAdapter {
   TerminalLease acquire();
 }
 
-/// Compatibility alias for the advanced adapter port.
-typedef TerminalIo = IoAdapter;
-
 /// Immutable instructions for creating one theme-owned I/O environment.
 ///
 /// A recipe is composition configuration rather than a live terminal owner.
@@ -135,12 +132,10 @@ final class _CustomIoRecipe implements IoRecipe {
 ///
 /// This function is exported from this implementation library for theme
 /// composition, but it is intentionally omitted from the public package
-/// barrel. A concrete [TerminalEnvironment] is accepted during migration as
-/// its own recipe; new composition should use declarative [IoRecipe] values.
-TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
-  TerminalEnvironment environment => environment,
+/// barrel. Composition uses declarative [IoRecipe] values.
+IoEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
   _NativeIoRecipe recipe => nativeThemeDefault(output: recipe.output),
-  _ScriptedIoRecipe recipe => TerminalEnvironment.scripted(
+  _ScriptedIoRecipe recipe => IoEnvironment.scripted(
     input: recipe.input,
     output: recipe.output,
     profile: recipe.profile,
@@ -150,30 +145,23 @@ TerminalEnvironment instantiateIoRecipe(IoRecipe recipe) => switch (recipe) {
     resizeObserver: recipe.resizeObserver,
     closeInput: recipe.closeInput,
   ),
-  _CustomIoRecipe recipe => TerminalEnvironment.custom(
+  _CustomIoRecipe recipe => IoEnvironment.custom(
     adapter: recipe.createAdapter(),
     closeInput: recipe.closeInput,
   ),
 };
-
-/// The internal theme-owned I/O environment vocabulary.
-///
-/// This is currently an alias while the legacy concrete name remains as a
-/// compatibility seam. New implementation should depend on this narrower
-/// domain term rather than treating the migration name as the end state.
-typedef IoEnvironment = TerminalEnvironment;
 
 /// The default environment for public theme instances.
 ///
 /// This keeps native acquisition, geometry and colour derivation in the
 /// terminal seam so the public theme surface exposes no invocation-level I/O
 /// configuration. It is internal implementation machinery: the public barrel
-/// exports [TerminalEnvironment] only as a migration-compatibility recipe
+/// exports [IoEnvironment] only as a migration-compatibility recipe
 /// type, never as an instantiation seam.
-TerminalEnvironment nativeThemeDefault({Stdout? output}) {
+IoEnvironment nativeThemeDefault({Stdout? output}) {
   final selected = output ?? stdout;
   final inputRelay = NativeConsoleInputRelay();
-  return TerminalEnvironment._(
+  return IoEnvironment._(
     input: inputRelay.stream,
     output: selected,
     ownershipIdentity: selected,
@@ -194,15 +182,11 @@ abstract interface class IoAdapterOutputProfile {
   OutputProfile get outputProfile;
 }
 
-/// Compatibility alias for the previous adapter-profile name.
-typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
-
 /// An internal binding of input, one selected output, that output's declared
 /// profile, acquisition and a stable ownership identity when one is available.
 ///
 /// This is a theme-owner seam, not invocation-level prompt configuration.
-/// Public themes compose it through an [IoRecipe]; a concrete environment is
-/// also accepted as its own recipe only during the compatibility migration.
+/// Public themes compose it through an [IoRecipe].
 /// Callers of the internal component API can still pass it as an [IoAdapter]
 /// until the coordinated cutover. A null [ownershipIdentity] means the
 /// environment cannot identify the shared terminal, so theme ownership
@@ -213,9 +197,8 @@ typedef TerminalIoOutputProfile = IoAdapterOutputProfile;
 /// acquired lease is restored or acquisition fails. Cancelling the reader's
 /// subscription can still invoke the caller stream's own cancellation behavior;
 /// that is distinct from the environment closing the stream.
-final class TerminalEnvironment
-    implements IoRecipe, IoAdapter, IoAdapterOutputProfile {
-  TerminalEnvironment._({
+final class IoEnvironment implements IoAdapter, IoAdapterOutputProfile {
+  IoEnvironment._({
     required this.input,
     required this.output,
     this._profile,
@@ -336,7 +319,7 @@ final class TerminalEnvironment
   /// Acquisition belongs to the shared terminal seam; this environment records
   /// its lease without creating a second native reader. The selected [output]
   /// is the default identity because it is a stable object for one process.
-  factory TerminalEnvironment.native({
+  factory IoEnvironment.native({
     required Stream<String> input,
     required Stdout output,
     required TerminalLease Function() acquire,
@@ -356,7 +339,7 @@ final class TerminalEnvironment
           term: term,
           supportsRich: supportsRich,
         );
-    return TerminalEnvironment._(
+    return IoEnvironment._(
       input: input,
       output: output,
       profile: selectedProfile,
@@ -374,7 +357,7 @@ final class TerminalEnvironment
   /// A [profile] override is the explicit seam for scripted declarations; an
   /// adapter without a declared profile remains automatic. An explicit
   /// [ownershipIdentity] overrides one the adapter exposes.
-  factory TerminalEnvironment.custom({
+  factory IoEnvironment.custom({
     required IoAdapter adapter,
     OutputProfile? profile,
     Object? ownershipIdentity,
@@ -382,7 +365,7 @@ final class TerminalEnvironment
     bool? supportsRich,
     TerminalResizeObserver? resizeObserver,
     void Function()? closeInput,
-  }) => TerminalEnvironment._(
+  }) => IoEnvironment._(
     input: adapter.input,
     output: adapter.output,
     profile:
@@ -407,7 +390,7 @@ final class TerminalEnvironment
   );
 
   /// Binds scripted or explicitly declared I/O without native acquisition.
-  factory TerminalEnvironment.scripted({
+  factory IoEnvironment.scripted({
     required Stream<String> input,
     required StringSink output,
     OutputProfile profile = const OutputProfile(),
@@ -416,7 +399,7 @@ final class TerminalEnvironment
     bool? supportsRich,
     TerminalResizeObserver? resizeObserver,
     void Function()? closeInput,
-  }) => TerminalEnvironment._(
+  }) => IoEnvironment._(
     input: input,
     output: output,
     profile: profile,
@@ -597,19 +580,19 @@ final class TerminalEnvironment
 ///
 /// This helper is deliberately absent from the public barrel. Keeping the bit
 /// behind a library-level internal seam prevents callers of the exported
-/// compatibility [TerminalEnvironment] type from treating native transport
+/// compatibility [IoEnvironment] type from treating native transport
 /// state as public configuration.
-bool environmentOwnsNativeConsoleInput(TerminalEnvironment environment) =>
+bool environmentOwnsNativeConsoleInput(IoEnvironment environment) =>
     environment._isNativeConsole;
 
 /// The native input scope currently owned by [environment], if acquired.
 NativeConsoleInputLease? environmentActiveNativeInput(
-  TerminalEnvironment environment,
+  IoEnvironment environment,
 ) => environment._activeNativeInput;
 
 /// Supplies interaction facts before environment-owned native acquisition.
 void prepareEnvironmentNativeInput(
-  TerminalEnvironment environment, {
+  IoEnvironment environment, {
   required bool explicitRich,
   required bool automatic,
   bool enableLinearPasteControl = false,
@@ -621,7 +604,7 @@ void prepareEnvironmentNativeInput(
 
 /// Attaches prompt-scoped gesture capture to environment-owned native input.
 void attachEnvironmentNativeCapture(
-  TerminalEnvironment environment,
+  IoEnvironment environment,
   NativeConsoleCaptureControl? capture,
 ) => environment._attachNativeCapture(capture);
 
@@ -660,9 +643,6 @@ abstract interface class TerminalResizeObserver {
 abstract interface class IoAdapterResizeObserver {
   TerminalResizeObserver get resizeObserver;
 }
-
-/// Compatibility alias for the previous adapter resize-observer name.
-typedef TerminalIoResizeObserver = IoAdapterResizeObserver;
 
 /// Reports both a prompt failure and a failure while restoring its terminal.
 ///

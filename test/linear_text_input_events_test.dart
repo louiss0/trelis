@@ -1,11 +1,13 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test('linear transcript retains distinct repeated validation occurrences without repaint duplicates', () async {
     final transcript = TextInputTranscript();
     final result =
-        await TextInput(
+        await projectionTextInput(
           'Name',
           validate: (value) => value == 'abc' ? null : 'Enter abc',
         ).prompt(
@@ -41,7 +43,7 @@ void main() {
     'fresh identical help requests retain distinct event identities',
     () async {
       final transcript = TextInputTranscript();
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('\x1bOP\x1b\x1bOP\x1banswer\r'),
           StringBuffer(),
@@ -64,14 +66,15 @@ void main() {
     'current view records a caret-only edit without creating history',
     () async {
       final transcript = TextInputTranscript();
-      final result = await TextInput('Name', initialValue: 'ab').prompt(
-        source: ScriptedInput(
-          Stream.value('\x1b[D\r'),
-          StringBuffer(),
-          transcript: transcript,
-        ),
-        mode: PromptMode.linear,
-      );
+      final result = await projectionTextInput('Name', initialValue: 'ab')
+          .prompt(
+            source: ScriptedInput(
+              Stream.value('\x1b[D\r'),
+              StringBuffer(),
+              transcript: transcript,
+            ),
+            mode: PromptMode.linear,
+          );
 
       expect((result as Accepted<String>).value, 'ab');
       expect(transcript.currentView!.text, 'ab');
@@ -87,7 +90,7 @@ void main() {
     'submission records literal-command and identified-paste provenance',
     () async {
       final transcript = TextInputTranscript();
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value('\x1b[200~/cancel\x1b[201~\r'),
           StringBuffer(),

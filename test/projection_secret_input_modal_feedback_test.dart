@@ -1,7 +1,12 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 final _alternateProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -14,83 +19,99 @@ final _alternateProfile = OutputProfile(
 
 void main() {
   test(
-    'secret linear modal help coordinates deferred feedback in legacy order',
+    'secret linear modal help defers feedback until help is dismissed',
     () async {
-      final legacy = await _runModalFeedbackCase(projection: false);
-      final projection = await _runModalFeedbackCase(projection: true);
+      final output = await _runModalFeedbackCase();
 
-      expect(projection, legacy);
+      final help = output.indexOf('Help:');
+      final dismissed = output.indexOf('Help dismissed.');
+      final update = output.indexOf('Vault: reading cache');
+      final completed = output.indexOf('Vault: completed');
+      expect(help, isNonNegative);
+      expect(dismissed, greaterThan(help));
+      expect(update, greaterThan(dismissed));
+      expect(completed, greaterThan(update));
     },
   );
 
   test(
-    'secret rich alternate-screen help coordinates deferred feedback exactly',
+    'secret rich alternate-screen help defers feedback until the screen exits',
     () async {
-      final legacy = await _runModalFeedbackCase(
-        projection: false,
-        profile: _alternateProfile,
-        mode: PromptMode.rich,
-      );
-      final projection = await _runModalFeedbackCase(
-        projection: true,
+      final output = await _runModalFeedbackCase(
         profile: _alternateProfile,
         mode: PromptMode.rich,
       );
 
-      expect(projection, legacy);
+      final entered = output.indexOf('[?1049h');
+      final exitedWithDeferredUpdate = output.indexOf(
+        '[?1049l[status] - Vault: reading cache',
+      );
+      final completed = output.indexOf('[status] + Vault: completed');
+      expect(entered, isNonNegative);
+      expect(exitedWithDeferredUpdate, greaterThan(entered));
+      expect(completed, greaterThan(exitedWithDeferredUpdate));
     },
   );
 
   test(
     'secret linear modal help aborts and restores feedback on input end',
     () async {
-      final legacy = await _runModalAbortCase(projection: false);
-      final projection = await _runModalAbortCase(projection: true);
+      final output = await _runModalAbortCase();
 
-      expect(projection, legacy);
+      final help = output.indexOf('Help:');
+      final update = output.indexOf('Vault: reading cache');
+      final completed = output.indexOf('Vault: completed');
+      expect(help, isNonNegative);
+      expect(update, greaterThan(help));
+      expect(completed, greaterThan(update));
+      expect(output, isNot(contains('Help dismissed.')));
     },
   );
 
   test(
     'secret linear modal help aborts and restores feedback on interruption',
     () async {
-      final legacy = await _runModalInterruptCase(projection: false);
-      final projection = await _runModalInterruptCase(projection: true);
+      final output = await _runModalInterruptCase();
 
-      expect(projection, legacy);
+      final help = output.indexOf('Help:');
+      final update = output.indexOf('Vault: reading cache');
+      final completed = output.indexOf('Vault: completed');
+      expect(help, isNonNegative);
+      expect(update, greaterThan(help));
+      expect(completed, greaterThan(update));
+      expect(output, isNot(contains('Help dismissed.')));
     },
   );
 
   test(
-    'secret rich resize observation repaints the masking disclosure exactly',
+    'secret rich resize observation repaints only the masking disclosure',
     () async {
-      final legacy = await _runResizeCase(projection: false);
-      final projection = await _runResizeCase(projection: true);
+      final output = await _runResizeCase();
 
-      expect(projection, legacy);
+      expect(
+        RegExp(r'^\*\*\*$', multiLine: true).allMatches(output).length,
+        2,
+        reason: 'the initial echo and resize repaint disclose length only',
+      );
+      expect(output, isNot(contains('abc')));
     },
   );
 }
 
 Future<PromptResult<String>> _secretPrompt(
-  bool projection,
   TerminalSession session, {
   bool mask = false,
 }) {
-  final palette = ColorThemes.terminalDefault;
-  return projection
-      ? promptProjectionSecretInputWithSession(
-          session,
-          label: 'Password',
-          mask: mask,
-          colors: palette,
-          structure: PromptStructure.plain,
-        )
-      : Password('Password', mask: mask).prompt(session: session);
+  return promptProjectionSecretInputWithSession(
+    session,
+    label: 'Password',
+    mask: mask,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  );
 }
 
 Future<String> _runModalFeedbackCase({
-  required bool projection,
   OutputProfile profile = const OutputProfile(),
   PromptMode mode = PromptMode.linear,
 }) async {
@@ -99,7 +120,7 @@ Future<String> _runModalFeedbackCase({
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Vault')..start(session: session);
-      final prompt = _secretPrompt(projection, session);
+      final prompt = _secretPrompt(session);
       await Future<void>.delayed(Duration.zero);
       input.add('ab\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -116,13 +137,13 @@ Future<String> _runModalFeedbackCase({
   return output.toString();
 }
 
-Future<String> _runModalAbortCase({required bool projection}) async {
+Future<String> _runModalAbortCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Vault')..start(session: session);
-      final prompt = _secretPrompt(projection, session);
+      final prompt = _secretPrompt(session);
       await Future<void>.delayed(Duration.zero);
       input.add('ab\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -142,13 +163,13 @@ Future<String> _runModalAbortCase({required bool projection}) async {
   return output.toString();
 }
 
-Future<String> _runModalInterruptCase({required bool projection}) async {
+Future<String> _runModalInterruptCase() async {
   final input = StreamController<String>();
   final output = StringBuffer();
   await TerminalSession.run(
     (session) async {
       final spinner = Spinner('Vault')..start(session: session);
-      final prompt = _secretPrompt(projection, session);
+      final prompt = _secretPrompt(session);
       await Future<void>.delayed(Duration.zero);
       input.add('ab\x1bOP');
       await Future<void>.delayed(Duration.zero);
@@ -169,7 +190,7 @@ Future<String> _runModalInterruptCase({required bool projection}) async {
   return output.toString();
 }
 
-Future<String> _runResizeCase({required bool projection}) async {
+Future<String> _runResizeCase() async {
   final input = StreamController<String>();
   final resized = StreamController<void>();
   final output = StringBuffer();
@@ -179,7 +200,7 @@ Future<String> _runResizeCase({required bool projection}) async {
   );
   await TerminalSession.run(
     (session) async {
-      final prompt = _secretPrompt(projection, session, mask: true);
+      final prompt = _secretPrompt(session, mask: true);
       await pumpEventQueue();
       input.add('abc');
       await pumpEventQueue();

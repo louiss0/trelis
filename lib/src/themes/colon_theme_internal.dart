@@ -10,14 +10,17 @@ import 'package:trelis/src/color_theme.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
+
+import '../prompt_surface.dart' show ChoiceProjectionKind;
+
 import 'package:trelis/src/text_input.dart'
     show
         Choice,
         InstructionDisplay,
-        MultiSelect,
+        promptProjectionMultiSelectWithSession,
         PromptResult,
-        Select,
-        TextInput;
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 import 'package:trelis/src/theme_session.dart';
 
 /// One authored RGB triple.
@@ -94,7 +97,7 @@ final class ColonPaletteDefaults {
 /// Drives real Colon components through the internal theme owner.
 final class ColonInternalPresentation {
   ColonInternalPresentation({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     ColorPreferences colors = const ColorPreferences(),
     InteractionPreferences interaction = const InteractionPreferences(),
     ThemeResolvedCallback? onResolved,
@@ -121,16 +124,17 @@ final class ColonInternalPresentation {
     ComponentColors colors = const ComponentColors(),
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
       maxLength: maxLength,
-      structure: PromptStructure.colon,
-      colors: _componentPalette(handle, colors),
       instructions: instructions,
-    ).prompt(session: handle.session);
+      colors: _componentPalette(handle, colors),
+      structure: PromptStructure.colon,
+    );
   });
 
   /// A real Colon single-choice component under the typed diagnostic heading.
@@ -141,14 +145,15 @@ final class ColonInternalPresentation {
     ComponentColors colors = const ComponentColors(),
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      structure: PromptStructure.colon,
       colors: _componentPalette(handle, colors),
-      instructions: instructions,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.colon,
+    );
   });
 
   /// A real Colon multi-selection with independent draft and default markers.
@@ -161,16 +166,16 @@ final class ColonInternalPresentation {
     ComponentColors colors = const ComponentColors(),
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      structure: PromptStructure.colon,
       colors: _componentPalette(handle, colors),
-      instructions: instructions,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.colon,
+    );
   });
 
   /// Layers one component's override over the period's resolved palette.

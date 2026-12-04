@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// Explicit ASCII/no-colour profile for the visible fallback scenario.
 final asciiOutputProfile = OutputProfile(
@@ -121,23 +125,30 @@ Future<String> runGuiEvidenceProbe({
       try {
         final accepted = <String>[];
         for (var attempt = 0; attempt != repeats; attempt++) {
-          final text = await TextInput(
-            'Project',
+          final text = await promptProjectionTextInputWithSession(
+            session,
+            label: 'Project',
             initialValue: requireValue ? '' : 'alpha',
             required: requireValue,
             supplementaryHelp: const [
               'This is an agent-operated synthetic-input probe,',
               'not a human usability or accessibility claim.',
             ],
-          ).prompt(session: session);
+            colors: ColorThemes.terminalDefault,
+            structure: PromptStructure.plain,
+          );
           if (text is! Accepted<String>) return _outcome(text);
           accepted.add(text.value);
         }
         progress.update(guiProbeProgressTotal);
         if (!includeSecret) return 'accepted:${accepted.join(',')}';
 
-        final secret = await Password('Synthetic canary')
-            .prompt(session: session);
+        final secret = await promptProjectionSecretInputWithSession(
+          session,
+          label: 'Synthetic canary',
+          colors: ColorThemes.terminalDefault,
+          structure: PromptStructure.plain,
+        );
         return switch (secret) {
           Accepted<String>() =>
             'accepted:${accepted.join(',')};secret:accepted',

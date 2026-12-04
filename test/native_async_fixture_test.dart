@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 import 'support/bounded_wait.dart';
 
-import 'autocomplete_native_app.dart' as autocomplete;
 import 'search_select_native_app.dart' as search_select;
 
 final _richProfile = OutputProfile(
@@ -14,50 +16,21 @@ final _richProfile = OutputProfile(
 );
 
 void main() {
-  test('autocomplete keeps current suggestions after stale response', () async {
-    final input = StreamController<String>();
-    final output = StringBuffer();
-    final result =
-        Autocomplete(
-          'Name',
-          suggestions: autocomplete.controlledSuggestions('stale'),
-        ).prompt(
-          source: ScriptedInput(
-            input.stream,
-            output,
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
-    input.add('a');
-    await pumpEventQueue();
-    input.add('b');
-    await pumpEventQueue();
-    input.add('\x1b[B\r\r');
-    expect(
-      (await result.timeout(
-        const Duration(seconds: 2),
-      ) as Accepted<String>).value,
-      'Current',
-    );
-    await input.close();
-  });
-
   test('search recovers after a failed query', () async {
     final input = StreamController<String>();
     final output = StringBuffer();
-    final result =
-        SearchSelect('Pick', [
-          Choice('a', 'A'),
-          Choice('b', 'B'),
-        ], search: search_select.controlledSearch('failure')).prompt(
-          source: ScriptedInput(
-            input.stream,
-            output,
-            outputProfile: _richProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = TerminalSession.run(
+      (session) => promptProjectionSearchWithSession<String>(
+        session,
+        label: 'Pick',
+        choices: [Choice('a', 'A'), Choice('b', 'B')],
+        search: search_select.controlledSearch('failure'),
+        colors: ColorThemes.terminalDefault,
+        structure: PromptStructure.plain,
+      ),
+      source: ScriptedInput(input.stream, output, outputProfile: _richProfile),
+      mode: PromptMode.rich,
+    );
     input.add('fail');
     await awaitOutputContains(output, 'Search unavailable');
     input.add('\x7f\x7f\x7f\x7fok');

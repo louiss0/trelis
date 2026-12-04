@@ -15,14 +15,15 @@ import 'color_theme.dart';
 import 'interaction_resolution.dart' show InteractionPreferences;
 import 'prompt_structure.dart';
 import 'terminal_io.dart';
+import 'prompt_surface.dart' show ChoiceProjectionKind;
 import 'text_input.dart'
     show
         Choice,
         InstructionDisplay,
         PromptMode,
         PromptResult,
-        Select,
-        TextInput;
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 import 'theme_session.dart';
 
 abstract final class LedgerAdaptivePalettes {
@@ -95,7 +96,7 @@ ResolvedColors resolveLedgerColors({
 /// before the coordinated cutover.
 final class LedgerAdaptiveTheme {
   LedgerAdaptiveTheme({
-    required TerminalEnvironment io,
+    required IoEnvironment io,
     InteractionPreferences interaction = const InteractionPreferences(
       mode: PromptMode.linear,
     ),
@@ -122,14 +123,15 @@ final class LedgerAdaptiveTheme {
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
     final palette = _componentPalette(handle).palette;
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       instructions: instructions,
-      structure: PromptStructure.ledger,
       colors: palette,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.ledger,
+    );
   });
 
   /// Renders a real Ledger single-choice component through the owner.
@@ -140,14 +142,15 @@ final class LedgerAdaptiveTheme {
     InstructionDisplay instructions = InstructionDisplay.themeDefault,
   }) => _owner.prompt((handle) {
     final palette = _componentPalette(handle).palette;
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      instructions: instructions,
-      structure: PromptStructure.ledger,
       colors: palette,
-    ).prompt(session: handle.session);
+      structure: PromptStructure.ledger,
+    );
   });
 
   /// Layers this theme's component override over the period's resolved

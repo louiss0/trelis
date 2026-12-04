@@ -176,9 +176,8 @@ const _resolverFunctions = <String>['resolveInteraction', 'resolveColors'];
 /// Environment instantiation is internal to theme ownership: the recipe
 /// interpreter, the native default-environment constructor and the native
 /// acquisition preparation/ownership helpers must never be reachable through
-/// the public barrel. The migration-compatibility `TerminalEnvironment` type
-/// remains nameable until the contraction ticket, but these construction
-/// and ownership helpers are not part of even that temporary surface.
+/// the public barrel. The concrete `IoEnvironment` type and its factories
+/// are internal implementation machinery hidden from the barrel as well.
 const _environmentInstantiation = <String>[
   'nativeThemeDefault',
   'prepareEnvironmentNativeInput',
@@ -296,6 +295,14 @@ void main() => print(SuppliedTags(['tag']));
   for (final name in _resolverFunctions) 'hidden_resolver_$name': _hidden(name),
   for (final name in _environmentInstantiation)
     'hidden_environment_$name': _hidden(name),
+  for (final factory in ['scripted', 'native', 'custom', 'nativeProfile'])
+    'environment_factory_$factory': _Case(
+      '''
+import 'package:trelis/trelis.dart';
+void main() => print(IoEnvironment.$factory);
+''',
+      {'UNDEFINED_IDENTIFIER'},
+    ),
   for (final name in _legacyInputSources) 'hidden_$name': _hidden(name),
 };
 

@@ -4,7 +4,9 @@ import 'package:test/test.dart';
 import 'package:trelis/src/background_query.dart';
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/theme_session.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   test(
@@ -364,7 +366,7 @@ final class _SuppressionCase {
   final bool supportsRich;
 }
 
-final class _Adapter implements TerminalIo {
+final class _Adapter implements IoAdapter {
   _Adapter(
     this.input,
     this.output,
@@ -405,7 +407,7 @@ OutputProfile _interactiveProfile({
   geometry: OutputGeometry.fixed(columns: 80, rows: 24),
 );
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   Stream<String> input,
   _QuerySink sink,
   List<String> events, {
@@ -413,7 +415,7 @@ TerminalEnvironment _environment(
   Map<String, String?> environment = const <String, String?>{},
   Object? acquireError,
   bool supportsRich = true,
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _Adapter(
     input,
     sink,

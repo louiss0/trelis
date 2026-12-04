@@ -6,7 +6,11 @@ import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/feedback_surface.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/projection_feedback.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:trelis/src/theme_feedback_tracer.dart';
 import 'package:trelis/src/theme_session.dart';
 import 'package:trelis/trelis.dart' as public_api;
@@ -671,17 +675,17 @@ final class _SwitchableSink implements StringSink {
 // tracer, driven through identical deterministic scenarios.
 // ---------------------------------------------------------------------------
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output, {
   OutputProfile profile = const OutputProfile(glyphs: GlyphSet.ascii),
   bool supportsRich = false,
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _SimpleTerminal(output),
   profile: profile,
   supportsRich: supportsRich,
 );
 
-final class _SimpleTerminal implements TerminalIo {
+final class _SimpleTerminal implements IoAdapter {
   _SimpleTerminal(this.output);
 
   @override

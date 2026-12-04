@@ -17,14 +17,15 @@ import '../state_help_presentation.dart'
         compactHint,
         composePromptPresentation;
 import '../terminal_io.dart';
+import '../prompt_surface.dart' show ChoiceProjectionKind;
 import '../text_input.dart'
     show
         Choice,
         InstructionDisplay,
-        MultiSelect,
+        promptProjectionMultiSelectWithSession,
         PromptResult,
-        Select,
-        TextInput;
+        promptProjectionSingleChoiceWithSession,
+        promptProjectionTextInputWithSession;
 import '../theme_session.dart'
     show
         ThemeInteractionFactsProvider,
@@ -97,7 +98,7 @@ final class FormPresentationTracer {
     this.factsForPeriod,
   });
 
-  final TerminalEnvironment io;
+  final IoEnvironment io;
   final ColorPreferences colors;
   final ComponentColors componentColors;
   final InteractionPreferences interaction;
@@ -197,8 +198,9 @@ final class FormPresentationTracer {
     int? maxLength,
   }) => _owner.prompt((handle) {
     _presentEssential(handle, label);
-    return TextInput(
-      label,
+    return promptProjectionTextInputWithSession(
+      handle.session,
+      label: label,
       initialValue: initialValue,
       required: required,
       validate: validate,
@@ -206,7 +208,7 @@ final class FormPresentationTracer {
       instructions: instructions,
       colors: _componentPalette(handle),
       structure: FormPresentation.structure,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Renders a real Form single-choice component.
@@ -216,14 +218,15 @@ final class FormPresentationTracer {
     T? defaultValue,
   }) => _owner.prompt((handle) {
     _presentEssential(handle, label);
-    return Select<T>(
-      label,
-      choices,
+    return promptProjectionSingleChoiceWithSession<T>(
+      handle.session,
+      label: label,
+      kind: ChoiceProjectionKind.select,
+      choices: choices,
       defaultValue: defaultValue,
-      instructions: instructions,
       colors: _componentPalette(handle),
       structure: FormPresentation.structure,
-    ).prompt(session: handle.session);
+    );
   });
 
   /// Renders a real Form multi-choice component.
@@ -235,15 +238,15 @@ final class FormPresentationTracer {
     int? max,
   }) => _owner.prompt((handle) {
     _presentEssential(handle, label);
-    return MultiSelect<T>(
-      label,
-      choices,
+    return promptProjectionMultiSelectWithSession<T>(
+      handle.session,
+      label: label,
+      choices: choices,
       defaultValues: defaultValues,
       min: min,
       max: max,
-      instructions: instructions,
       colors: _componentPalette(handle),
       structure: FormPresentation.structure,
-    ).prompt(session: handle.session);
+    );
   });
 }

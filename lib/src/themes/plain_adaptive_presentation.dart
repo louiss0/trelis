@@ -12,8 +12,16 @@ import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/prompt_structure.dart';
 import 'package:trelis/src/terminal_io.dart';
+
+import '../prompt_surface.dart' show ChoiceProjectionKind;
+
 import 'package:trelis/src/text_input.dart'
-    show Choice, InstructionDisplay, PromptResult, Select, TextInputTranscript;
+    show
+        Choice,
+        InstructionDisplay,
+        PromptResult,
+        promptProjectionSingleChoiceWithSession,
+        TextInputTranscript;
 import 'package:trelis/src/text_input_tracer.dart';
 import 'package:trelis/src/theme_session.dart';
 
@@ -27,7 +35,7 @@ final class PlainAdaptivePresentation {
     this.interaction = const InteractionPreferences(),
   });
 
-  final TerminalEnvironment io;
+  final IoEnvironment io;
   final ColorPreferences colors;
   final InteractionPreferences interaction;
 
@@ -104,14 +112,15 @@ final class PlainAdaptivePresentation {
         colors,
         handle.environment,
       );
-      return Select<T>(
-        label,
-        choices,
+      return promptProjectionSingleChoiceWithSession<T>(
+        handle.session,
+        label: label,
+        kind: ChoiceProjectionKind.select,
+        choices: choices,
         defaultValue: defaultValue,
-        structure: PromptStructure.plain,
-        instructions: instructions,
         colors: palette.palette,
-      ).prompt(session: handle.session);
+        structure: PromptStructure.plain,
+      );
     });
   }
 
@@ -122,7 +131,7 @@ final class PlainAdaptivePresentation {
   ResolvedColors _componentPalette(
     ResolvedColors period,
     ComponentColors component,
-    TerminalEnvironment environment,
+    IoEnvironment environment,
   ) {
     final background = switch (period.background) {
       BackgroundVariant.light => BackgroundPreference.light,

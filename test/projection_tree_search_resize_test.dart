@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/prompt_structure.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   List<TreeNode<String>> nodes() => [
@@ -22,78 +26,40 @@ void main() {
     geometry: OutputGeometry.fixed(columns: 40, rows: 10),
   );
 
-  Future<PromptResult<String>> treePrompt(
-    TerminalSession session, {
-    required bool projection,
-  }) {
-    if (projection) {
-      return promptProjectionTreeSelectWithSession<String>(
-        session,
-        label: 'Pick',
-        nodes: nodes(),
-        colors: ColorThemes.terminalDefault,
-        structure: PromptStructure.plain,
-      );
-    }
-    return TreeSelect<String>(
-      'Pick',
-      nodes(),
+  Future<PromptResult<String>> treePrompt(TerminalSession session) {
+    return promptProjectionTreeSelectWithSession<String>(
+      session,
+      label: 'Pick',
+      nodes: nodes(),
       colors: ColorThemes.terminalDefault,
       structure: PromptStructure.plain,
-    ).prompt(session: session);
+    );
   }
 
-  Future<PromptResult<List<String>>> orderPrompt(
-    TerminalSession session, {
-    required bool projection,
-  }) {
-    if (projection) {
-      return promptProjectionOrderWithSession<String>(
-        session,
-        label: 'Order',
-        choices: orderChoices,
-        colors: ColorThemes.terminalDefault,
-        structure: PromptStructure.plain,
-      );
-    }
-    return SortableSelect<String>(
-      'Order',
-      orderChoices,
+  Future<PromptResult<List<String>>> orderPrompt(TerminalSession session) {
+    return promptProjectionOrderWithSession<String>(
+      session,
+      label: 'Order',
+      choices: orderChoices,
       colors: ColorThemes.terminalDefault,
       structure: PromptStructure.plain,
-    ).prompt(session: session);
+    );
   }
 
-  Future<PromptResult<String>> searchPrompt(
-    TerminalSession session, {
-    required bool projection,
-  }) {
-    if (projection) {
-      return promptProjectionSearchWithSession<String>(
-        session,
-        label: 'Fruit',
-        choices: searchChoices,
-        colors: ColorThemes.terminalDefault,
-        structure: PromptStructure.plain,
-      );
-    }
-    return SearchSelect<String>(
-      'Fruit',
-      searchChoices,
+  Future<PromptResult<String>> searchPrompt(TerminalSession session) {
+    return promptProjectionSearchWithSession<String>(
+      session,
+      label: 'Fruit',
+      choices: searchChoices,
       colors: ColorThemes.terminalDefault,
       structure: PromptStructure.plain,
-    ).prompt(session: session);
+    );
   }
 
-  /// Runs one rich prompt through a resize notification and returns the exact
-  /// output bytes, for legacy/projection parity comparison.
+  /// Runs one rich projection prompt through a resize notification and
+  /// returns the transcript bytes for renderer assertions.
   Future<String> runResizeScenario(
-    Future<PromptResult<Object?>> Function(
-      TerminalSession, {
-      required bool projection,
-    })
-    promptFor, {
-    required bool projection,
+    Future<PromptResult<Object?>> Function(TerminalSession) promptFor, {
     required String keys,
   }) async {
     final input = StreamController<String>();
@@ -105,7 +71,7 @@ void main() {
     );
     await TerminalSession.run(
       (session) async {
-        final prompt = promptFor(session, projection: projection);
+        final prompt = promptFor(session);
         await pumpEventQueue();
         resized.add(null);
         await pumpEventQueue();
@@ -124,64 +90,36 @@ void main() {
     return output.toString();
   }
 
-  test(
-    'rich tree resize repaint is byte-parity with the legacy component',
-    () async {
-      final legacy = await runResizeScenario(
-        treePrompt,
-        projection: false,
-        keys: '\r',
-      );
-      final projection = await runResizeScenario(
-        treePrompt,
-        projection: true,
-        keys: '\r',
-      );
+  test('rich tree resize repaint uses centralized machinery', () async {
+    final output = await runResizeScenario(treePrompt, keys: '\r');
 
-      expect(projection, legacy);
-      expect(
-        'Branch'.allMatches(projection).length,
-        greaterThan(1),
-        reason: 'the resize observer repaints the current frame',
-      );
-    },
-  );
+    expect(
+      'Branch'.allMatches(output).length,
+      greaterThan(1),
+      reason: 'the resize observer repaints the current frame',
+    );
+  });
 
-  test(
-    'rich order resize repaint is byte-parity with the legacy component',
-    () async {
-      final legacy = await runResizeScenario(
-        orderPrompt,
-        projection: false,
-        keys: '\r',
-      );
-      final projection = await runResizeScenario(
-        orderPrompt,
-        projection: true,
-        keys: '\r',
-      );
+  test('rich order resize repaint uses centralized machinery', () async {
+    final output = await runResizeScenario(orderPrompt, keys: '\r');
 
-      expect(projection, legacy);
-    },
-  );
+    expect(
+      'Alpha'.allMatches(output).length,
+      greaterThan(1),
+      reason: 'the resize observer repaints the current ordering frame',
+    );
+  });
 
-  test(
-    'rich search resize repaint is byte-parity with the legacy component',
-    () async {
-      final legacy = await runResizeScenario(
-        searchPrompt,
-        projection: false,
-        keys: 'banana\r\r',
-      );
-      final projection = await runResizeScenario(
-        searchPrompt,
-        projection: true,
-        keys: 'banana\r\r',
-      );
+  test('rich search resize repaint uses centralized machinery', () async {
+    final output = await runResizeScenario(searchPrompt, keys: 'banana\r\r');
 
-      expect(projection, legacy);
-    },
-  );
+    expect(
+      'Fruit'.allMatches(output).length,
+      greaterThan(1),
+      reason: 'the resize observer repaints the current search frame',
+    );
+    expect(output, contains('Banana'));
+  });
 
   test(
     'invalid or unchanged resize observations do not repaint tree frames',
@@ -201,7 +139,7 @@ void main() {
       });
 
       final result = TerminalSession.run(
-        (session) => treePrompt(session, projection: true),
+        (session) => treePrompt(session),
         source: ScriptedInput(
           keys.stream,
           output,
@@ -237,7 +175,7 @@ void main() {
     );
 
     final result = TerminalSession.run(
-      (session) => orderPrompt(session, projection: true),
+      (session) => orderPrompt(session),
       source: ScriptedInput(
         keys.stream,
         output,
@@ -272,7 +210,7 @@ void main() {
       );
 
       final result = TerminalSession.run(
-        (session) => treePrompt(session, projection: true),
+        (session) => treePrompt(session),
         source: ScriptedInput(
           keys.stream,
           output,
@@ -300,7 +238,7 @@ void main() {
     observer = _ResizeObserver(resized.stream, () => (columns: 40, rows: 10));
 
     final result = TerminalSession.run(
-      (session) => treePrompt(session, projection: true),
+      (session) => treePrompt(session),
       source: ScriptedInput(
         keys.stream,
         StringBuffer(),

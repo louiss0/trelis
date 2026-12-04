@@ -1,4 +1,4 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/date_value.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -9,14 +9,13 @@ void main() {
   ]) {
     test(
       'Buddhist explicit profile preserves ${entry.$1.name} interpretation',
-      () async {
-        final input = DateInput(
-          'Date',
-          order: entry.$1,
-          calendar: DateCalendar.buddhist,
-        );
-        final result = await input.prompt(source: SuppliedAnswer(entry.$2));
-        final date = (result as Accepted<CivilDate>).value;
+      () {
+        final date = parseArithmeticCivilDateText(
+          entry.$2,
+          entry.$1,
+          DateCalendar.buddhist,
+          DateDigits.ascii,
+        )!;
         expect(
           (date.year, date.month, date.day, date.inputYear, date.era),
           (2024, 2, 29, 2567, 'BE'),
@@ -26,21 +25,15 @@ void main() {
   }
   test(
     'native repertoire is applied per field without reinterpreting calendar',
-    () async {
-      final input = DateInput(
-        'Date',
-        order: DateFieldOrder.yearMonthDay,
-        calendar: DateCalendar.buddhist,
-        digits: DateDigits.arabicIndic,
+    () {
+      CivilDate? parse(String text) => parseArithmeticCivilDateText(
+        text,
+        DateFieldOrder.yearMonthDay,
+        DateCalendar.buddhist,
+        DateDigits.arabicIndic,
       );
-      final result = await input.prompt(
-        source: SuppliedAnswer('\u0662\u0665\u0666\u0667/2/\u0662\u0669'),
-      );
-      expect((result as Accepted<CivilDate>).value.year, 2024);
-      expect(
-        await input.prompt(source: SuppliedAnswer('\u0662567/2/29')),
-        isA<Unavailable>(),
-      );
+      expect(parse('\u0662\u0665\u0666\u0667/2/\u0662\u0669')!.year, 2024);
+      expect(parse('\u0662567/2/29'), isNull);
     },
   );
 }

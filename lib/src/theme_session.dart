@@ -192,7 +192,7 @@ final class ThemeSessionHandle {
   ResolvedInteraction get interaction => _period.interaction;
 
   /// The environment selected for this theme.
-  TerminalEnvironment get environment => _period.owner.environment;
+  IoEnvironment get environment => _period.owner.environment;
 
   /// The color decision resolved from injected facts for this period.
   ResolvedColors get colors => _period.colors;

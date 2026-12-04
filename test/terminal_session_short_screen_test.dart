@@ -1,7 +1,12 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 OutputProfile _profile(int rows) => OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -24,7 +29,7 @@ void main() {
         final upload = Progress('Upload', total: 10)..start(session: session);
         final tasks = MultiSpinner(['compile', 'test'])
           ..start(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         index.update('reading cache');
         upload.update(1);
@@ -55,7 +60,7 @@ void main() {
     await TerminalSession.run(
       (session) async {
         final index = Spinner('Index')..start(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         index.finish(FeedbackOutcome.failed, detail: 'offline');
         Text('Cache stale', kind: TextKind.warning).present(session: session);
@@ -85,7 +90,7 @@ void main() {
     await TerminalSession.run(
       (session) async {
         final index = Spinner('Index')..start(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         index.finish(FeedbackOutcome.failed, detail: 'offline');
         Text('Cache stale', kind: TextKind.warning).present(session: session);
@@ -128,7 +133,8 @@ void main() {
         (session) async {
           first.start(session: session);
           second.start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           input.add('\x1bOP');
           await Future<void>.delayed(Duration.zero);
@@ -176,7 +182,8 @@ void main() {
         (session) async {
           final index = Spinner('Index')..start(session: session);
           final upload = Progress('Upload', total: 10)..start(session: session);
-          final prompt = TextInput('Project').prompt(session: session);
+          final prompt = projectionTextInput('Project')
+              .prompt(session: session);
           await Future<void>.delayed(Duration.zero);
           rows = 0;
           resized.add(null);

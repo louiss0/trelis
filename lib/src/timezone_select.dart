@@ -1,83 +1,5 @@
 part of 'text_input.dart';
 
-/// Selects an IANA zone identity from the bundled tzdata2025c snapshot.
-/// Offset previews are not supplied; no local timezone or network is consulted.
-final class TimezoneSelect {
-  TimezoneSelect(
-    String label, {
-    String? defaultValue,
-    Map<String, String> unavailable = const {},
-    ColorTheme colors = ColorThemes.terminalDefault,
-    PromptStructure structure = PromptStructure.plain,
-    InstructionDisplay instructions = InstructionDisplay.themeDefault,
-    List<String> supplementaryHelp = const [],
-  }) : _select = _createTimezoneSelect(
-         label,
-         defaultValue,
-         unavailable,
-         colors,
-         structure,
-         instructions,
-         supplementaryHelp,
-       );
-
-  ColorTheme get colors => _select.colors;
-
-  PromptStructure get structure => _select.structure;
-
-  InstructionDisplay get instructions => _select.instructions;
-
-  List<String> get supplementaryHelp => _select.supplementaryHelp;
-
-  final SearchSelect<String> _select;
-
-  Future<PromptResult<String>> prompt({
-    PromptSource? source,
-    PromptMode? mode,
-    PromptMode? userPreference,
-    PromptMode? applicationPreference,
-    Stdout? output,
-    TerminalIo? terminal,
-    OutputProfile? outputProfile,
-    TerminalSession? session,
-  }) => _select.prompt(
-    source: source,
-    mode: mode,
-    userPreference: userPreference,
-    applicationPreference: applicationPreference,
-    output: output,
-    terminal: terminal,
-    outputProfile: outputProfile,
-    session: session,
-  );
-}
-
-SearchSelect<String> _createTimezoneSelect(
-  String label,
-  String? defaultValue,
-  Map<String, String> unavailable,
-  ColorTheme colors,
-  PromptStructure structure,
-  InstructionDisplay instructions,
-  List<String> supplementaryHelp,
-) {
-  final configuration = _timezoneConfiguration(
-    label,
-    defaultValue: defaultValue,
-    unavailable: unavailable,
-  );
-  return SearchSelect<String>._timezone(
-    configuration.label,
-    configuration.choices,
-    colors: colors,
-    structure: structure,
-    instructions: instructions,
-    supplementaryHelp: supplementaryHelp,
-    defaultValue: configuration.defaultValue,
-    matches: _matchesTimezoneChoice,
-  );
-}
-
 /// Runs projection-based TimezoneSelect behavior through the owned session.
 ///
 /// The timezone task is a domain-configured use of the migrated search
@@ -174,9 +96,6 @@ _timezoneConfiguration(
     defaultValue: defaultValue == null ? null : _canonicalZone(defaultValue),
   );
 }
-
-bool _matchesTimezoneChoice(Choice<String> choice, String query) =>
-    _matchesTimezoneIdentity(choice.value, choice.label, query);
 
 bool _matchesTimezoneIdentity(String value, String label, String query) {
   final q = query.toLowerCase();

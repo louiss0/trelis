@@ -6,7 +6,9 @@ import 'package:trelis/src/hint_observations.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_session.dart';
 import 'package:trelis/src/windows_reader_hint.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   test(
@@ -452,7 +454,7 @@ final class _RecordingSink implements StringSink {
   }
 }
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events, this.environment);
 
   @override
@@ -473,12 +475,12 @@ final class _RecordingTerminal implements TerminalIo {
   }
 }
 
-TerminalEnvironment _environment(
+IoEnvironment _environment(
   StringSink output,
   List<String> events, {
   bool supportsRich = false,
   Map<String, String?> environment = const <String, String?>{},
-}) => TerminalEnvironment.custom(
+}) => IoEnvironment.custom(
   adapter: _RecordingTerminal(
     const Stream<String>.empty(),
     output,

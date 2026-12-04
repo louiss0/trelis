@@ -4,7 +4,10 @@ import 'dart:math' as math;
 import 'package:trelis/src/color_resolution.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/themes/round_presentation.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
 final _richProfile = OutputProfile(
@@ -179,7 +182,7 @@ void main() {
       test('$variant palette styles a real rounded text input', () async {
         final output = StringBuffer();
         final tracer = RoundPresentationTracer(
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('Ada\r'),
             output: output,
             profile: _richProfile,
@@ -494,7 +497,7 @@ Future<String> _renderChoice({
 }) async {
   final output = StringBuffer();
   final tracer = RoundPresentationTracer(
-    io: TerminalEnvironment.scripted(
+    io: IoEnvironment.scripted(
       input: Stream.value(' \r'),
       output: output,
       profile: profile ?? _richProfile,

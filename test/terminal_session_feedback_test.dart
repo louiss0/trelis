@@ -1,7 +1,11 @@
 import 'dart:async';
 
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -74,7 +78,7 @@ void main() {
           'Looking up suggestions',
           kind: TextKind.hint,
         ).present(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         spinner.update('reading cache');
         input.add('demo\r');
@@ -125,7 +129,7 @@ void main() {
         progress.start(session: session);
         tasks.start(session: session);
         unfinished.start(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         input.add('dem');
         await Future<void>.delayed(Duration.zero);
@@ -183,7 +187,7 @@ void main() {
         spinner.start(session: session);
         progress.start(session: session);
         tasks.start(session: session);
-        final prompt = TextInput('Project').prompt(session: session);
+        final prompt = projectionTextInput('Project').prompt(session: session);
         await Future<void>.delayed(Duration.zero);
         input.add('dem');
         await Future<void>.delayed(Duration.zero);

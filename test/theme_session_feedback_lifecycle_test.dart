@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_session.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   test(
@@ -37,7 +42,7 @@ void main() {
       await started.future;
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
 
       expect((answer as Accepted<String>).value, 'Ada');
@@ -92,7 +97,7 @@ void main() {
       await started.future;
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
 
       expect((answer as Accepted<String>).value, 'Ada');
@@ -135,7 +140,7 @@ void main() {
       await started.future;
 
       final answer = await owner.prompt(
-        (handle) => TextInput('Name').prompt(session: handle.session),
+        (handle) => projectionTextInput('Name').prompt(session: handle.session),
       );
       expect((answer as Accepted<String>).value, 'Ada');
       expect(events, isNot(contains('restore:1')));
@@ -148,13 +153,12 @@ void main() {
   );
 }
 
-TerminalEnvironment _environment(TerminalIo terminal) =>
-    TerminalEnvironment.custom(
-      adapter: terminal,
-      profile: const OutputProfile(glyphs: GlyphSet.ascii),
-    );
+IoEnvironment _environment(IoAdapter terminal) => IoEnvironment.custom(
+  adapter: terminal,
+  profile: const OutputProfile(glyphs: GlyphSet.ascii),
+);
 
-final class _RecordingTerminal implements TerminalIo {
+final class _RecordingTerminal implements IoAdapter {
   _RecordingTerminal(this.input, this.output, this.events);
 
   @override

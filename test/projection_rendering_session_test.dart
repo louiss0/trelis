@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:trelis/src/prompt_surface.dart';
 import 'package:trelis/src/shared_terminal.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 /// Direct evidence for the centralized rendering-session ownership in
 /// [ProjectionSessionRuntime]: resize observation lifetime, validation,

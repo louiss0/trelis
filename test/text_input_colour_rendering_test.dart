@@ -1,5 +1,9 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 void main() {
   final palette = ColorTheme(
@@ -73,7 +77,7 @@ void main() {
 
   test('TextInput styles owned rich content and restores it', () async {
     final out = StringBuffer();
-    await TextInput('Name', colors: palette).prompt(
+    await projectionTextInput('Name', colors: palette).prompt(
       source: ScriptedInput(
         Stream.value('Ada\r'),
         out,
@@ -94,7 +98,7 @@ void main() {
     'no colour depth keeps semantic text and emits no colour ANSI',
     () async {
       final out = StringBuffer();
-      await TextInput('Name', colors: palette).prompt(
+      await projectionTextInput('Name', colors: palette).prompt(
         source: ScriptedInput(
           Stream.value('/cancel\r'),
           out,
@@ -110,7 +114,7 @@ void main() {
     'wrapped labels carry component style as controls, not visible escapes',
     () async {
       final out = StringBuffer();
-      await TextInput('Name', required: true, colors: palette).prompt(
+      await projectionTextInput('Name', required: true, colors: palette).prompt(
         source: ScriptedInput(
           Stream.value('Ada\r'),
           out,
@@ -133,7 +137,7 @@ void main() {
 
   test('rejected answers are styled with the palette error role', () async {
     final out = StringBuffer();
-    await TextInput(
+    await projectionTextInput(
       'Name',
       validate: (value) => value == 'bad' ? 'Rejected name.' : null,
       colors: palette,

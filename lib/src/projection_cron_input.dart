@@ -741,6 +741,17 @@ final class ProjectionCronInput {
         if (message != null) {
           validation = message;
           helpVisible = false;
+          if (text != chars.join()) {
+            // A quoted command is corrected as the literal answer it submitted,
+            // not as its temporary backslash-quoted spelling.
+            chars = text.characters.toList();
+            pos = chars.length;
+            provenance = List<bool>.filled(
+              chars.length,
+              literal,
+              growable: true,
+            );
+          }
           emit(submission);
           continue;
         }

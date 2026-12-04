@@ -1,5 +1,8 @@
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_text_input_fixture.dart';
 
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -9,7 +12,7 @@ final _richProfile = OutputProfile(
 void main() {
   test('instruction displays vary optional opening guidance but retain context and help route', () async {
     final compact = StringBuffer();
-    await TextInput(
+    await projectionTextInput(
       'Name',
       maxLength: 3,
       instructions: InstructionDisplay.compact,
@@ -29,7 +32,10 @@ void main() {
     expect(compact.toString(), isNot(contains('Home/End go to boundaries')));
 
     final expanded = StringBuffer();
-    await TextInput('Name', instructions: InstructionDisplay.expanded).prompt(
+    await projectionTextInput(
+      'Name',
+      instructions: InstructionDisplay.expanded,
+    ).prompt(
       source: ScriptedInput(
         Stream.value('\x03'),
         expanded,
@@ -40,7 +46,7 @@ void main() {
     expect(expanded.toString(), contains('Home/End go to boundaries'));
 
     final hidden = StringBuffer();
-    await TextInput(
+    await projectionTextInput(
       'Name',
       required: true,
       instructions: InstructionDisplay.hidden,
@@ -63,7 +69,7 @@ void main() {
       final output = StringBuffer();
       final transcript = TextInputTranscript();
       final result =
-          await TextInput(
+          await projectionTextInput(
             'Name',
             maxLength: 3,
             supplementaryHelp: ['Names are shown to collaborators.'],
@@ -94,7 +100,7 @@ void main() {
     final output = StringBuffer();
     final transcript = TextInputTranscript();
     final result =
-        await TextInput(
+        await projectionTextInput(
           'Name',
           validate: (value) => value == 'ok' ? null : 'Enter ok',
           instructions: InstructionDisplay.hidden,
@@ -125,7 +131,7 @@ void main() {
 
   test('help keeps source line breaks and still escapes other controls', () async {
     final output = StringBuffer();
-    await TextInput(
+    await projectionTextInput(
       'Name',
       supplementaryHelp: const [
         'Names are shown to collaborators.',
@@ -157,7 +163,7 @@ void main() {
       (keys: '\x1bOP\x03', matcher: isA<Interrupted<String>>()),
       (keys: '\x1bOP', matcher: isA<InputEnded<String>>()),
     ]) {
-      final result = await TextInput('Name').prompt(
+      final result = await projectionTextInput('Name').prompt(
         source: ScriptedInput(
           Stream.value(entry.keys),
           StringBuffer(),

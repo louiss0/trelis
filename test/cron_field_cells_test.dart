@@ -1,6 +1,9 @@
 import 'package:trelis/src/cron_field_cells.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
+
+import 'support/projection_cron_input_fixture.dart';
 
 void main() {
   group('field-cell schema', () {
@@ -365,8 +368,12 @@ void main() {
     });
 
     test('constructor rejects malformed, out-of-range, padded and wrong-count values', () {
-      CronInput bad(String value, CronProfile profile) =>
-          CronInput('Schedule', profile: profile, initialValue: value);
+      ProjectionCronInputFixture bad(String value, CronProfile profile) =>
+          projectionCronInput(
+            'Schedule',
+            profile: profile,
+            initialValue: value,
+          );
       expect(() => bad('not a cron', CronProfile.unix), throwsArgumentError);
       expect(() => bad('0 0 32 * *', CronProfile.unix), throwsArgumentError);
       expect(() => bad('0 0 * *', CronProfile.unix), throwsArgumentError);
@@ -388,7 +395,7 @@ void main() {
       'constructor accepts valid unix, six-field and seven-field values',
       () {
         expect(
-          () => CronInput(
+          () => projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             initialValue: '*/15 9-17 * JAN,MAR MON-FRI',
@@ -396,7 +403,7 @@ void main() {
           returnsNormally,
         );
         expect(
-          () => CronInput(
+          () => projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             initialValue: '0 0 12 ? * MON-FRI',
@@ -404,7 +411,7 @@ void main() {
           returnsNormally,
         );
         expect(
-          () => CronInput(
+          () => projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             initialValue: '0 0 12 L * ? 2025-2030',
@@ -412,14 +419,14 @@ void main() {
           returnsNormally,
         );
         expect(
-          () => CronInput('Schedule', profile: CronProfile.unix),
+          () => projectionCronInput('Schedule', profile: CronProfile.unix),
           returnsNormally,
         );
       },
     );
 
     test('reusable prompts reset to the initial cells on every run', () async {
-      final input = CronInput(
+      final input = projectionCronInput(
         'Schedule',
         profile: CronProfile.unix,
         initialValue: '30 9 * * MON',

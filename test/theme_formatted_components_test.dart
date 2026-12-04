@@ -4,7 +4,11 @@ import 'package:test/test.dart';
 import 'package:trelis/src/color_resolution.dart' show ComponentColors;
 import 'package:trelis/src/interaction_resolution.dart';
 import 'package:trelis/src/theme_formatted_components.dart';
-import 'package:trelis/src/testing/compat_api.dart';
+import 'package:trelis/src/color_theme.dart';
+import 'package:trelis/src/feedback.dart';
+import 'package:trelis/src/output_profile.dart';
+import 'package:trelis/src/terminal_io.dart';
+import 'package:trelis/src/text_input.dart';
 
 void main() {
   group('theme-owned formatted values', () {
@@ -18,7 +22,7 @@ void main() {
           maximum: '10',
           step: '1',
           initialValue: '4',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\t\t\r'),
             output: richOutput,
             profile: _richProfile,
@@ -38,7 +42,7 @@ void main() {
           maximum: '10',
           step: '1',
           initialValue: '4',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\r'),
             output: linearOutput,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -63,7 +67,7 @@ void main() {
           final output = StringBuffer();
           final result = await fixture
               .build(
-                TerminalEnvironment.scripted(
+                IoEnvironment.scripted(
                   input: Stream.value(fixture.keys),
                   output: output,
                   profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -148,7 +152,7 @@ void main() {
         final output = StringBuffer();
         final result = await ThemeFormattedPrompt.timezone(
           'Zone',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\r'),
             output: output,
             profile: _richProfile,
@@ -173,7 +177,7 @@ void main() {
         final coloured = StringBuffer();
         await ThemeFormattedPrompt.port(
           'Port',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('443\r'),
             output: coloured,
             profile: _richProfile,
@@ -191,7 +195,7 @@ void main() {
         final output = StringBuffer();
         final result = await ThemeFormattedPrompt.port(
           'Port',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('443\r'),
             output: output,
             profile: narrow,
@@ -217,7 +221,7 @@ void main() {
       final output = StringBuffer();
       final prompt = ThemeFormattedPrompt.port(
         'Port',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -251,7 +255,7 @@ void main() {
         final output = StringBuffer();
         final prompt = ThemeFormattedPrompt.number(
           'Amount',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: input.stream,
             output: output,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -338,7 +342,7 @@ void main() {
         ThemeFormattedPrompt<String> prompt(String keys, StringSink output) =>
             ThemeFormattedPrompt.slider(
               'Volume',
-              io: TerminalEnvironment.scripted(
+              io: IoEnvironment.scripted(
                 input: Stream.value(keys),
                 output: output,
                 profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -367,7 +371,7 @@ void main() {
         final unavailableOutput = StringBuffer();
         final unavailable = await ThemeFormattedPrompt.slider(
           'Volume',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('4\r'),
             output: unavailableOutput,
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -383,7 +387,7 @@ void main() {
         var callbacks = 0;
         final reused = ThemeFormattedPrompt.slider(
           'Volume',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: _AnswersPerListen(['\x7f5\r', '\r']),
             output: StringBuffer(),
             profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -407,7 +411,7 @@ void main() {
       var callbacks = 0;
       final prompt = ThemeFormattedPrompt.slider(
         'Volume',
-        io: TerminalEnvironment.scripted(
+        io: IoEnvironment.scripted(
           input: input.stream,
           output: output,
           profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -439,7 +443,7 @@ void main() {
         final output = StringBuffer();
         final result = await fixture
             .build(
-              TerminalEnvironment.scripted(
+              IoEnvironment.scripted(
                 input: Stream.value(_richKeysFor(fixture)),
                 output: output,
                 profile: _richProfile,
@@ -465,7 +469,7 @@ void main() {
           final output = StringBuffer();
           final result = await fixture
               .build(
-                TerminalEnvironment.scripted(
+                IoEnvironment.scripted(
                   input: Stream.value(fixture.keys),
                   output: output,
                   profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -583,7 +587,7 @@ void main() {
         final richDate = StringBuffer();
         final date = ThemeFormattedPrompt.date(
           'Date',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('29\t2\t2024\t\r\t\r'),
             output: richDate,
             profile: _richProfile,
@@ -600,7 +604,7 @@ void main() {
         final linearCivil =
             (await ThemeFormattedPrompt.date(
                       'Date',
-                      io: TerminalEnvironment.scripted(
+                      io: IoEnvironment.scripted(
                         input: Stream.value('29/2/2024\r/submit\r'),
                         output: linearDate,
                         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -622,7 +626,7 @@ void main() {
         final time =
             (await ThemeFormattedPrompt.time(
                       'Departure',
-                      io: TerminalEnvironment.scripted(
+                      io: IoEnvironment.scripted(
                         input: Stream.value('12\r34\r\t\r'),
                         output: richTime,
                         profile: _richProfile,
@@ -640,7 +644,7 @@ void main() {
         final linearTime =
             (await ThemeFormattedPrompt.time(
                       'Departure',
-                      io: TerminalEnvironment.scripted(
+                      io: IoEnvironment.scripted(
                         input: Stream.value('23:00\r'),
                         output: StringBuffer(),
                         profile: const OutputProfile(glyphs: GlyphSet.ascii),
@@ -656,7 +660,7 @@ void main() {
         final zoneOutput = StringBuffer();
         final zone = await ThemeFormattedPrompt.timezone(
           'Zone',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('US/Eastern\r105\r'),
             output: zoneOutput,
             profile: _richProfile,
@@ -680,7 +684,7 @@ void main() {
           minimumGap: '2',
           initialLower: '3',
           initialUpper: '7',
-          io: TerminalEnvironment.scripted(
+          io: IoEnvironment.scripted(
             input: Stream.value('\t\t\t\t\r'),
             output: output,
             profile: _richProfile,
@@ -707,7 +711,7 @@ final class _TextBackedFixture {
   final String name;
   final String keys;
   final ThemeFormattedPrompt Function(
-    TerminalEnvironment io,
+    IoEnvironment io,
     InteractionPreferences interaction,
   )
   build;
@@ -934,8 +938,8 @@ Future<void> _waitUntil(bool Function() predicate) async {
   fail('condition was not met before the test deadline');
 }
 
-TerminalEnvironment _linearIo(String keys, StringSink output) =>
-    TerminalEnvironment.scripted(
+IoEnvironment _linearIo(String keys, StringSink output) =>
+    IoEnvironment.scripted(
       input: Stream.value(keys),
       output: output,
       profile: const OutputProfile(glyphs: GlyphSet.ascii),
