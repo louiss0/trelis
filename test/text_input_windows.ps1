@@ -203,11 +203,10 @@ function Wait-ProbeSettled([scriptblock]$read, [string]$what) {
 # cleanup contract paired under one behavior name.
 $waitForAlphaPaint = {
  # Console mode acquisition precedes the first complete component paint. Key-only
- # scenarios are especially sensitive to that transition. These scenarios use
- # public linear presentation, whose editable state is transcript output rather
- # than a cursor-addressed row, so wait for the transcript draft before
- # injecting a control key.
- [void](Wait-Probe {[NativeProbe]::ScreenText()} {param($v) $v.Contains('Current text: alpha')} 'the initial editable default paint')
+ # scenarios are especially sensitive to that transition. Native Windows output
+ # is rich-capable, so even linear interaction presents its editable default as
+ # the cursor-addressed live row rather than a reviewable transcript state.
+ [void](Wait-Probe {[NativeProbe]::EditorState()} {param($v) $v -match '^\d+:\d+:> alpha$'} 'the initial editable default paint')
 }
 $helpInput = {
  $isPassword=$Scenario.Contains('password')
