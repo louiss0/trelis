@@ -1,6 +1,9 @@
+import 'package:trelis/src/cron_domain.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 import 'package:timezone/timezone.dart' as timezone;
+
+import 'support/projection_cron_input_fixture.dart';
 
 void failInitialization() => throw timezone.TimeZoneInitException('injected');
 void hangInitialization() {
@@ -43,7 +46,7 @@ void main() {
     () async {
       final out = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: config(failInitialization),
@@ -62,11 +65,7 @@ void main() {
     },
   );
   test('cancellation stops waiting on a hung provider', () async {
-    final result = await CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-    ).prompt(source: SuppliedAnswer('* * * * *'));
-    final expression = (result as Accepted<CronExpression>).value;
+    final expression = cronExpressionFor('* * * * *', CronProfile.unix);
     var cancelled = false;
     final preview = expression.preview(
       CronPreviewConfig(
@@ -91,11 +90,7 @@ void main() {
     );
   });
   test('hung provider is stopped and reported as timed out', () async {
-    final result = await CronInput(
-      'Schedule',
-      profile: CronProfile.unix,
-    ).prompt(source: SuppliedAnswer('* * * * *'));
-    final expression = (result as Accepted<CronExpression>).value;
+    final expression = cronExpressionFor('* * * * *', CronProfile.unix);
     final preview = await expression
         .preview(config(hangInitialization))
         .timeout(const Duration(seconds: 3));

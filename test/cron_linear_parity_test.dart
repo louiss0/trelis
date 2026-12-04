@@ -8,6 +8,7 @@ import 'package:trelis/src/theme_formatted_components.dart';
 import 'package:test/test.dart';
 
 import 'support/bounded_wait.dart';
+import 'support/projection_cron_input_fixture.dart';
 
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
@@ -28,8 +29,11 @@ void main() {
   group('linear entry without a configured preview', () {
     test('accepts a full unix expression on one line', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(Stream.value('* * * * *\r'), output),
             mode: PromptMode.linear,
           );
@@ -41,8 +45,11 @@ void main() {
     test(
       'quartz accepts six-field and seven-field expressions verbatim',
       () async {
-        final six = await CronInput('Schedule', profile: CronProfile.quartz)
-            .prompt(
+        final six =
+            await projectionCronInput(
+              'Schedule',
+              profile: CronProfile.quartz,
+            ).prompt(
               source: ScriptedInput(
                 Stream.value('0 0 12 ? * MON\r'),
                 StringBuffer(),
@@ -54,8 +61,11 @@ void main() {
           '0 0 12 ? * MON',
         );
 
-        final seven = await CronInput('Schedule', profile: CronProfile.quartz)
-            .prompt(
+        final seven =
+            await projectionCronInput(
+              'Schedule',
+              profile: CronProfile.quartz,
+            ).prompt(
               source: ScriptedInput(
                 Stream.value('0 0 12 L * ? 2025-2030\r'),
                 StringBuffer(),
@@ -71,7 +81,7 @@ void main() {
 
     test('linear and rich modes accept the same expression', () async {
       Future<PromptResult<CronExpression>> run(PromptMode mode) =>
-          CronInput('Schedule', profile: CronProfile.unix).prompt(
+          projectionCronInput('Schedule', profile: CronProfile.unix).prompt(
             source: ScriptedInput(
               // Rich interaction edits one field cell at a time, so the same
               // expression is typed across the five cells with Tab moves.
@@ -96,8 +106,11 @@ void main() {
 
     test('/help shows cron guidance, clears the command and submits', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(Stream.value('/help\r* * * * *\r'), output),
             mode: PromptMode.linear,
           );
@@ -117,8 +130,11 @@ void main() {
 
     test('an invalid draft is retained for correction', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               Stream.value('bad\r\x7f\x7f\x7f* * * * *\r'),
               output,
@@ -137,8 +153,11 @@ void main() {
 
     test('a backslash-quoted command submits as literal text', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               // The quoted command is rejected as data; the retained draft is
               // cleared before the real expression is entered.
@@ -163,8 +182,11 @@ void main() {
     });
 
     test('an identified paste enters the expression literally', () async {
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               Stream.value('\x1b[200~* * * * *\x1b[201~\r'),
               StringBuffer(),
@@ -178,8 +200,11 @@ void main() {
     });
 
     test('/cancel ends the prompt from the entry line', () async {
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(Stream.value('/cancel\r'), StringBuffer()),
             mode: PromptMode.linear,
           );
@@ -191,7 +216,7 @@ void main() {
     test('quartz review accepts /preview, /edit and /submit', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             preview: _config(),
@@ -214,7 +239,7 @@ void main() {
     test('an invalid draft is retained and corrected before review', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             preview: _config(),
@@ -241,7 +266,7 @@ void main() {
     test('unknown review input is refused with the command guidance', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: _config(),
@@ -274,7 +299,7 @@ void main() {
           budget: 2000000,
         );
         final result =
-            CronInput(
+            projectionCronInput(
               'Schedule',
               profile: CronProfile.unix,
               preview: longConfig,

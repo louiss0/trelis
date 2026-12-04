@@ -4,6 +4,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_cron_input_fixture.dart';
+
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
   geometry: OutputGeometry.fixed(columns: 80, rows: 24),
@@ -29,7 +31,7 @@ void main() {
         'draft, caret and focus', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             supplementaryHelp: const ['Deployment windows: example.com/cron.'],
@@ -67,8 +69,11 @@ void main() {
 
     test('quartz year cell help flags the optional seventh field', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.quartz)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.quartz,
+          ).prompt(
             source: ScriptedInput(
               Stream.value('0\t0\t0\t?\t*\tMON\t\x1bOP\x1b\r'),
               output,
@@ -89,8 +94,11 @@ void main() {
 
     test('F1 on the last cell leads with that field', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               // The fifth star lands in the last cell (day-of-week); open
               // and dismiss help there, then submit the retained draft.
@@ -113,7 +121,7 @@ void main() {
     test('F1 inside Review describes the stage controls', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             preview: _config(),
@@ -139,8 +147,11 @@ void main() {
 
     test('Escape dismisses help first, then cancels the prompt', () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               // Help opens and dismisses on the first Escape; the second Escape
               // reaches the cell editor and cancels the prompt. The trailing tab
@@ -156,8 +167,11 @@ void main() {
     });
 
     test('Ctrl+C interrupts from inside open help', () async {
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               Stream.value('5\x1bOP\x03'),
               StringBuffer(),
@@ -169,8 +183,11 @@ void main() {
     });
 
     test('input exhaustion inside help returns InputEnded', () async {
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               Stream.value('5\x1bOP'),
               StringBuffer(),
@@ -186,7 +203,7 @@ void main() {
     test('/help without a preview carries the same stage content', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.unix,
             supplementaryHelp: const ['Deployment windows: example.com/cron.'],
@@ -209,7 +226,7 @@ void main() {
     test('/help inside linear review describes the review commands', () async {
       final output = StringBuffer();
       final result =
-          await CronInput(
+          await projectionCronInput(
             'Schedule',
             profile: CronProfile.quartz,
             preview: _config(),

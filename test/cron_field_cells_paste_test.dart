@@ -4,6 +4,8 @@ import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_cron_input_fixture.dart';
+
 final _richProfile = OutputProfile(
   cursor: CapabilitySupport.supported,
   geometry: OutputGeometry.fixed(columns: 80, rows: 24),
@@ -14,8 +16,11 @@ void main() {
     'unix paste distributes five tokens and focuses the last cell',
     () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               Stream.value('\x1b[200~1 2 3 4 5\x1b[201~\r'),
               output,
@@ -37,8 +42,11 @@ void main() {
 
   test('quartz six-token paste clears the year cell', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.quartz)
-        .prompt(
+    final result =
+        await projectionCronInput(
+          'Schedule',
+          profile: CronProfile.quartz,
+        ).prompt(
           source: ScriptedInput(
             Stream.value('\x1b[200~0 0 0 ? * MON\x1b[201~\r'),
             output,
@@ -54,8 +62,11 @@ void main() {
 
   test('quartz seven-token paste focuses the year cell', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.quartz)
-        .prompt(
+    final result =
+        await projectionCronInput(
+          'Schedule',
+          profile: CronProfile.quartz,
+        ).prompt(
           source: ScriptedInput(
             Stream.value('\x1b[200~0 0 0 15 * ? 2024\x1b[201~\r'),
             output,
@@ -71,8 +82,8 @@ void main() {
   });
 
   test('single-token paste inserts at the cell caret', () async {
-    final result = await CronInput('Schedule', profile: CronProfile.unix)
-        .prompt(
+    final result =
+        await projectionCronInput('Schedule', profile: CronProfile.unix).prompt(
           source: ScriptedInput(
             // '5', caret left, paste '1' -> '15', then fill the rest.
             Stream.value('5\x1b[D\x1b[200~1\x1b[201~\t*\t*\t*\t*\r'),
@@ -86,8 +97,8 @@ void main() {
 
   test('invalid pasted tokens stay drafts until submit validation', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.unix)
-        .prompt(
+    final result =
+        await projectionCronInput('Schedule', profile: CronProfile.unix).prompt(
           source: ScriptedInput(
             // Every token is out of range for its cell but still distributes;
             // Enter reports the first invalid cell and refocuses it.
@@ -105,8 +116,8 @@ void main() {
 
   test('wrong token count rejects and preserves drafts and focus', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.unix)
-        .prompt(
+    final result =
+        await projectionCronInput('Schedule', profile: CronProfile.unix).prompt(
           source: ScriptedInput(
             // cell0 '7', Tab to cell1, a 3-token paste is rejected, '8' still
             // lands in cell1, and the remaining cells fill normally.
@@ -126,8 +137,11 @@ void main() {
     'padded and newline pastes reject while a clean paste succeeds',
     () async {
       final output = StringBuffer();
-      final result = await CronInput('Schedule', profile: CronProfile.unix)
-          .prompt(
+      final result =
+          await projectionCronInput(
+            'Schedule',
+            profile: CronProfile.unix,
+          ).prompt(
             source: ScriptedInput(
               // Leading space, trailing space and an embedded newline are all
               // rejected; the same five tokens without padding distribute.
@@ -153,8 +167,8 @@ void main() {
 
   test('a tab inside a multi-token paste rejects it', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.unix)
-        .prompt(
+    final result =
+        await projectionCronInput('Schedule', profile: CronProfile.unix).prompt(
           source: ScriptedInput(
             Stream.value('\x1b[200~1\t2 3 4 5\x1b[201~*\t*\t*\t*\t*\r'),
             output,
@@ -168,8 +182,8 @@ void main() {
 
   test('an oversized paste is rejected without touching drafts', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.unix)
-        .prompt(
+    final result =
+        await projectionCronInput('Schedule', profile: CronProfile.unix).prompt(
           source: ScriptedInput(
             // 5000 UTF-16 units exceeds the reader's paste bound and arrives
             // as the oversized-paste marker; drafts stay untouched.
@@ -188,8 +202,11 @@ void main() {
 
   test('quartz rejects a four-token paste count', () async {
     final output = StringBuffer();
-    final result = await CronInput('Schedule', profile: CronProfile.quartz)
-        .prompt(
+    final result =
+        await projectionCronInput(
+          'Schedule',
+          profile: CronProfile.quartz,
+        ).prompt(
           source: ScriptedInput(
             Stream.value('\x1b[200~0 0 0 ?\x1b[201~\r'),
             output,
