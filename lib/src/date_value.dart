@@ -1,4 +1,5 @@
-/// Civil-date values and arithmetic shared by legacy and projection date input.
+/// Civil-date values and arithmetic shared by date input behavior and its
+/// session adapter.
 ///
 /// This library deliberately performs no platform or terminal I/O. Locale and
 /// operating-system profile discovery belong to the terminal-facing adapter;

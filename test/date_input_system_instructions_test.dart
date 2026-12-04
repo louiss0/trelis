@@ -3,14 +3,18 @@ import 'dart:io';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_date_input_fixture.dart';
+
 void main() {
   test(
     'resolved Windows instructions disclose native pattern and adaptation',
     () async {
       final out = StringBuffer();
-      final result = await DateInput('Date').prompt(
+      final result = await promptProjectionDateInputFixture(
+        const Stream.empty(),
+        out,
+        label: 'Date',
         mode: PromptMode.linear,
-        source: ScriptedInput(const Stream.empty(), out),
       );
       // The host system date pattern is a declared prerequisite: when it
       // cannot resolve, the test fails as a prerequisite diagnostic instead

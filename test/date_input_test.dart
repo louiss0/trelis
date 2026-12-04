@@ -1,14 +1,29 @@
-import 'package:trelis/src/text_input.dart';
+import 'package:trelis/src/date_value.dart';
+import 'package:trelis/src/projection_date_input.dart';
 import 'package:test/test.dart';
 
 void main() {
   test('date input rejects an empty prompt label', () {
-    expect(() => DateInput(''), throwsArgumentError);
+    expect(
+      () => ProjectionDateInput(
+        '',
+        order: DateFieldOrder.dayMonthYear,
+        calendar: DateCalendar.gregorian,
+        digits: DateDigits.ascii,
+      ),
+      throwsArgumentError,
+    );
   });
 
-  test('malformed supplied date is never accepted', () async {
-    final result = await DateInput('Date')
-        .prompt(source: SuppliedAnswer('not a date'));
-    expect(result, isA<Unavailable>());
+  test('malformed date text is never accepted', () {
+    expect(
+      parseArithmeticCivilDateText(
+        'not a date',
+        DateFieldOrder.monthDayYear,
+        DateCalendar.gregorian,
+        DateDigits.ascii,
+      ),
+      isNull,
+    );
   });
 }

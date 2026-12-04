@@ -422,11 +422,11 @@ List<_Case> _cases() => [
     'DateInput',
     'Date',
     '29/02/2024\r/submit\r',
-    (mode, input, structure) => DateInput(
-      'Date',
-      order: DateFieldOrder.dayMonthYear,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).dateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(),
   ),
   _Case(
     'CronInput',
@@ -918,14 +918,11 @@ void main() {
         '${entry.value} closes the frame a date field move reopens',
         () async {
           final out = StringBuffer();
-          await DateInput(
-            'Date',
-            order: DateFieldOrder.dayMonthYear,
-            structure: structure,
-          ).prompt(
-            source: _scripted(PromptMode.rich, '29\t02\r', out),
-            mode: PromptMode.rich,
-          );
+          await _strictPublicTheme(
+            PromptMode.rich,
+            _scripted(PromptMode.rich, '29\t02\r', out),
+            structure,
+          ).dateInput('Date', order: DateFieldOrder.dayMonthYear).prompt();
           final expected = _expected(structure, ascii: false);
           final lines = _lines(out.toString());
           _expectClosedFrames(lines, expected: expected);

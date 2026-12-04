@@ -2729,23 +2729,6 @@ List<String> _wrapParagraph(
   return lines;
 }
 
-/// Terminates the editable line that a segmented field editor leaves current.
-///
-/// `_edit` ends its own line when it submits or accepts a command; a control
-/// action such as `next` or `increase` deliberately leaves the field on screen
-/// for the next repaint. Callers that write guidance afterwards must terminate
-/// that line first, or the guidance would overwrite the field the user is
-/// leaving and hide the stacked field order.
-void _finishFieldLine(StringSink out, String action) {
-  if (action != 'submit' &&
-      action != 'command' &&
-      action != 'cancel' &&
-      action != 'interrupt' &&
-      action != 'eof') {
-    out.writeln();
-  }
-}
-
 /// Resolves a TextInput instruction policy to the display it actually uses.
 InstructionDisplay _resolvedInstructions(InstructionDisplay instructions) =>
     instructions == InstructionDisplay.themeDefault

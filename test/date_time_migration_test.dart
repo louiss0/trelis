@@ -38,6 +38,33 @@ String _withoutWrapping(String transcript) =>
 
 typedef _TimeValue = ({int hour, int minute, int? second});
 
+Future<PromptResult<CivilDate>> _promptProjectionDate(
+  Stream<String> input,
+  StringSink output, {
+  required String label,
+  required DateFieldOrder order,
+  String? initialValue,
+  required PromptMode mode,
+  required OutputProfile outputProfile,
+  TerminalResizeObserver? resizeObserver,
+}) => TerminalSession.run(
+  (session) => promptProjectionDateInputWithSession(
+    session,
+    label: label,
+    order: order,
+    initialValue: initialValue,
+    colors: ColorThemes.terminalDefault,
+    structure: PromptStructure.plain,
+  ),
+  source: ScriptedInput(
+    input,
+    output,
+    outputProfile: outputProfile,
+    resizeObserver: resizeObserver,
+  ),
+  mode: mode,
+);
+
 Future<PromptResult<_TimeValue>> _promptProjectionTime(
   Stream<String> input,
   StringSink output, {
@@ -100,11 +127,14 @@ void main() {
         (session) async {
           final spinner = Spinner('Calendar');
           spinner.start(session: session);
-          final pending = DateInput(
-            'Date',
+          final pending = promptProjectionDateInputWithSession(
+            session,
+            label: 'Date',
             order: DateFieldOrder.dayMonthYear,
             initialValue: '29/2/2024',
-          ).prompt(session: session);
+            colors: ColorThemes.terminalDefault,
+            structure: PromptStructure.plain,
+          );
           await Future<void>.delayed(Duration.zero);
           spinner.update('checking');
           input.add('\t\t\t\r\t\r');
@@ -130,15 +160,14 @@ void main() {
   test('narrow declared width wraps date guidance without losing it', () async {
     final output = StringBuffer();
 
-    final result = await DateInput('Date', order: DateFieldOrder.dayMonthYear)
-        .prompt(
-          source: ScriptedInput(
-            Stream.value('29\t2\t2024\t\r\t\r'),
-            output,
-            outputProfile: _narrowProfile,
-          ),
-          mode: PromptMode.rich,
-        );
+    final result = await _promptProjectionDate(
+      Stream.value('29\t2\t2024\t\r\t\r'),
+      output,
+      label: 'Date',
+      order: DateFieldOrder.dayMonthYear,
+      mode: PromptMode.rich,
+      outputProfile: _narrowProfile,
+    );
 
     expect((result as Accepted<CivilDate>).value.day, 29);
     final lines = _visibleLines(output.toString()).toList();
@@ -250,16 +279,15 @@ void main() {
         () => (columns: 18, rows: 6),
       );
 
-      final pending = DateInput('Date', order: DateFieldOrder.dayMonthYear)
-          .prompt(
-            source: ScriptedInput(
-              keys.stream,
-              output,
-              outputProfile: _richProfile,
-              resizeObserver: observer,
-            ),
-            mode: PromptMode.rich,
-          );
+      final pending = _promptProjectionDate(
+        keys.stream,
+        output,
+        label: 'Date',
+        order: DateFieldOrder.dayMonthYear,
+        mode: PromptMode.rich,
+        outputProfile: _richProfile,
+        resizeObserver: observer,
+      );
       await pumpEventQueue();
       keys.add('29\t2\t2024\t\r');
       await pumpEventQueue();
@@ -292,11 +320,14 @@ void main() {
         (session) async {
           final spinner = Spinner('Calendar');
           spinner.start(session: session);
-          final pending = DateInput(
-            'Date',
+          final pending = promptProjectionDateInputWithSession(
+            session,
+            label: 'Date',
             order: DateFieldOrder.dayMonthYear,
             initialValue: '29/2/2024',
-          ).prompt(session: session);
+            colors: ColorThemes.terminalDefault,
+            structure: PromptStructure.plain,
+          );
           await pumpEventQueue();
           input.add('\t\t\t\r');
           await pumpEventQueue();
@@ -335,13 +366,13 @@ void main() {
 
   test('rich field help names the focused date and time fields', () async {
     final dateOutput = StringBuffer();
-    await DateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(
-      source: ScriptedInput(
-        Stream.value('\x1bOP\x1b\x03'),
-        dateOutput,
-        outputProfile: _richProfile,
-      ),
+    await _promptProjectionDate(
+      Stream.value('\x1bOP\x1b\x03'),
+      dateOutput,
+      label: 'Date',
+      order: DateFieldOrder.dayMonthYear,
       mode: PromptMode.rich,
+      outputProfile: _richProfile,
     );
     expect(dateOutput.toString(), contains('Help: Editing the day field'));
 
@@ -362,48 +393,40 @@ void main() {
       Accepted<CivilDate> accepted(PromptResult<CivilDate> result) =>
           result as Accepted<CivilDate>;
 
-      final rich =
-          await DateInput(
-            'Date',
-            order: DateFieldOrder.dayMonthYear,
-            initialValue: '29/2/2024',
-          ).prompt(
-            source: ScriptedInput(
-              Stream.value('\t\t\t\r\t\r'),
-              StringBuffer(),
-              outputProfile: _richProfile,
-            ),
-            mode: PromptMode.rich,
-          );
+      final rich = await _promptProjectionDate(
+        Stream.value('\t\t\t\r\t\r'),
+        StringBuffer(),
+        label: 'Date',
+        order: DateFieldOrder.dayMonthYear,
+        initialValue: '29/2/2024',
+        mode: PromptMode.rich,
+        outputProfile: _richProfile,
+      );
       expect(accepted(rich).value.day, 29);
       expect(accepted(rich).value.era, 'CE');
       expect(accepted(rich).value.inputYear, 2024);
 
-      final linear = await DateInput('Date', order: DateFieldOrder.dayMonthYear)
-          .prompt(
-            source: ScriptedInput(
-              Stream.value('29/2/2024\r/submit\r'),
-              StringBuffer(),
-            ),
-            mode: PromptMode.linear,
-          );
+      final linear = await _promptProjectionDate(
+        Stream.value('29/2/2024\r/submit\r'),
+        StringBuffer(),
+        label: 'Date',
+        order: DateFieldOrder.dayMonthYear,
+        mode: PromptMode.linear,
+        outputProfile: const OutputProfile(),
+      );
       expect(accepted(linear).value.day, 29);
 
       // An invalid draft is retained for correction in both modes.
       final invalidRichOutput = StringBuffer();
-      final invalidRich =
-          await DateInput(
-            'Date',
-            order: DateFieldOrder.dayMonthYear,
-            initialValue: '30/4/2024',
-          ).prompt(
-            source: ScriptedInput(
-              Stream.value('\t\x7f2\t\t\r\t\x7f4\t\t\r\t\r'),
-              invalidRichOutput,
-              outputProfile: _richProfile,
-            ),
-            mode: PromptMode.rich,
-          );
+      final invalidRich = await _promptProjectionDate(
+        Stream.value('\t\x7f2\t\t\r\t\x7f4\t\t\r\t\r'),
+        invalidRichOutput,
+        label: 'Date',
+        order: DateFieldOrder.dayMonthYear,
+        initialValue: '30/4/2024',
+        mode: PromptMode.rich,
+        outputProfile: _richProfile,
+      );
       expect(accepted(invalidRich).value.day, 30);
       expect(accepted(invalidRich).value.month, 4);
       expect(
@@ -414,14 +437,14 @@ void main() {
       );
 
       final invalidLinearOutput = StringBuffer();
-      final invalidLinear =
-          await DateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(
-            source: ScriptedInput(
-              Stream.value('29/2/2023\r\x7f\x7f\x7f\x7f2024\r/submit\r'),
-              invalidLinearOutput,
-            ),
-            mode: PromptMode.linear,
-          );
+      final invalidLinear = await _promptProjectionDate(
+        Stream.value('29/2/2023\r\x7f\x7f\x7f\x7f2024\r/submit\r'),
+        invalidLinearOutput,
+        label: 'Date',
+        order: DateFieldOrder.dayMonthYear,
+        mode: PromptMode.linear,
+        outputProfile: const OutputProfile(),
+      );
       expect(accepted(invalidLinear).value.day, 29);
       expect(accepted(invalidLinear).value.year, 2024);
       expect(
@@ -430,38 +453,46 @@ void main() {
       );
 
       expect(
-        await DateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(
-          source: ScriptedInput(
-            Stream.value('\x1bx'),
-            StringBuffer(),
-            outputProfile: _richProfile,
-          ),
+        await _promptProjectionDate(
+          Stream.value('\x1bx'),
+          StringBuffer(),
+          label: 'Date',
+          order: DateFieldOrder.dayMonthYear,
           mode: PromptMode.rich,
+          outputProfile: _richProfile,
         ),
         isA<Cancelled<CivilDate>>(),
       );
       expect(
-        await DateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(
-          source: ScriptedInput(Stream.value('/cancel\r'), StringBuffer()),
+        await _promptProjectionDate(
+          Stream.value('/cancel\r'),
+          StringBuffer(),
+          label: 'Date',
+          order: DateFieldOrder.dayMonthYear,
           mode: PromptMode.linear,
+          outputProfile: const OutputProfile(),
         ),
         isA<Cancelled<CivilDate>>(),
       );
       expect(
-        await DateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(
-          source: ScriptedInput(
-            Stream.value('\x03'),
-            StringBuffer(),
-            outputProfile: _richProfile,
-          ),
+        await _promptProjectionDate(
+          Stream.value('\x03'),
+          StringBuffer(),
+          label: 'Date',
+          order: DateFieldOrder.dayMonthYear,
           mode: PromptMode.rich,
+          outputProfile: _richProfile,
         ),
         isA<Interrupted<CivilDate>>(),
       );
       expect(
-        await DateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(
-          source: ScriptedInput(const Stream.empty(), StringBuffer()),
+        await _promptProjectionDate(
+          const Stream.empty(),
+          StringBuffer(),
+          label: 'Date',
+          order: DateFieldOrder.dayMonthYear,
           mode: PromptMode.linear,
+          outputProfile: const OutputProfile(),
         ),
         isA<InputEnded<CivilDate>>(),
       );
@@ -472,15 +503,14 @@ void main() {
     'date and time provide field-specific help in rich and linear modes',
     () async {
       final dateOutput = StringBuffer();
-      final date = await DateInput('Date', order: DateFieldOrder.yearMonthDay)
-          .prompt(
-            source: ScriptedInput(
-              Stream.value('\x1bOP\x1b\x03'),
-              dateOutput,
-              outputProfile: _richProfile,
-            ),
-            mode: PromptMode.rich,
-          );
+      final date = await _promptProjectionDate(
+        Stream.value('\x1bOP\x1b\x03'),
+        dateOutput,
+        label: 'Date',
+        order: DateFieldOrder.yearMonthDay,
+        mode: PromptMode.rich,
+        outputProfile: _richProfile,
+      );
       expect(date, isA<Interrupted<CivilDate>>());
       expect(dateOutput.toString(), contains('year/month/day'));
       expect(dateOutput.toString(), contains('numeric field at a time'));

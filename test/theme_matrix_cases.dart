@@ -737,11 +737,11 @@ List<LegacyThemeMatrixCase> legacyThemeMatrixCases({
     'DateInput',
     'Date',
     '29/02/2024\r/submit\r',
-    (mode, input, structure) => DateInput(
-      'Date',
-      order: DateFieldOrder.dayMonthYear,
-      structure: structure,
-    ).prompt(source: input, mode: mode),
+    (mode, input, structure) => _strictPublicTheme(
+      mode,
+      input,
+      structure,
+    ).dateInput('Date', order: DateFieldOrder.dayMonthYear).prompt(),
   ),
   LegacyThemeMatrixCase(
     'CronInput',

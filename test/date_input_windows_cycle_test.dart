@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:trelis/src/text_input.dart';
+import 'package:trelis/src/date_value.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -15,18 +15,17 @@ void main() {
       expect(result.exitCode, 0, reason: result.stderr.toString());
       final lines = (result.stdout as String).trim().split(RegExp(r'\r?\n'));
       expect(lines, hasLength(9600));
-      final input = DateInput(
-        'Date',
-        order: DateFieldOrder.dayMonthYear,
-        calendar: DateCalendar.buddhist,
-      );
       for (final line in lines) {
         final parts = line.split('|');
-        final answer = await input.prompt(source: SuppliedAnswer(parts[0]));
-        expect(answer, isA<Accepted<CivilDate>>(), reason: line);
-        final value = (answer as Accepted<CivilDate>).value;
+        final value = parseArithmeticCivilDateText(
+          parts[0],
+          DateFieldOrder.dayMonthYear,
+          DateCalendar.buddhist,
+          DateDigits.ascii,
+        );
+        expect(value, isNotNull, reason: line);
         final actual =
-            '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+            '${value!.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
         expect(actual, parts[1], reason: line);
       }
     },

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:trelis/src/text_input.dart';
 import 'package:test/test.dart';
 
+import 'support/projection_date_input_fixture.dart';
+
 void main() {
   test(
     'Windows current supported short-date profile resolves automatically',
@@ -23,8 +25,12 @@ void main() {
           "'${(p.stdout as String).trim()}'",
         );
       }
-      final result = await DateInput('Date')
-          .prompt(source: SuppliedAnswer('2/29/2024'));
+      final result = await promptProjectionDateInputFixture(
+        Stream.value('2/29/2024\r/submit\r'),
+        StringBuffer(),
+        label: 'Date',
+        mode: PromptMode.linear,
+      );
       expect(result, isA<Accepted<CivilDate>>());
       expect((result as Accepted<CivilDate>).value.year, 2024);
     },
