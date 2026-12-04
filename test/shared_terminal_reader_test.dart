@@ -201,6 +201,18 @@ void main() {
     await coordinator.close();
   });
 
+  test('a bare escape at end of input is not emitted as a key', () async {
+    final input = StreamController<String>();
+    final coordinator = SharedReaderCoordinator();
+    final reader = await coordinator.readerFor(input.stream);
+
+    input.add('\x1b');
+    await input.close();
+
+    expect(await reader.next(), isNull);
+    await coordinator.close();
+  });
+
   test(
     'an escape followed within the window by non-sequence text stays a key',
     () async {

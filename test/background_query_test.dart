@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:trelis/src/background_query.dart';
+import 'package:trelis/src/osc_frames.dart';
 import 'package:trelis/src/shared_terminal.dart';
 import 'package:trelis/src/output_profile.dart';
 import 'package:trelis/src/terminal_io.dart';
 import 'package:trelis/src/text_input.dart';
 
+import 'support/background_query_sink.dart';
 import 'support/projection_text_input_fixture.dart';
 
 void main() {
@@ -57,7 +59,10 @@ void main() {
       await input.close();
 
       expect(await pending, BackgroundQueryResult.dark);
-      expect(await _drain(reader), malformed + late + unsolicited);
+      expect(await reader.next(), malformed);
+      expect(await reader.next(), late);
+      expect(await reader.next(), unsolicited);
+      expect(await reader.next(), isNull);
       await coordinator.close();
     },
   );
@@ -85,26 +90,27 @@ void main() {
   );
 
   test(
-    'the fixed bound falls back and preserves a partial and late reply',
+    'the fixed bound falls back and holds a fragmented reply for completion',
     () async {
       final input = StreamController<String>();
       final coordinator = SharedReaderCoordinator();
       final reader = await coordinator.readerFor(input.stream);
-      const partial = '\x1b]11;rgb:ffff/ff';
-      const late = '\x1b]11;rgb:0000/0000/0000\x07';
+      const response = '\x1b]11;rgb:ffff/ffff/ffff\x07';
       final watch = Stopwatch()..start();
 
       final pending = reader.queryBackground(writeRequest: () {});
-      input.add(partial);
+      input.add('\x1b]11;rgb:ffff/ff');
 
       expect(await pending, BackgroundQueryResult.unavailable);
       expect(
         watch.elapsedMilliseconds,
         inInclusiveRange(backgroundQueryTimeout.inMilliseconds - 20, 1000),
       );
-      input.add(late);
+      input.add('ff/ffff\x07A');
       await input.close();
-      expect(await _drain(reader), partial + late);
+      expect(await reader.next(), response);
+      expect(await reader.next(), 'A');
+      expect(await reader.next(), isNull);
       await coordinator.close();
     },
   );
@@ -114,7 +120,7 @@ void main() {
     () async {
       var listens = 0;
       final input = StreamController<String>(onListen: () => listens++);
-      final output = _QuerySink();
+      final output = BackgroundQuerySink();
       final environment = IoEnvironment.scripted(
         input: input.stream,
         output: output,
@@ -170,19 +176,117 @@ void main() {
     },
   );
 
-  test('an OSC reply with no query waiting is ordinary input', () async {
+  test(
+    'an OSC reply with no query waiting is one atomic input frame',
+    () async {
+      final input = StreamController<String>();
+      final coordinator = SharedReaderCoordinator();
+      final reader = await coordinator.readerFor(input.stream);
+      const response = '\x1b]11;rgb:0000/0000/0000\x07';
+
+      input.add(response);
+      input.add('A');
+      await input.close();
+
+      expect(await reader.next(), response);
+      expect(await reader.next(), 'A');
+      expect(await reader.next(), isNull);
+      await coordinator.close();
+    },
+  );
+
+  test(
+    'a fragmented malformed OSC reply remains one atomic input frame',
+    () async {
+      final input = StreamController<String>();
+      final coordinator = SharedReaderCoordinator();
+      final reader = await coordinator.readerFor(input.stream);
+      const response = '\x1b]11;rgb:zzzz/ffff/ffff\x07';
+
+      input.add('\x1b]11;rgb:zz');
+      await pumpEventQueue();
+      input.add('zz/ffff/ffff\x07A');
+      await input.close();
+
+      expect(await reader.next(), response);
+      expect(await reader.next(), 'A');
+      expect(await reader.next(), isNull);
+      await coordinator.close();
+    },
+  );
+
+  test('a fragmented ST terminator completes one valid OSC response', () async {
     final input = StreamController<String>();
     final coordinator = SharedReaderCoordinator();
     final reader = await coordinator.readerFor(input.stream);
-    const response = '\x1b]11;rgb:0000/0000/0000\x07';
 
-    input.add(response);
+    final pending = reader.queryBackground(writeRequest: () {});
+    input.add('\x1b]11;rgb:ffff/ffff/ffff\x1b');
+    input.add('\\A');
+    await input.close();
+
+    expect(await pending, BackgroundQueryResult.light);
+    expect(await reader.next(), 'A');
+    expect(await reader.next(), isNull);
+    await coordinator.close();
+  });
+
+  test(
+    'an unterminated OSC frame recovers at the frame length limit',
+    () async {
+      final input = StreamController<String>();
+      final coordinator = SharedReaderCoordinator();
+      final reader = await coordinator.readerFor(input.stream);
+      const partial = '\x1b]11;rgb:ffff/ff';
+      final filler = '\x7f' * (oscFrameLengthLimit - partial.length);
+      final frameAtLimit = '$partial$filler';
+
+      input.add(frameAtLimit);
+      input.add('A');
+      await input.close();
+
+      expect(await reader.next(), frameAtLimit);
+      expect(await reader.next(), 'A');
+      expect(await reader.next(), isNull);
+      await coordinator.close();
+    },
+  );
+
+  test('OSC frame recovery does not split a surrogate pair', () async {
+    final input = StreamController<String>();
+    final coordinator = SharedReaderCoordinator();
+    final reader = await coordinator.readerFor(input.stream);
+    const partial = '\x1b]11;rgb:ffff/ff';
+    final padding = 'x' * (oscFrameLengthLimit - partial.length - 1);
+    final overflow = '$partial$padding\u{1f600}';
+
+    input.add(overflow);
     input.add('A');
     await input.close();
 
-    expect(await _drain(reader), '${response}A');
+    expect(overflow.length, oscFrameLengthLimit + 1);
+    expect(await reader.next(), overflow);
+    expect(await reader.next(), 'A');
+    expect(await reader.next(), isNull);
     await coordinator.close();
   });
+
+  test(
+    'an unterminated OSC reply remains one atomic input frame at EOF',
+    () async {
+      final input = StreamController<String>();
+      final coordinator = SharedReaderCoordinator();
+      final reader = await coordinator.readerFor(input.stream);
+      const partial = '\x1b]11;rgb:ffff/ff';
+
+      input.add(partial);
+      await input.close();
+
+      expect(await reader.next(), partial);
+      expect(await reader.next(), isNull);
+      await coordinator.close();
+    },
+  );
 }
 
 Future<String> _drain(SharedTerminalReader reader) async {
@@ -192,38 +296,6 @@ Future<String> _drain(SharedTerminalReader reader) async {
     buffer.write(key);
   }
   return buffer.toString();
-}
-
-final class _QuerySink implements StringSink {
-  final _buffer = StringBuffer();
-  final requested = Completer<void>();
-
-  String get text => _buffer.toString();
-
-  @override
-  void write(Object? object) {
-    _buffer.write(object);
-    if (text.contains(osc11BackgroundRequest) && !requested.isCompleted) {
-      requested.complete();
-    }
-  }
-
-  @override
-  void writeAll(Iterable<Object?> objects, [String separator = '']) {
-    for (final object in objects) {
-      write(object);
-      if (separator.isNotEmpty) write(separator);
-    }
-  }
-
-  @override
-  void writeCharCode(int charCode) => write(String.fromCharCode(charCode));
-
-  @override
-  void writeln([Object? object = '']) {
-    write(object);
-    write('\n');
-  }
 }
 
 final class _ThrowingSink implements StringSink {

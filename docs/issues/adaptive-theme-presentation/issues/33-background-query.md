@@ -49,7 +49,49 @@ RDP or container evidence was collected. Native OSC support, terminal reply
 variants and actual keyboard/paste interleaving with a real terminal remain
 unverified here.
 
+Follow-up hardening for late and fragmented replies: complete OSC frames remain
+ordered as atomic unknown control input, rather than being split into a bare
+Escape key followed by editable payload characters. Prompt decoding ignores
+those unknown escape-leading control frames, so "preserved as input" means
+preserved at the reader boundary without becoming answer text. Reassembly has
+a 32-code-unit malformed-frame recovery bound; the longest valid OSC 11 reply
+is 25 ASCII bytes (and therefore 25 code units) including ST. Bytes arriving
+before that bound are byte-for-byte part of an unterminated OSC frame and
+cannot honestly be reclassified as keyboard input, so the exact-order guarantee
+for keyboard and paste bytes applies outside an unterminated frame.
+
+When the recovery bound is exceeded, the overflow prefix is emitted as one
+unknown control frame and later bytes are released to normal decoding. Those
+released bytes remain irreducibly ambiguous: a printable overlong malformed
+tail can still become answer text, while actual user input is not trapped
+forever. This fail-open residual applies only after a frame is already too
+long to be a valid OSC 11 reply; the boundary is surrogate-pair safe.
+
+Boundary recognition covers OSC frames generally rather than only byte-perfect
+OSC 11 replies because a fragmented or malformed reply cannot be classified as
+OSC 11 until enough bytes arrive, and bare terminal control frames are not
+answer keystrokes.
+
+One irreducible transport ambiguity remains: if the initial escape byte is
+separated from `]` beyond the reader's 80 ms lone-Escape disambiguation window,
+the byte stream is indistinguishable from a user pressing Escape and then typing
+`]`. Resolving that as an OSC frame forever would break the Escape key, so the
+existing disambiguation rule is intentional.
+
+Follow-up validation: the focused background-query reader and public isolation
+suites passed (16 tests); `dart test -r compact` passed 4,445 tests with 4
+platform skips; `dart analyze` reported no issues; the generated diff check
+passed for 32 targets; formatting was clean across 924 files; and the edited
+Windows probe parsed successfully. The previously failing native `escape`
+scenario was rerun locally and passed (`result=cancel`, with the console state
+restored); the rest of the native scenario matrix remains a fresh CI gate.
+
 ## Acceptance criteria
+
+The checked criteria below retain their original wording. For this follow-up,
+"preserved as input" and exact interleaving are interpreted through the atomic
+control-frame semantics and irreducible unterminated-frame boundaries recorded
+above; those paragraphs supersede any broader reading of the original wording.
 
 - [x] Test explicit light/dark precedence, valid response, passive hint and dark fallback, including unsupported terminals and a fixed bounded timeout.
 - [x] Test query disabled, non-empty `NO_COLOR`, effective no-color depth and redirected/noninteractive output emit no query.

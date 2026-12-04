@@ -64,6 +64,15 @@ usability or real-terminal colour quality from this version.
   the disambiguation window, so a bracketed-paste opener split across
   pseudoconsole/pty/ssh reads can no longer corrupt framed paste into typed
   text. The lone-byte Escape disambiguation window is unchanged.
+- OSC terminal-control frames are reassembled as atomic input frames instead
+  of being split into a bare Escape followed by payload characters. Within the
+  input reader's existing Escape-disambiguation boundary, late or fragmented
+  background-colour replies therefore cannot cancel rich interaction or inject
+  editable text into linear interaction. Malformed unterminated OSC frames
+  use a small length-based recovery bound so they cannot starve a prompt
+  forever. As with other escape sequences, an initial Escape separated from
+  `]` beyond the lone-Escape disambiguation window remains byte-for-byte
+  indistinguishable from a user keypress.
 
 ### Component inventory
 

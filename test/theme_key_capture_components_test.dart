@@ -299,16 +299,20 @@ void main() {
       contains('Capture or declare a gesture first.'),
     );
 
-    final cancelled = await ThemeKeyCapturePrompt.keypress(
+    final cancelInput = StreamController<String>();
+    addTearDown(cancelInput.close);
+    final cancelledFuture = ThemeKeyCapturePrompt.keypress(
       'Shortcut',
       io: IoEnvironment.scripted(
-        input: Stream.value('\x1b'),
+        input: cancelInput.stream,
         output: StringBuffer(),
         profile: _richProfile,
         supportsRich: true,
       ),
       interaction: const InteractionPreferences(mode: PromptMode.rich),
     ).prompt();
+    cancelInput.add('\x1b');
+    final cancelled = await cancelledFuture;
     expect(cancelled, isA<Cancelled<KeyGesture>>());
 
     final interrupted = await ThemeKeyCapturePrompt.keypress(
@@ -452,17 +456,21 @@ void main() {
       expect((result as Accepted<List<String>>).value, ['Shift', 'B']);
       expect(output.toString(), contains('cell 2/2'));
 
-      final cancelled = await ThemeKeyCapturePrompt.keybind(
+      final cancelInput = StreamController<String>();
+      addTearDown(cancelInput.close);
+      final cancelledFuture = ThemeKeyCapturePrompt.keybind(
         'Sequence',
         symbols: const ['A', 'B'],
         io: IoEnvironment.scripted(
-          input: Stream.value('\x1b'),
+          input: cancelInput.stream,
           output: StringBuffer(),
           profile: _richProfile,
           supportsRich: true,
         ),
         interaction: const InteractionPreferences(mode: PromptMode.rich),
       ).prompt();
+      cancelInput.add('\x1b');
+      final cancelled = await cancelledFuture;
       expect(cancelled, isA<Cancelled<List<String>>>());
     },
   );

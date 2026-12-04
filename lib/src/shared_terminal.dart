@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'background_query.dart';
+import 'osc_frames.dart';
 import 'terminal_io.dart';
 
 /// Internal terminal-ownership seam for theme-managed presentation.
@@ -92,6 +93,12 @@ final class SharedTerminalReader {
             if (flushEscapeOnEnd && _buffer == '\x1b') {
               _emit('\x1b');
               _buffer = '';
+            } else if (_buffer.startsWith(oscIntroducer)) {
+              // EOF is the last point where an unterminated OSC frame can be
+              // represented without corrupting it into a bare Escape key and
+              // editable payload bytes. It remains one unknown control frame.
+              _emit(_buffer);
+              _buffer = '';
             }
             _controller.close();
           },
@@ -129,40 +136,47 @@ final class SharedTerminalReader {
     if (waiting == null) return;
     _backgroundWait = null;
     waiting.timer.cancel();
-    if (result == null) {
-      // A partial reply is input, never a lost keystroke, when the bound ends.
-      final held = _buffer;
-      _buffer = '';
-      _emitRaw(held);
-    }
     if (!waiting.completer.isCompleted) {
       waiting.completer.complete(result ?? BackgroundQueryResult.unavailable);
-    }
-  }
-
-  void _emitRaw(String raw) {
-    for (final rune in raw.runes) {
-      _emit(String.fromCharCode(rune));
     }
   }
 
   void _parse() {
     _timer?.cancel();
     while (_buffer.isNotEmpty) {
-      if (_backgroundWait != null && _buffer.startsWith('\x1b]')) {
+      if (_buffer.startsWith(oscIntroducer)) {
         final end = oscTerminatorEnd(_buffer);
         if (end != null) {
           final raw = _buffer.substring(0, end);
           _buffer = _buffer.substring(end);
-          final result = parseOsc11BackgroundResponse(raw);
+          final result = _backgroundWait == null
+              ? null
+              : parseOsc11BackgroundResponse(raw);
           if (result == null) {
-            _emitRaw(raw);
+            // OSC frames are terminal control input, not editable text. Keep
+            // the frame atomic so family decoding can ignore it as one
+            // unknown sequence instead of seeing its leading escape byte as
+            // the Escape key and its payload as typed text.
+            _emit(raw);
           } else {
             _finishBackground(result);
           }
           continue;
         }
-        if (isOsc11BackgroundPrefix(_buffer)) return;
+        if (_buffer.length >= oscFrameLengthLimit) {
+          // Emit the bounded segment atomically, then release the rest to
+          // normal decoding: fail-open recovery favors prompt liveness over
+          // overlong malformed-tail fidelity.
+          final end = oscFrameRecoveryEnd(_buffer);
+          final raw = _buffer.substring(0, end);
+          _buffer = _buffer.substring(end);
+          _emit(raw);
+          continue;
+        }
+        // OSC sequences can fracture across transport reads just like CSI
+        // sequences. Keep an unterminated frame out of key decoding; bytes
+        // after it are byte-for-byte part of the frame until BEL or ST.
+        return;
       }
       if (_discardPaste) {
         final end = _buffer.indexOf('\x1b[201~');
