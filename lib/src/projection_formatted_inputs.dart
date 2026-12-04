@@ -516,14 +516,14 @@ final class ProjectionColorInput {
   }
 
   /// The single-line editing blueprint this family composes. The cue,
-  /// validation message, format help and live preview hook are the exact
-  /// task contract the pre-migration component constructed.
+  /// validation message, format help and live preview hook are the task
+  /// contract this component constructs.
   ProjectionTextInput textInput() => ProjectionTextInput(
     '$label (CSS sRGB color: hex, RGB, HSL, or static name).',
     required: required,
     initialValue: initialValue,
     validate: (value) =>
-        value.isEmpty && !required || parseSRGBColor(value) != null ? null : 'Enter a valid sRGB color: hex, static name, or literal RGB/HSL. RGB channels must be 0-255 or 0-100%; HSL saturation and lightness 0-100%; alpha 0-1 or 0-100%. Use at most 12 digits per number; expressions and other color spaces are not supported.',
+        value.isEmpty && !required || parseSRGBColor(value) != null ? null : 'Enter a valid sRGB color: hex like #ff0000, rgb()/hsl() like hsl(200 50% 50%), or a static name like red. RGB channels must be 0-255 or 0-100%; HSL saturation and lightness 0-100%; alpha 0-1 or 0-100%. Use at most 12 digits per number; expressions and other color spaces are not supported.',
     preview: (draft) {
       final report = previewRows(draft);
       return TextInputPreview(
@@ -532,7 +532,8 @@ final class ProjectionColorInput {
       );
     },
     supplementaryHelp: [
-      'Color format: CSS Color 4 sRGB #RGB, #RGBA, #RRGGBB, #RRGGBBAA, literal RGB/HSL, and static names. Alpha is last, hue wraps modulo 360 degrees, and ASCII decimals use at most 12 digits. Expressions and other colour spaces are not supported.',
+      'Color format: CSS Color 4 sRGB #RGB, #RGBA, #RRGGBB, #RRGGBBAA, rgb()/hsl() functions, and static names. Examples: #ff0000, rgb(255 0 0), rgb(255, 0, 0, 0.5), hsl(200 50% 50%), hsla(200deg, 50%, 50%, 0.5), red, transparent.',
+      'Alpha is last (0-1 or 0-100%); hue accepts deg, grad, rad or turn and wraps modulo 360 degrees; RGB channels are 0-255 or 0-100%; HSL saturation and lightness are 0-100%. ASCII decimals use at most 12 digits. Expressions and other colour spaces are not supported.',
       ...supplementaryHelp,
     ],
   );
