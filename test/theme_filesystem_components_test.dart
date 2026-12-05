@@ -864,11 +864,17 @@ final class _AnswersPerListen extends Stream<String> {
 }
 
 Future<void> _waitUntil(bool Function() predicate) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (predicate()) return;
-    await Future<void>.delayed(Duration.zero);
+  // Wall-clock bounded rather than iteration bounded: two hundred event-loop
+  // turns elapse in a few milliseconds on an uncontended loop, which is not
+  // enough wall time for prompt-startup directory IO on slower or virtualized
+  // hosts.
+  final elapsed = Stopwatch()..start();
+  while (!predicate()) {
+    if (elapsed.elapsedMilliseconds > 10000) {
+      fail('condition was not met before the test deadline');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 1));
   }
-  fail('condition was not met before the test deadline');
 }
 
 final _richProfile = OutputProfile(
