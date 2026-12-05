@@ -121,8 +121,8 @@ final class ProjectionCronInput {
 
   String reviewHelp({required bool linear}) {
     final controls = linear
-        ? r'/preview computes the bounded matching preview, /edit returns to the expression and /submit accepts the retained expression; a /cancel during a preview stops only that preview, and a second /cancel ends the prompt. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.'
-        : 'The actions are Edit, Preview and Submit; Tab or Shift-Tab changes the focused action, Enter activates it and the focused action is announced after every change. Preview is interruptible with Ctrl+C; Escape cancels an active preview first, then the prompt, and Ctrl+C interrupts from any layer.';
+        ? r'/preview computes the bounded matching preview and /submit accepts the retained expression; Escape returns to the expression. A /cancel during a preview stops only that preview, and a second /cancel ends the prompt. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.'
+        : 'The actions are Edit, Preview and Submit; Tab or Shift-Tab changes the focused action, Enter activates it and the focused action is announced after every change. Preview is interruptible with Ctrl+C; Escape returns to the expression, and Ctrl+C interrupts from any layer.';
     return _withSupplementary(
       'Help: Reviewing the retained expression for the ${profile.name} '
       'profile, $_fieldShape. $controls Field order: $_fieldMap. $_dayRules '
@@ -423,7 +423,14 @@ final class ProjectionCronInput {
           return (action: 'interrupt', value: '');
         }
         if (key == PromptSurfaceKey.escape) {
-          if (!help) return (action: 'cancel', value: '');
+          if (!help) {
+            // Escape is the way back: in the review stage it returns to
+            // entry without accepting; in the entry stage it cancels.
+            if (stage == CronProjectionStage.review) {
+              return (action: 'review-edit', value: '');
+            }
+            return (action: 'cancel', value: '');
+          }
           help = false;
           emit();
           continue;
@@ -800,7 +807,7 @@ final class ProjectionCronInput {
         stage: CronProjectionStage.entry,
         openingNotices: [
           '$label. ${profile.name} profile. Expression limit $maxExpressionLength UTF-16 code units.',
-          'Enter an expression, then /preview, /edit or /submit; /cancel cancels. /help opens help.',
+          'Enter an expression, then /preview or /submit in review; Escape returns to entry. /cancel cancels. /help opens help.',
         ],
       ),
     );
@@ -1120,7 +1127,7 @@ final class ProjectionCronInput {
     }
 
     stageNotice(
-      'Review: $draft. /preview, /edit, or /submit${linear ? '; /help opens help or /cancel cancels' : ''}.',
+      'Review: $draft. /preview or /submit; Escape returns to entry${linear ? '; /help opens help or /cancel cancels' : ''}.',
     );
     var focus = 0;
     const actions = ['Edit', 'Preview', 'Submit'];
@@ -1144,8 +1151,7 @@ final class ProjectionCronInput {
       if (action.action == 'cancel') return Cancelled();
       if (action.action == 'interrupt') return Interrupted();
       if (action.action == 'eof') return InputEnded();
-      if (action.action == 'review-edit' ||
-          (action.action == 'command' && action.value == '/edit')) {
+      if (action.action == 'review-edit') {
         return null;
       }
       if (action.action == 'review-submit' ||
@@ -1165,7 +1171,7 @@ final class ProjectionCronInput {
         if (!linear) stageNotice('Review action: ${actions[focus]}.');
         continue;
       }
-      stageNotice('Use /preview, /edit, or /submit.');
+      stageNotice('Use /preview or /submit, or press Escape to return.');
     }
   }
 
@@ -1187,7 +1193,7 @@ final class ProjectionCronInput {
         '',
         stage: CronProjectionStage.review,
         reviewDraft: draft,
-        extraCommands: const {'/preview', '/edit', '/submit'},
+        extraCommands: const {'/preview', '/submit'},
         helpText: reviewHelp(linear: false),
         linearHelpText: reviewHelp(linear: true),
       );
@@ -1292,7 +1298,7 @@ final class ProjectionCronInput {
           }
         }
         if (key == PromptSurfaceKey.escape) {
-          if (!help) return (action: 'cancel', value: '');
+          if (!help) return (action: 'review-edit', value: '');
           help = false;
           emit();
           continue;
@@ -1310,7 +1316,7 @@ final class ProjectionCronInput {
           if (!provenance.contains(true)) {
             if (text == '/help') {
               final body =
-                  '${reviewHelp(linear: true)} Exact commands: /preview, /edit, /submit, /help and /cancel. Quote a command with a backslash; double a leading backslash.';
+                  '${reviewHelp(linear: true)} Exact commands: /preview, /submit, /help and /cancel. Quote a command with a backslash; double a leading backslash.';
               chars = ''.characters.toList();
               provenance = <bool>[];
               pos = 0;
@@ -1318,7 +1324,7 @@ final class ProjectionCronInput {
               continue;
             }
             if (text == '/cancel') return (action: 'cancel', value: '');
-            if (const {'/preview', '/edit', '/submit'}.contains(text)) {
+            if (const {'/preview', '/submit'}.contains(text)) {
               return (action: 'command', value: text);
             }
             if (text.startsWith(r'\\') ||
@@ -1327,7 +1333,6 @@ final class ProjectionCronInput {
                       '/cancel',
                       '/help',
                       '/preview',
-                      '/edit',
                       '/submit',
                     }.contains(text.substring(1))))) {
               text = text.substring(1);

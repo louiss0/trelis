@@ -46,13 +46,13 @@ final class ProjectionSecretInput {
   final List<String> supplementaryHelp;
 
   static const _entryHelp =
-      'Help: Enter opens Password actions. Use the listed submit, edit, clear, help or cancel action after entry. F1 opens this help without treating secret text as a command.';
+      'Help: Enter opens Password actions. Use the listed submit, clear, help or cancel action after entry; Escape reopens the secret. F1 opens this help without treating secret text as a command.';
   static const _actionHelp =
-      'Help: submit validates; edit reopens the secret; clear starts empty; cancel ends the prompt.';
+      'Help: submit validates; clear starts empty; cancel ends the prompt; Escape reopens the secret.';
   static const _actionGuidance =
-      'Submit validates; edit reopens the secret; clear starts empty; cancel ends the prompt.';
+      'Submit validates; clear starts empty; cancel ends the prompt; Escape reopens the secret.';
   static const _validationFailure =
-      'Secret does not satisfy the requirements. Choose edit or clear and try again.';
+      'Secret does not satisfy the requirements. Press Escape to correct it or clear to start empty.';
   static const _actionWarning = 'Choose one of the listed actions.';
 
   Future<PromptResult<String>> prompt(PromptSurface surface) async {
@@ -180,6 +180,18 @@ final class ProjectionSecretInput {
           emit();
           continue;
         }
+        // Escape is the way back: in the action route it reopens the secret
+        // with the draft retained; in the entry phase it cancels.
+        if (phase == SecretInputPhase.action) {
+          phase = SecretInputPhase.entry;
+          actionChars = <String>[];
+          actionCaret = 0;
+          emit(
+            submission: const SecretInputSubmission(SecretInputPhase.entry),
+            echoSecret: true,
+          );
+          continue;
+        }
         return Cancelled<String>();
       }
       if (key == PromptSurfaceKey.help) {
@@ -232,10 +244,6 @@ final class ProjectionSecretInput {
             }
             emit(submission: submission);
             return Accepted<String>(value);
-          case 'edit':
-            phase = SecretInputPhase.entry;
-            emit(submission: submission, echoSecret: true);
-            continue;
           case 'clear':
             chars = <String>[];
             caret = 0;

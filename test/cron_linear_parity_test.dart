@@ -213,28 +213,31 @@ void main() {
   });
 
   group('linear review with a configured preview', () {
-    test('quartz review accepts /preview, /edit and /submit', () async {
-      final output = StringBuffer();
-      final result =
-          await projectionCronInput(
-            'Schedule',
-            profile: CronProfile.quartz,
-            preview: _config(),
-          ).prompt(
-            source: ScriptedInput(
-              // /preview computes, /edit returns to the retained entry draft,
-              // Enter reviews it again and /submit accepts.
-              Stream.value('0 0 12 ? * MON\r/preview\r/edit\r\r/submit\r'),
-              output,
-            ),
-            mode: PromptMode.linear,
-          );
-      expect(
-        (result as Accepted<CronExpression>).value.expression,
-        '0 0 12 ? * MON',
-      );
-      expect(output.toString(), contains('Matching preview:'));
-    });
+    test(
+      'quartz review accepts /preview and /submit; Escape returns',
+      () async {
+        final output = StringBuffer();
+        final result =
+            await projectionCronInput(
+              'Schedule',
+              profile: CronProfile.quartz,
+              preview: _config(),
+            ).prompt(
+              source: ScriptedInput(
+                // /preview computes, Escape returns to the retained entry
+                // draft, Enter reviews it again and /submit accepts.
+                Stream.value('0 0 12 ? * MON\r/preview\r\x1b\r/submit\r'),
+                output,
+              ),
+              mode: PromptMode.linear,
+            );
+        expect(
+          (result as Accepted<CronExpression>).value.expression,
+          '0 0 12 ? * MON',
+        );
+        expect(output.toString(), contains('Matching preview:'));
+      },
+    );
 
     test('an invalid draft is retained and corrected before review', () async {
       final output = StringBuffer();
@@ -281,7 +284,10 @@ void main() {
         (result as Accepted<CronExpression>).value.expression,
         '* * * * *',
       );
-      expect(output.toString(), contains('Use /preview, /edit, or /submit.'));
+      expect(
+        output.toString(),
+        contains('Use /preview or /submit, or press Escape to return.'),
+      );
     });
 
     test(

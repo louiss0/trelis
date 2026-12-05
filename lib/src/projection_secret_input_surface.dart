@@ -249,7 +249,7 @@ final class ProjectionSecretInputSessionAdapter implements PromptSurface {
       if (projection.actionPrompt) {
         _workflowSpine?.hint(
           runtime.output,
-          'Actions: submit, edit, clear, help, cancel. /help and /cancel are also available. Enter an action:',
+          'Actions: submit, clear, help, cancel. Escape reopens the secret. /help and /cancel are also available. Enter an action:',
           foreground: colors.foreground,
           suppressInScreenReader: false,
         );

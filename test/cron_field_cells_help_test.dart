@@ -243,7 +243,7 @@ void main() {
       );
       final text = _unwrapped(output.toString());
       expect(text, contains('/preview'));
-      expect(text, contains('/edit'));
+      expect(text, contains('Escape returns'));
       expect(text, contains('/submit'));
       expect(text, contains('Field order:'));
       expect(text, contains('Etc/UTC'));

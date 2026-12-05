@@ -146,45 +146,47 @@ void main() {
       expect(notice.text.value, contains('4096'));
     });
 
-    test('action routing: edit retains, clear discards, cancel ends', () async {
-      final surface = _FakeSurface([
-        const PromptTextEvent('a'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('edit'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('b'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('submit'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-      ]);
-      final result = await ProjectionSecretInput('Password').prompt(surface);
-      expect((result as Accepted<String>).value, 'ab');
+    test(
+      'action routing: Escape retains, clear discards, cancel ends',
+      () async {
+        final surface = _FakeSurface([
+          const PromptTextEvent('a'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptKeyEvent(PromptSurfaceKey.escape),
+          const PromptTextEvent('b'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptTextEvent('submit'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+        final result = await ProjectionSecretInput('Password').prompt(surface);
+        expect((result as Accepted<String>).value, 'ab');
 
-      final cleared = _FakeSurface([
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('clear'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('new'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('submit'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-      ]);
-      final clearedResult = await ProjectionSecretInput(
-        'Password',
-        initialValue: 'old',
-      ).prompt(cleared);
-      expect((clearedResult as Accepted<String>).value, 'new');
+        final cleared = _FakeSurface([
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptTextEvent('clear'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptTextEvent('new'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptTextEvent('submit'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+        final clearedResult = await ProjectionSecretInput(
+          'Password',
+          initialValue: 'old',
+        ).prompt(cleared);
+        expect((clearedResult as Accepted<String>).value, 'new');
 
-      final cancelled = _FakeSurface([
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-        const PromptTextEvent('cancel'),
-        const PromptKeyEvent(PromptSurfaceKey.enter),
-      ]);
-      expect(
-        await ProjectionSecretInput('Password').prompt(cancelled),
-        isA<Cancelled<String>>(),
-      );
-    });
+        final cancelled = _FakeSurface([
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptTextEvent('cancel'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+        expect(
+          await ProjectionSecretInput('Password').prompt(cancelled),
+          isA<Cancelled<String>>(),
+        );
+      },
+    );
 
     test(
       'slash commands are actions in the route but literal in entry',
@@ -241,8 +243,7 @@ void main() {
           const PromptKeyEvent(PromptSurfaceKey.enter),
           const PromptTextEvent('submit'),
           const PromptKeyEvent(PromptSurfaceKey.enter),
-          const PromptTextEvent('edit'),
-          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptKeyEvent(PromptSurfaceKey.escape),
           const PromptTextEvent('y'),
           const PromptKeyEvent(PromptSurfaceKey.enter),
           const PromptTextEvent('submit'),
@@ -259,7 +260,7 @@ void main() {
             .single;
         expect(failure.kind, SecretInputNoticeKind.validationFailure);
         expect(failure.text.value, isNot(contains('leak')));
-        // The edit route retained the draft: x then y accepted as xy.
+        // The Escape route retained the draft: x then y accepted as xy.
         expect(canary, isNot(contains('xy')));
       },
     );

@@ -8,7 +8,7 @@ void main() {
   test('default remains editable after review', () async {
     final out = StringBuffer();
     final value = await promptProjectionDateInputFixture(
-      Stream.value('\r/edit\r\x7f\x7f\x7f\x7f2020\r/submit\r'),
+      Stream.value('\r\x1b\x7f\x7f\x7f\x7f2020\r/submit\r'),
       out,
       label: 'Date',
       order: DateFieldOrder.dayMonthYear,

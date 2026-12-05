@@ -184,7 +184,7 @@ void main() {
     );
 
     test(
-      'Escape outside a preview still cancels the rich review prompt',
+      'Escape outside a preview returns to entry before root cancellation',
       () async {
         final input = StreamController<String>();
         addTearDown(input.close);
@@ -207,8 +207,9 @@ void main() {
           () => output.toString().contains('Review action: Edit.'),
           'the review stage announcement',
         );
-        // No preview is in flight: Escape reaches the review editor and
-        // cancels the whole prompt.
+        // No preview is in flight: the first Escape returns to the entry
+        // stage and the second cancels the whole prompt.
+        input.add('\x1b');
         input.add('\x1b');
         expect(
           await result.timeout(const Duration(seconds: 5)),

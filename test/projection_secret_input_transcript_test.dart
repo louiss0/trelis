@@ -92,7 +92,7 @@ void main() {
         final transcript = TextInputTranscript();
 
         await run(
-          'x\rsubmit\redit\ry\rsubmit\r',
+          'x\rsubmit\r\x1by\rsubmit\r',
           transcript,
           validate: (v) => v == 'xy' ? null : 'canary: $canary',
         );
@@ -150,7 +150,7 @@ void main() {
         final output = StringBuffer();
 
         final result = await run(
-          '$canary\x1bOP\x1b\redit\rx\rsubmit\r',
+          '$canary\x1bOP\x1b\r\x1bx\rsubmit\r',
           transcript,
           initialValue: 'zzq',
           mask: true,

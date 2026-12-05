@@ -112,6 +112,8 @@ void main() {
         const PromptKeyEvent(PromptSurfaceKey.enter),
         const PromptTextEvent('/submit', paste: true),
         const PromptKeyEvent(PromptSurfaceKey.enter),
+        // The first Escape returns to entry; the second cancels.
+        const PromptKeyEvent(PromptSurfaceKey.escape),
         const PromptKeyEvent(PromptSurfaceKey.escape),
       ], interaction: PromptSurfaceInteraction.linear);
 
@@ -123,7 +125,10 @@ void main() {
       );
       expect(literal.submission?.value, '/submit');
       expect(literal.submission?.isLiteral, isTrue);
-      expect(literal.validation?.value, 'Use /submit or /edit.');
+      expect(
+        literal.validation?.value,
+        'Use /submit, or press Escape to return.',
+      );
     });
 
     test(

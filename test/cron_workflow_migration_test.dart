@@ -250,7 +250,7 @@ void main() {
     final text = _unwrapped(output.toString());
     expect(text, contains('Help: Reviewing the retained expression'));
     expect(text, contains('/preview'));
-    expect(text, contains('/edit'));
+    expect(text, contains('Escape returns'));
     expect(text, contains('/submit'));
     expect(text, contains('not scheduler execution'));
   });
@@ -385,13 +385,13 @@ void main() {
           preview: _config(),
         ).prompt(
           source: ScriptedInput(
-            Stream.value('* * * * *\r/edit\r\r/submit\r'),
+            Stream.value('* * * * *\r\x1b\r/submit\r'),
             linearOutput,
           ),
           mode: PromptMode.linear,
         );
     expect((linear as Accepted<CronExpression>).value.expression, '* * * * *');
-    // /edit returns to the entry stage, which keeps the retained draft and
+    // Escape returns to the entry stage, which keeps the retained draft and
     // submits it again on Enter before /submit accepts it.
     expect(
       _unwrapped(linearOutput.toString()),

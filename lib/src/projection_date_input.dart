@@ -202,11 +202,11 @@ final class ProjectionDateInput {
         '${calendar.name} calendar, $formatDescription, ASCII and ${digits.name} digits; a four-digit year and one or two digit month and day. One numeric field at a time; incomplete fields remain drafts until review.';
     if (linear) {
       return review
-          ? 'Help: Review. /submit accepts the reviewed date, /edit returns to the entry, /cancel cancels; exact /help and /cancel are commands and a quoted command is literal. $common'
-          : 'Help: Entering a date. Exact /help and /cancel are commands; quote a command with a backslash. Write the whole date, then review it with /submit or return with /edit. $common';
+          ? 'Help: Review. /submit accepts the reviewed date, Escape returns to the entry, /cancel cancels; exact /help and /cancel are commands and a quoted command is literal. $common'
+          : 'Help: Entering a date. Exact /help and /cancel are commands; quote a command with a backslash. Write the whole date, then review it with /submit; Escape returns from review. $common';
     }
     return review
-        ? 'Help: Review. /submit accepts the reviewed date, /edit returns to the fields, Tab or Ctrl+B changes the review action and Enter activates it; Escape cancels and Ctrl+C interrupts. $common'
+        ? 'Help: Review. /submit accepts the reviewed date, Tab or Ctrl+B changes the review action and Enter activates it; Escape returns to the fields and Ctrl+C interrupts. $common'
         : 'Help: Editing the ${field ?? 'focused'} field. Tab or slash moves forward, Shift-Tab or Ctrl+B moves back, Up/Down adjusts only the focused field without carry, Enter advances or reviews. Escape cancels and Ctrl+C interrupts. $common';
   }
 
@@ -438,6 +438,16 @@ final class ProjectionDateInput {
           }
           continue;
         }
+        if (inReview) {
+          // Escape is the way back: review returns to entry with the
+          // accepted draft restored; cancellation is one more Escape away
+          // in the entry stage.
+          inReview = false;
+          validDate = null;
+          entry.replace(acceptedDraft, pasteProvenance: acceptedPaste);
+          emitEntry();
+          continue;
+        }
         return Cancelled<CivilDate>();
       }
       if (key == PromptSurfaceKey.help) {
@@ -463,14 +473,14 @@ final class ProjectionDateInput {
 
       if (key == PromptSurfaceKey.enter) {
         final editor = inReview ? reviewEditor : entry;
-        final extra = inReview ? const {'/submit', '/edit'} : const <String>{};
+        final extra = inReview ? const {'/submit'} : const <String>{};
         final commanded = _commanded(editor, extra);
         final command = commanded.command;
         if (command == '/cancel') return Cancelled<CivilDate>();
         if (command == '/help') {
           final component = help(linear: true, review: inReview);
           final text = inReview
-              ? '$component Exact commands: /submit, /edit, /help and /cancel. Quote a command with a backslash; double a leading backslash.'
+              ? '$component Exact commands: /submit, /help and /cancel. Quote a command with a backslash; double a leading backslash.'
               : component;
           if (inReview) {
             reviewEditor.clear();
@@ -489,13 +499,6 @@ final class ProjectionDateInput {
           );
           emitReview(submission: submission);
           return Accepted<CivilDate>(validDate!);
-        }
-        if (inReview && command == '/edit') {
-          inReview = false;
-          validDate = null;
-          entry.replace(acceptedDraft, pasteProvenance: acceptedPaste);
-          emitEntry();
-          continue;
         }
 
         final submission = DateInputSubmission(
@@ -522,7 +525,10 @@ final class ProjectionDateInput {
           continue;
         }
         reviewEditor.clear();
-        emitReview(validation: 'Use /submit or /edit.', submission: submission);
+        emitReview(
+          validation: 'Use /submit, or press Escape to return.',
+          submission: submission,
+        );
         continue;
       }
 
@@ -894,6 +900,10 @@ final class ProjectionDateInput {
           }
           continue;
         }
+        if (inReview) {
+          returnToEntry();
+          continue;
+        }
         return Cancelled<CivilDate>();
       }
       if (key == PromptSurfaceKey.help) {
@@ -937,10 +947,7 @@ final class ProjectionDateInput {
           continue;
         }
         if (key == PromptSurfaceKey.enter) {
-          final commanded = _commanded(reviewEditor, const {
-            '/submit',
-            '/edit',
-          });
+          final commanded = _commanded(reviewEditor, const {'/submit'});
           final command = commanded.command;
           if (command == '/cancel') return Cancelled<CivilDate>();
           if (command == '/help') {
@@ -949,7 +956,7 @@ final class ProjectionDateInput {
             emitReview(
               cycle: DateInputCycle.fieldEdit,
               helpLines: [
-                '$component Exact commands: /submit, /edit, /help and /cancel. Quote a command with a backslash; double a leading backslash.',
+                '$component Exact commands: /submit, /help and /cancel. Quote a command with a backslash; double a leading backslash.',
               ],
             );
             continue;
@@ -965,10 +972,6 @@ final class ProjectionDateInput {
             );
             return Accepted<CivilDate>(validDate!);
           }
-          if (command == '/edit') {
-            returnToEntry();
-            continue;
-          }
           final submission = DateInputSubmission(
             value: commanded.text,
             isLiteral: commanded.literal,
@@ -977,7 +980,7 @@ final class ProjectionDateInput {
           reviewEditor.clear();
           emitReview(
             cycle: DateInputCycle.fieldEdit,
-            validation: 'Use /submit or /edit.',
+            validation: 'Use /submit, or press Escape to return.',
             submission: submission,
           );
           continue;

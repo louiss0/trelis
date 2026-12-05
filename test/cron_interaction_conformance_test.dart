@@ -155,6 +155,9 @@ void main() {
       await awaitOutputContains(output, 'Calculating preview');
       input.add('\x1b');
       await awaitOutputContains(output, 'Matching preview: cancelled');
+      // The first Escape after the preview returns to the entry stage; the
+      // second cancels the prompt.
+      input.add('\x1b');
       input.add('\x1b');
       expect(
         await result.timeout(const Duration(seconds: 3)),

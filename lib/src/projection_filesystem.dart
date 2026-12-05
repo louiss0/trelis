@@ -377,8 +377,8 @@ String _pathReviewHelp({
     _ => 'no target type is required',
   };
   final controls = linear
-      ? r'Enter accepts the reviewed candidate; type edit and press Enter to return to path entry without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted; enter \/help for that literal path. Escape cancels; Ctrl+C interrupts.'
-      : 'Enter accepts the reviewed candidate; type edit to return to path entry without accepting. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
+      ? r'Enter accepts the reviewed candidate; Escape returns to path entry without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted; enter \/help for that literal path. Ctrl+C interrupts.'
+      : 'Enter accepts the reviewed candidate; Escape returns to path entry without accepting. F1 opens this help; Escape dismisses help or returns from review; Ctrl+C interrupts.';
   return 'Help: PathInput review. The candidate ${DisplayText.from(candidate).value} was resolved from the captured base and is returned only after this review. $existence, $type, and nothing was opened, created or changed. Existence and type are a snapshot rather than permission, so a later filesystem operation can still fail. $controls';
 }
 
@@ -528,7 +528,7 @@ final class ProjectionPathInput {
     }) async {
       final completions = stage == FilesystemProjectionStage.entry
           ? await _pathCompletions(entry.text, capturedBase)
-          : _actionCompletions(entry.text, const ['edit']);
+          : const <FilesystemCompletionCandidate>[];
       surface.present(
         FilesystemProjection(
           label: DisplayText.from(label),
@@ -565,6 +565,16 @@ final class ProjectionPathInput {
       if (event is PromptKeyEvent && event.key == PromptSurfaceKey.escape) {
         if (helpVisible) {
           helpVisible = false;
+          await emit();
+          continue;
+        }
+        if (stage == FilesystemProjectionStage.review) {
+          // Escape is the way back: review returns to path entry with the
+          // draft restored; cancellation remains one more Escape away in
+          // the entry stage.
+          stage = FilesystemProjectionStage.entry;
+          helpVisible = false;
+          entry = _FilesystemEntry(draft, linear: linear);
           await emit();
           continue;
         }
@@ -634,7 +644,7 @@ final class ProjectionPathInput {
         await emit(
           notices: [
             FilesystemPresentationNotice(
-              'Base: $capturedBase. Resolved candidate: $reviewCandidate. Enter to accept, or type edit to correct.',
+              'Base: $capturedBase. Resolved candidate: $reviewCandidate. Enter to accept; Escape returns to correct the path.',
               kind: FilesystemNoticeKind.accent,
               closes: true,
             ),
@@ -656,16 +666,10 @@ final class ProjectionPathInput {
         await emit(submission: submission, editorVisible: false);
         return Accepted<String>(reviewCandidate);
       }
-      if (submitted.text == 'edit') {
-        stage = FilesystemProjectionStage.entry;
-        helpVisible = false;
-        entry = _FilesystemEntry(draft, linear: linear);
-        await emit(submission: submission);
-        continue;
-      }
       entry.reset('', linear: linear);
       await emit(
-        validation: 'Enter to accept, or type edit to correct.',
+        validation:
+            'Enter accepts the review; Escape returns to correct the path.',
         submission: submission,
       );
     }

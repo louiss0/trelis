@@ -29,7 +29,7 @@ void main() {
       mode: PromptMode.linear,
     );
     expect(result, isA<InputEnded>());
-    expect(out.toString(), contains('Use /submit or /edit'));
+    expect(out.toString(), contains('Use /submit, or press Escape to return'));
   });
 }
 

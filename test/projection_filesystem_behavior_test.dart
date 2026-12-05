@@ -116,6 +116,45 @@ void main() {
     });
 
     test(
+      'path input review Escape returns to entry and a second Escape cancels',
+      () async {
+        final root = await Directory.systemTemp.createTemp(
+          'projection-path-escape-',
+        );
+        addTearDown(() => root.delete(recursive: true));
+        await File(path.join(root.path, 'alpha.txt')).writeAsString('data');
+        // _line's Enter opens the review; the first Escape returns to
+        // entry and the second cancels.
+        final surface = _FakeSurface([
+          ..._line('alpha.txt'),
+          const PromptKeyEvent(PromptSurfaceKey.escape),
+          const PromptKeyEvent(PromptSurfaceKey.escape),
+        ], interaction: PromptSurfaceInteraction.linear);
+
+        final result = await ProjectionPathInput(
+          'Path',
+          base: root.path,
+        ).prompt(surface);
+
+        expect(result, isA<Cancelled<String>>());
+        final reviewIndex = surface.projections.indexWhere(
+          (projection) => projection.stage == FilesystemProjectionStage.review,
+        );
+        expect(reviewIndex, isNonNegative);
+        // Escape returned to the entry stage before the prompt cancelled.
+        expect(
+          surface.projections
+              .skip(reviewIndex + 1)
+              .any(
+                (projection) =>
+                    projection.stage == FilesystemProjectionStage.entry,
+              ),
+          isTrue,
+        );
+      },
+    );
+
+    test(
       'dot-led completion exposes hidden paths without showing them by default',
       () async {
         final root = await Directory.systemTemp.createTemp(
