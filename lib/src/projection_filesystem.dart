@@ -887,8 +887,8 @@ final class _FilesystemBrowser {
         ? 'the candidate'
         : 'the candidate ${DisplayText.from(candidates.first).value}';
     final controls = linear
-        ? r'Enter accepts the reviewed selection; type edit and press Enter to return to the listing without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted. Escape cancels; Ctrl+C interrupts.'
-        : 'Enter accepts the reviewed selection; type edit to return to the listing without accepting. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
+        ? r'Enter accepts the reviewed selection; Escape returns to the listing without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted. Ctrl+C interrupts.'
+        : 'Enter accepts the reviewed selection; Escape returns to the listing without accepting. F1 opens this help; Escape dismisses help or returns from review; Ctrl+C interrupts.';
     return 'Help: $component review. $what ${multi ? 'are' : 'is'} returned only when every path is still an existing file at acceptance${multi
         ? ''
         : target == 'directory'
@@ -1107,8 +1107,8 @@ final class _FilesystemBrowser {
         notices: [
           FilesystemPresentationNotice(
             multi
-                ? 'Review ${candidates.length} selected file${candidates.length == 1 ? '' : 's'}.$listing Enter to accept, or type edit to return.'
-                : 'Choose ${candidates.first}. Enter to accept, or type edit to return.',
+                ? 'Review ${candidates.length} selected file${candidates.length == 1 ? '' : 's'}.$listing Enter to accept; Escape returns to the listing.'
+                : 'Choose ${candidates.first}. Enter to accept; Escape returns to the listing.',
             kind: FilesystemNoticeKind.accent,
             closes: true,
           ),
@@ -1294,16 +1294,9 @@ final class _FilesystemBrowser {
         await emit(redrawBrowsing: true);
         return null;
       }
-      if (submitted.text == 'edit') {
-        stage = FilesystemProjectionStage.browse;
-        reviewEntry = _FilesystemEntry('', linear: linear);
-        await relist();
-        await emit(submission: submission, redrawBrowsing: true);
-        return null;
-      }
       reviewEntry.reset('', linear: linear);
       await emit(
-        validation: 'Enter to accept, or type edit to return.',
+        validation: 'Enter accepts the review; Escape returns to the listing.',
         submission: submission,
       );
       return null;
@@ -1347,8 +1340,9 @@ final class _FilesystemBrowser {
             if (focus >= 0 && focus < listing.entries.length - 1) focus++;
             await emit(redrawBrowsing: true);
           case PromptSurfaceKey.pageUp:
-            if (focus > 0)
+            if (focus > 0) {
               focus = focus - _pageSize < 0 ? 0 : focus - _pageSize;
+            }
             await emit(redrawBrowsing: true);
           case PromptSurfaceKey.pageDown:
             if (focus >= 0 && focus < listing.entries.length - 1) {
@@ -1527,6 +1521,16 @@ final class _FilesystemBrowser {
         if (!linear && commandLine != null) {
           commandLine = null;
           typeAhead = '';
+          await emit(redrawBrowsing: true);
+          continue;
+        }
+        if (stage == FilesystemProjectionStage.review) {
+          // Escape is the way back: review returns to the same listing
+          // without accepting; cancellation remains one more Escape away in
+          // the browsing stage.
+          stage = FilesystemProjectionStage.browse;
+          reviewEntry = _FilesystemEntry('', linear: linear);
+          await relist();
           await emit(redrawBrowsing: true);
           continue;
         }

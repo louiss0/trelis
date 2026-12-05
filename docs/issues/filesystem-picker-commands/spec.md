@@ -47,10 +47,13 @@ keeps one mental model across pickers.
 
 ### Review
 
-- Single pickers: unchanged — the candidate is re-inspected, bare Enter
-  accepts, `edit` returns to the same listing.
+- Single pickers: the candidate is re-inspected, bare Enter accepts, and
+  Escape returns to the same listing without accepting. There is no `edit`
+  command; cancellation is one more Escape away in the browsing stage.
 - filesPicker: acceptance re-inspects every path and blocks submission with
   a warning naming the failures when any path vanished or changed type.
+- Review Escape semantics apply to every picker: Escape in review returns to
+  browsing, Escape in browsing cancels.
 
 ### API
 

@@ -764,6 +764,117 @@ void main() {
       },
     );
 
+    test(
+      'escape during review returns to the listing without accepting',
+      () async {
+        final root = await Directory.systemTemp.createTemp(
+          'projection-escreview-',
+        );
+        addTearDown(() => root.delete(recursive: true));
+        await File(path.join(root.path, 'alpha.txt')).writeAsString('data');
+        final surface = _FakeSurface(const [
+          PromptKeyEvent(PromptSurfaceKey.enter),
+          PromptKeyEvent(PromptSurfaceKey.escape),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+          PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+
+        final result = await ProjectionFilesystemPicker(
+          'File',
+          base: root.path,
+          target: 'file',
+        ).prompt(surface);
+
+        expect(
+          (result as Accepted<String>).value,
+          path.join(root.path, 'alpha.txt'),
+        );
+        // After the first Enter the review is open; Escape returns to browse,
+        // and a further Escape would cancel rather than accept.
+        expect(
+          surface.projections.any(
+            (projection) =>
+                projection.stage == FilesystemProjectionStage.review,
+          ),
+          isTrue,
+        );
+        final reviewIndex = surface.projections.indexWhere(
+          (projection) => projection.stage == FilesystemProjectionStage.review,
+        );
+        expect(
+          surface.projections
+              .skip(reviewIndex + 1)
+              .any(
+                (projection) =>
+                    projection.stage == FilesystemProjectionStage.browse &&
+                    projection.redrawBrowsing,
+              ),
+          isTrue,
+        );
+      },
+    );
+
+    test('escape during review then escape again cancels the picker', () async {
+      final root = await Directory.systemTemp.createTemp(
+        'projection-esccancel-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      await File(path.join(root.path, 'alpha.txt')).writeAsString('data');
+      final surface = _FakeSurface(const [
+        PromptKeyEvent(PromptSurfaceKey.enter),
+        PromptKeyEvent(PromptSurfaceKey.escape),
+        PromptKeyEvent(PromptSurfaceKey.escape),
+      ]);
+
+      final result = await ProjectionFilesystemPicker(
+        'File',
+        base: root.path,
+        target: 'file',
+      ).prompt(surface);
+
+      expect(result, isA<Cancelled<String>>());
+    });
+
+    test(
+      'typed review text no longer returns through an edit command',
+      () async {
+        final root = await Directory.systemTemp.createTemp(
+          'projection-noedit-',
+        );
+        addTearDown(() => root.delete(recursive: true));
+        await File(path.join(root.path, 'alpha.txt')).writeAsString('data');
+        final surface = _FakeSurface([
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptTextEvent('e'),
+          const PromptTextEvent('d'),
+          const PromptTextEvent('i'),
+          const PromptTextEvent('t'),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+          const PromptKeyEvent(PromptSurfaceKey.enter),
+        ]);
+
+        final result = await ProjectionFilesystemPicker(
+          'File',
+          base: root.path,
+          target: 'file',
+        ).prompt(surface);
+
+        // Typing edit no longer navigates: it is unknown review input, and the
+        // following bare Enter still accepts the candidate.
+        expect(
+          (result as Accepted<String>).value,
+          path.join(root.path, 'alpha.txt'),
+        );
+        expect(
+          surface.projections.any(
+            (projection) =>
+                projection.validation?.value.contains('Escape returns') == true,
+          ),
+          isTrue,
+        );
+      },
+    );
+
     test('constructor validation preserves path and picker contracts', () {
       expect(
         () => ProjectionPathInput(' ', base: Directory.current.path),
