@@ -889,7 +889,11 @@ final class _FilesystemBrowser {
     final controls = linear
         ? r'Enter accepts the reviewed selection; type edit and press Enter to return to the listing without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted. Escape cancels; Ctrl+C interrupts.'
         : 'Enter accepts the reviewed selection; type edit to return to the listing without accepting. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
-    return 'Help: $component review. $what ${multi ? 'are' : 'is'} returned only when every path is still an existing file at acceptance${multi ? '' : target == 'directory' ? ' time; for a directory candidate the target must still be a directory' : ''}. Nothing was created, opened for reading or changed, and the result is a snapshot rather than permission, so later filesystem operations can still fail. $controls';
+    return 'Help: $component review. $what ${multi ? 'are' : 'is'} returned only when every path is still an existing file at acceptance${multi
+        ? ''
+        : target == 'directory'
+        ? ' time; for a directory candidate the target must still be a directory'
+        : ''}. Nothing was created, opened for reading or changed, and the result is a snapshot rather than permission, so later filesystem operations can still fail. $controls';
   }
 
   Future<PromptResult<List<String>>> run(PromptSurface surface) async {
@@ -1035,9 +1039,7 @@ final class _FilesystemBrowser {
         return false;
       }
       try {
-        final resolved = await Directory(
-          entry.path,
-        ).resolveSymbolicLinks();
+        final resolved = await Directory(entry.path).resolveSymbolicLinks();
         var ancestor = await Directory(current).resolveSymbolicLinks();
         var cycle = false;
         while (true) {
@@ -1144,7 +1146,9 @@ final class _FilesystemBrowser {
         return;
       }
       if (target == 'directory') {
-        await notice('Cannot choose ${entry.path}: target must be a directory.');
+        await notice(
+          'Cannot choose ${entry.path}: target must be a directory.',
+        );
         return;
       }
       await startReview([entry.path]);
@@ -1211,7 +1215,9 @@ final class _FilesystemBrowser {
       final count = listing.entries.length;
       for (var offset = 1; offset <= count; offset++) {
         final index = (focus + offset) % count;
-        if (path.basename(listing.entries[index].path).toLowerCase()
+        if (path
+            .basename(listing.entries[index].path)
+            .toLowerCase()
             .startsWith(lower)) {
           focus = index;
           return;
@@ -1341,7 +1347,8 @@ final class _FilesystemBrowser {
             if (focus >= 0 && focus < listing.entries.length - 1) focus++;
             await emit(redrawBrowsing: true);
           case PromptSurfaceKey.pageUp:
-            if (focus > 0) focus = focus - _pageSize < 0 ? 0 : focus - _pageSize;
+            if (focus > 0)
+              focus = focus - _pageSize < 0 ? 0 : focus - _pageSize;
             await emit(redrawBrowsing: true);
           case PromptSurfaceKey.pageDown:
             if (focus >= 0 && focus < listing.entries.length - 1) {
@@ -1493,7 +1500,8 @@ final class _FilesystemBrowser {
         return null;
       }
       await emit(
-        validation: 'Unknown action or reference; listing and context retained.',
+        validation:
+            'Unknown action or reference; listing and context retained.',
         submission: submission,
       );
       return null;

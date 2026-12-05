@@ -245,7 +245,8 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
     spine.opening(
       runtime.output,
       title: '$label.',
-      body: 'Current directory: ${projection.currentDirectory}. $targetDescription.',
+      body:
+          'Current directory: ${projection.currentDirectory}. $targetDescription.',
       foreground: colors.foreground,
       bodyForeground: colors.foreground,
     );
@@ -284,11 +285,7 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
     }
     final entries = projection.entries;
     if (entries.isEmpty) {
-      spine.write(
-        runtime.output,
-        'No entries.',
-        foreground: colors.muted,
-      );
+      spine.write(runtime.output, 'No entries.', foreground: colors.muted);
       return;
     }
     final typeAhead = projection.typeAheadPrefix;
@@ -330,18 +327,15 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
         foreground: colors.muted,
         event: StageEvent.state,
       );
-      shown = entries
-          .skip(projection.page * pageSize)
-          .take(pageSize)
-          .toList();
+      shown = entries.skip(projection.page * pageSize).take(pageSize).toList();
     }
     final focusMarker = _structureAscii(profile) ? '> ' : '❯ ';
     for (final entry in shown) {
       final focused = _rich && entry.reference == focus;
       final toggle = _multi && entry.type == 'file'
           ? projection.selectedPaths.contains(entry.path)
-              ? '[x] '
-              : '[ ] '
+                ? '[x] '
+                : '[ ] '
           : '';
       spine.write(
         runtime.output,
@@ -617,7 +611,8 @@ final class ProjectionFilesystemSessionAdapter implements PromptSurface {
         // browsing state is present; the command line or review editor row is
         // painted below it. Notice-only stage transitions deliberately do not
         // repaint a stale row.
-        final browsing = _browser &&
+        final browsing =
+            _browser &&
             projection.stage == FilesystemProjectionStage.browse &&
             projection.redrawBrowsing;
         if ((editor != null && editor.visible) || browsing) {

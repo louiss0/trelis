@@ -1929,7 +1929,12 @@ final class QueryProjection<T> extends PresentationProjection {
 }
 
 /// Which filesystem-family component a projection describes.
-enum FilesystemProjectionKind { pathInput, filePicker, directoryPicker, filesPicker }
+enum FilesystemProjectionKind {
+  pathInput,
+  filePicker,
+  directoryPicker,
+  filesPicker,
+}
 
 /// The workflow stage a filesystem projection is presenting.
 enum FilesystemProjectionStage { entry, browse, review }
