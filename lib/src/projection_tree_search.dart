@@ -16,6 +16,7 @@ import 'dart:async';
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -192,11 +193,6 @@ bool _editKey(_LineEntry entry, PromptKeyEvent event) {
   }
   return true;
 }
-
-String _editingGestureHelp(List<String> supplementaryHelp) => [
-  'Help: Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts. Validation: An empty value is allowed.',
-  ...supplementaryHelp,
-].join('\n');
 
 void _checkTreeSearchText(String label) {
   if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
@@ -375,11 +371,6 @@ final class ProjectionTreeSelect<T> {
           linearHelp ? 'Choosing a node' : 'Navigating the tree',
         TreeProjectionStage.referenceEntry => 'Entering a node reference',
       };
-      final controls = switch (forStage) {
-        TreeProjectionStage.referenceEntry => 'A node reference is the number displayed for a node. References are assigned once in preorder and stay stable while branches open and close, so a reference is checked against the current path before anything happens. /open accepts only a direct child of the current path and enters its children; /choose accepts the referenced node only when it is selectable and currently available. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        TreeProjectionStage.navigating when linearHelp => 'Enter an exact command: /open asks for a stable node reference in the current path and enters its children; /up returns to the parent; /choose asks for a stable node reference and accepts it only when it is selectable and available. Expandability and selectability are independent. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        TreeProjectionStage.navigating => 'Up/Down move the focus between visible nodes; Right expands a branch or enters its first child; Left collapses a branch or moves to the parent; Enter accepts the focused node only when it is selectable and available; F1 dismisses help; Escape cancels and Ctrl+C interrupts.',
-      };
       final defaultText = defaultValue == null
           ? 'No node is marked as the default.'
           : () {
@@ -392,33 +383,75 @@ final class ProjectionTreeSelect<T> {
         final rowLabel = '${all.indexOf(row) + 1}. ${pathText(row.$2)}';
         if (node.disabledReason != null) {
           blocked.add(
-            '$rowLabel is unavailable (${node.disabledReason}) and cannot be accepted',
+            '$rowLabel is unavailable (${node.disabledReason}) and cannot be accepted.',
           );
         } else if (node.childrenUnavailableReason != null) {
           blocked.add(
-            '$rowLabel has unavailable children (${node.childrenUnavailableReason}) and cannot be opened',
+            '$rowLabel has unavailable children (${node.childrenUnavailableReason}) and cannot be opened.',
           );
         } else if (!node.canSelect) {
-          blocked.add('$rowLabel is not selectable and cannot be accepted');
+          blocked.add('$rowLabel is not selectable and cannot be accepted.');
         }
         if (!currentPath(row.$2)) {
-          blocked.add('$rowLabel is no longer available');
+          blocked.add('$rowLabel is no longer available.');
         }
       }
-      final blockedText = blocked.isEmpty
-          ? 'Every node is currently selectable and available.'
-          : 'Not acceptable: ${blocked.join('; ')}.';
-      return [
-        'Help: $titles.',
-        if (focusReference != null)
-          'Focus: ${projectRow(all[focusReference - 1]).reference}. '
-              '${pathText(all[focusReference - 1].$2)}.',
-        if (linearHelp)
-          'Current path: ${current.isEmpty ? 'root' : pathText(current)}.',
-        controls,
-        defaultText,
-        blockedText,
-      ].join(' ');
+      final restrictions = <String>[
+        'Expandability and selectability are independent.',
+        if (blocked.isEmpty)
+          'Every node is currently selectable and available.'
+        else
+          ...blocked,
+      ];
+      return HelpMenu(
+        title: 'TreeSelect — $titles',
+        restrictions: restrictions,
+        shortcuts: !linearHelp && forStage == TreeProjectionStage.navigating
+            ? const [
+                HelpEntry('Up/Down', 'Move focus between visible nodes'),
+                HelpEntry('Right', 'Expand branch or enter first child'),
+                HelpEntry('Left', 'Collapse branch or move to parent'),
+                HelpEntry('Enter', 'Accept focused selectable available node'),
+                HelpEntry('F1', 'Open or dismiss help'),
+                HelpEntry('Escape', 'Dismiss help or cancel'),
+                HelpEntry('Ctrl+C', 'Interrupt'),
+              ]
+            : const [],
+        commands: linearHelp || forStage == TreeProjectionStage.referenceEntry
+            ? [
+                if (forStage == TreeProjectionStage.navigating) ...const [
+                  HelpEntry(
+                    '/open',
+                    'Enter children of a direct-child reference',
+                  ),
+                  HelpEntry('/up', 'Return to parent'),
+                  HelpEntry(
+                    '/choose',
+                    'Accept a selectable available reference',
+                  ),
+                ],
+                ...standardLinearCommands,
+              ]
+            : const [],
+        commandNote:
+            linearHelp || forStage == TreeProjectionStage.referenceEntry
+            ? shortCommandQuotingNote
+            : null,
+        format: forStage == TreeProjectionStage.referenceEntry
+            ? const [
+                'Enter the stable preorder node number displayed for the node.',
+                '/open accepts only a direct child of the current path; /choose accepts a selectable available node.',
+              ]
+            : const [],
+        notes: [
+          if (focusReference != null)
+            'Focus: ${projectRow(all[focusReference - 1]).reference}. '
+                '${pathText(all[focusReference - 1].$2)}.',
+          if (linearHelp)
+            'Current path: ${current.isEmpty ? 'root' : pathText(current)}.',
+          defaultText,
+        ],
+      ).render();
     }
 
     var occurrences = <ProjectionLineOccurrence>[];
@@ -462,24 +495,21 @@ final class ProjectionTreeSelect<T> {
           occurrences: occurrences,
           help: helpVisible
               ? [
-                  for (final line
-                      in (linear
-                              ? _editingGestureHelp(const [])
-                              : helpText(
-                                  linearHelp: false,
-                                  forStage: TreeProjectionStage.navigating,
-                                  focusReference: focusRow == 0
-                                      ? null
-                                      : focusRow,
-                                ))
-                          .split('\n'))
+                  for (final line in helpText(
+                    linearHelp: linear,
+                    forStage: linear ? stage : TreeProjectionStage.navigating,
+                    focusReference: focusRow == 0 ? null : focusRow,
+                  ).split('\n'))
                     DisplayText.from(line),
                 ]
               : null,
           helpActive: helpVisible,
           transcriptHelp: transcriptHelp == null
               ? null
-              : [DisplayText.from(transcriptHelp!)],
+              : [
+                  for (final line in transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: submission,
         ),
       );
@@ -662,10 +692,7 @@ final class ProjectionTreeSelect<T> {
         final text = submitted.text;
         if (!entry.containsPaste && entry.synthetic < 0) {
           if (entry.text == '/help') {
-            transcriptHelp =
-                '${helpText(linearHelp: true, forStage: stage)} '
-                'Exact commands: /open, /up, /choose, /help and /cancel. '
-                'Quote a command with a backslash; double a leading backslash.';
+            transcriptHelp = helpText(linearHelp: true, forStage: stage);
             entry.reset();
             emit();
             continue;
@@ -915,28 +942,74 @@ final class ProjectionSortableSelect<T> {
         OrderProjectionStage.destinationEntry =>
           'Entering a destination position',
       };
-      final controls = switch (stage) {
-        OrderProjectionStage.ordering when moving => 'Up/Down move the picked-up identity one position at a time; Space or Enter drops it where it is; Escape reverts the whole move to where it started; F1 dismisses help and Ctrl+C interrupts.',
-        OrderProjectionStage.referenceEntry => 'Enter the stable number of the identity to move. References never change when positions do, so a reference always names the same identity; a locked anchor cannot be moved. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        OrderProjectionStage.destinationEntry =>
-          'Enter a destination position from 1 to ${order.length}. The identity moves to that position and the identities between them shift one place; a move may not cross a locked anchor, and a refused move keeps the current order. Exact /help and /cancel are commands.',
-        OrderProjectionStage.ordering when linearHelp => 'Enter an exact command: /move asks for a stable choice reference and then a destination position; /done submits the order shown. Every row keeps its own position and locked state. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.',
-        OrderProjectionStage.ordering => 'Up/Down move the focus; Space picks up or drops an identity; while moving, Up/Down move it and Enter drops it; while idle, Enter submits the shown order; Escape reverts a move before it cancels; F1 dismisses help and Ctrl+C interrupts.',
-      };
       final locked = [
         for (var index = 0; index < choices.length; index++)
           if (choices[index].disabledReason != null)
-            '${index + 1}. ${choices[index].label} is a locked anchor (${choices[index].disabledReason}) and keeps its position',
+            '${index + 1}. ${choices[index].label} is a locked anchor (${choices[index].disabledReason}) and keeps its position.',
       ];
-      final lockedText = locked.isEmpty
-          ? 'No identity is locked.'
-          : 'Locked anchors: ${locked.join('; ')}.';
-      return [
-        'Help: $titles.',
-        controls,
-        'Ordering ${order.length} identities.',
-        lockedText,
-      ].join(' ');
+      final restrictions = <String>[
+        if (stage == OrderProjectionStage.destinationEntry) 'A move may not cross a locked anchor; a refused move keeps the current order.',
+        if (locked.isEmpty) 'No identity is locked.' else ...locked,
+      ];
+      return HelpMenu(
+        title: 'SortableSelect — $titles',
+        restrictions: restrictions,
+        shortcuts: !linearHelp && stage == OrderProjectionStage.ordering
+            ? (moving
+                  ? const [
+                      HelpEntry(
+                        'Up/Down',
+                        'Move picked-up identity one position',
+                      ),
+                      HelpEntry(
+                        'Space/Enter',
+                        'Drop identity at current position',
+                      ),
+                      HelpEntry('Escape', 'Revert move to starting position'),
+                      HelpEntry('F1', 'Open or dismiss help'),
+                      HelpEntry('Ctrl+C', 'Interrupt'),
+                    ]
+                  : const [
+                      HelpEntry('Up/Down', 'Move focus'),
+                      HelpEntry('Space', 'Pick up or drop focused identity'),
+                      HelpEntry(
+                        'Enter',
+                        'Submit shown order (or drop when moving)',
+                      ),
+                      HelpEntry(
+                        'Escape',
+                        'Revert move, dismiss help, or cancel',
+                      ),
+                      HelpEntry('F1', 'Open or dismiss help'),
+                      HelpEntry('Ctrl+C', 'Interrupt'),
+                    ])
+            : const [],
+        commands: linearHelp || stage != OrderProjectionStage.ordering
+            ? [
+                if (stage == OrderProjectionStage.ordering) ...const [
+                  HelpEntry(
+                    '/move',
+                    'Move a choice by stable reference and destination',
+                  ),
+                  HelpEntry('/done', 'Submit shown order'),
+                ],
+                ...standardLinearCommands,
+              ]
+            : const [],
+        commandNote: linearHelp || stage != OrderProjectionStage.ordering
+            ? shortCommandQuotingNote
+            : null,
+        format: switch (stage) {
+          OrderProjectionStage.referenceEntry => const [
+            'Enter the stable number of the identity to move (references never change when positions do).',
+          ],
+          OrderProjectionStage.destinationEntry => [
+            'Enter a destination position from 1 to ${order.length}.',
+          ],
+          OrderProjectionStage.ordering => const [],
+        },
+        notes: ['Ordering ${order.length} identities.'],
+      ).render();
     }
 
     void warning(String text) {
@@ -981,18 +1054,17 @@ final class ProjectionSortableSelect<T> {
           occurrences: occurrences,
           help: helpVisible
               ? [
-                  for (final line
-                      in (linear
-                              ? _editingGestureHelp(const [])
-                              : helpText(linearHelp: false))
-                          .split('\n'))
+                  for (final line in helpText(linearHelp: linear).split('\n'))
                     DisplayText.from(line),
                 ]
               : null,
           helpActive: helpVisible,
           transcriptHelp: transcriptHelp == null
               ? null
-              : [DisplayText.from(transcriptHelp!)],
+              : [
+                  for (final line in transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: submission,
         ),
       );
@@ -1149,10 +1221,7 @@ final class ProjectionSortableSelect<T> {
         final text = submitted.text;
         if (!entry.containsPaste && entry.synthetic < 0) {
           if (entry.text == '/help') {
-            transcriptHelp =
-                '${helpText(linearHelp: true)} '
-                'Exact commands: /move, /done, /help and /cancel. '
-                'Quote a command with a backslash; double a leading backslash.';
+            transcriptHelp = helpText(linearHelp: true);
             entry.reset();
             initialEntry = '';
             emit();
@@ -1305,12 +1374,6 @@ final class _QueryEmit<T> {
   }
 }
 
-String _joinQueryHelp(Iterable<String> parts) => parts
-    .where((part) => part.trim().isNotEmpty)
-    .join(' ')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
-
 /// Immutable SearchSelect configuration; each invocation creates its own
 /// runtime state. References always identify source choices, across queries.
 final class ProjectionSearchSelect<T> {
@@ -1440,22 +1503,66 @@ final class ProjectionSearchSelect<T> {
       ].join(' ');
     }
 
+    const pendingSearchWarning =
+        'A previous search is still pending; no result can be accepted yet.';
+
     String richHelp() => stage == QueryProjectionStage.query
-        ? _joinQueryHelp([
-            'Help: $component query. Type to query; Enter opens results without accepting.',
-            'Tab or Up/Down also enters results. Escape dismisses help, then cancels; Ctrl+C interrupts.',
-            if (loading) 'A previous search is still pending; no result can be accepted yet.',
-            _domainHelp,
-            additionalHelp,
-          ])
-        : _joinQueryHelp([
-            'Help: $component results.',
-            'Tab traverses query, results and Cancel; arrows navigate results; Enter accepts a focused enabled result or Cancel; typing edits query; Escape dismisses help, then cancels; Ctrl+C interrupts.',
-            stageHelp(),
-            focusHelp(),
-            _domainHelp,
-            additionalHelp,
-          ]);
+        ? HelpMenu(
+            title: '$component — Query',
+            warnings: [if (loading) pendingSearchWarning],
+            shortcuts: const [
+              HelpEntry('Type', 'Edit search query'),
+              HelpEntry('Enter', 'Open results without accepting'),
+              HelpEntry('Tab / Up / Down', 'Move into results'),
+              HelpEntry('F1', 'Open help'),
+              HelpEntry('Escape', 'Dismiss help, then cancel'),
+              HelpEntry('Ctrl+C', 'Interrupt'),
+            ],
+            notes: [_domainHelp, additionalHelp],
+          ).render()
+        : HelpMenu(
+            title: '$component — Results',
+            warnings: [if (loading) pendingSearchWarning],
+            shortcuts: const [
+              HelpEntry('Tab', 'Cycle query, results, and Cancel'),
+              HelpEntry('Up/Down', 'Navigate results'),
+              HelpEntry('Enter', 'Accept focused enabled result or Cancel'),
+              HelpEntry('Type', 'Edit search query'),
+              HelpEntry('F1', 'Open help'),
+              HelpEntry('Escape', 'Dismiss help, then cancel'),
+              HelpEntry('Ctrl+C', 'Interrupt'),
+            ],
+            notes: [stageHelp(), focusHelp(), _domainHelp, additionalHelp],
+          ).render();
+
+    String linearHelp(bool editing) => HelpMenu(
+      title: '$component — ${editing ? 'Query' : 'Results'}',
+      warnings: [if (editing && loading) pendingSearchWarning],
+      commands: editing
+          ? standardLinearCommands
+          : const [
+              HelpEntry('/search', 'Edit search query'),
+              HelpEntry('/list', 'Review current results'),
+              HelpEntry('/next', 'Show next page'),
+              HelpEntry('/previous', 'Show previous page'),
+              HelpEntry('/help', 'Show this help'),
+              HelpEntry('/cancel', 'Cancel prompt'),
+            ],
+      commandNote: shortCommandQuotingNote,
+      format: editing
+          ? const [
+              'Type a query and press Enter to open matching results without accepting.',
+            ]
+          : const [
+              'Enter a source-stable reference to accept an enabled current result.',
+            ],
+      notes: [
+        if (!editing) stageHelp(),
+        if (!editing) focusHelp(),
+        _domainHelp,
+        additionalHelp,
+      ],
+    ).render();
 
     void emit({
       bool redrawFrame = false,
@@ -1508,7 +1615,9 @@ final class ProjectionSearchSelect<T> {
           help: helpVisible
               ? [
                   for (final lineText
-                      in (linear ? _editingGestureHelp(const []) : richHelp())
+                      in (linear
+                              ? linearHelp(stage == QueryProjectionStage.query)
+                              : richHelp())
                           .split('\n'))
                     DisplayText.from(lineText),
                 ]
@@ -1516,7 +1625,10 @@ final class ProjectionSearchSelect<T> {
           helpActive: helpVisible,
           transcriptHelp: out.transcriptHelp == null
               ? null
-              : [DisplayText.from(out.transcriptHelp!)],
+              : [
+                  for (final line in out.transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: out.submission,
           candidateAcceptance: out.candidateAcceptance,
           rejectionReference: out.rejectionReference,
@@ -1709,19 +1821,6 @@ final class ProjectionSearchSelect<T> {
       return choice.value;
     }
 
-    String linearHelp(bool editing) => _joinQueryHelp([
-      editing
-          ? 'Help: $component query. Type to query; Enter opens matching results without accepting a choice.'
-          : 'Help: $component results. Enter a source-stable reference to accept an enabled current result; the same reference identifies the choice across queries.',
-      if (editing && loading)
-        'A previous search is still pending; no result can be accepted yet.',
-      if (!editing) stageHelp(),
-      if (!editing) focusHelp(),
-      if (!editing) '/search edits the query, /next and /previous change pages and /list reviews results.',
-      _domainHelp,
-      additionalHelp,
-    ]);
-
     try {
       if (linear) {
         // Linear interaction: query rounds alternate with results command
@@ -1787,15 +1886,7 @@ final class ProjectionSearchSelect<T> {
             final text = submitted.text;
             if (!entry.containsPaste && entry.synthetic < 0) {
               if (entry.text == '/help') {
-                final commands = editing
-                    ? '/help and /cancel'
-                    : '/search, /next, /previous, /list, /help and /cancel';
-                // The reference editor appends its exact-command grammar only
-                // for rounds that carry extra commands. A query round has
-                // none, so preserve its component-help-only transcript.
-                out.transcriptHelp = editing
-                    ? linearHelp(editing)
-                    : '${linearHelp(editing)} Exact commands: $commands. Quote a command with a backslash; double a leading backslash.';
+                out.transcriptHelp = linearHelp(editing);
                 entry.reset();
                 emit(includeEntry: true);
                 continue;
@@ -2159,6 +2250,39 @@ final class ProjectionAutocomplete {
         ? 'Candidates are response-local suggestions; a number only copies the current response into the pending answer.'
         : 'Candidates are response-local suggestions; a number copies one from the current response into the pending answer: ${[for (var i = 0; i < candidates.length; i++) '${i + 1} ${candidates[i]}'].join(', ')}.';
 
+    const responseLocalWarning =
+        'Candidates are response-local: a replaced response cannot be accepted.';
+    final lengthRestrictions = <String>[
+      if (maxLength != null) 'The answer is limited to $maxLength graphemes.',
+    ];
+
+    String linearHelpText(bool editing, String pending) => HelpMenu(
+      title: 'Autocomplete — ${editing ? 'Query' : 'Results'}',
+      warnings: const [responseLocalWarning],
+      restrictions: lengthRestrictions,
+      commands: editing
+          ? standardLinearCommands
+          : const [
+              HelpEntry('/submit', 'Validate and accept pending answer'),
+              HelpEntry('/edit', 'Edit search query'),
+              HelpEntry('/help', 'Show this help'),
+              HelpEntry('/cancel', 'Cancel prompt'),
+            ],
+      commandNote: shortCommandQuotingNote,
+      format: editing
+          ? const [
+              'Enter requests suggestions; your text remains the pending answer.',
+            ]
+          : const [
+              'Enter a candidate number to copy it into the pending answer.',
+            ],
+      notes: [
+        stageHelpText(rich: false),
+        if (!editing) candidateHelp(),
+        additionalHelp,
+      ],
+    ).render();
+
     void emit({
       bool redrawFrame = false,
       bool includeEntry = false,
@@ -2204,16 +2328,36 @@ final class ProjectionAutocomplete {
               ? [
                   for (final lineText
                       in (linear
-                              ? _editingGestureHelp(const [])
-                              : _joinQueryHelp([
-                                  'Help: Autocomplete. Tab accepts a candidate into editable text; Up/Down inspect candidates and Enter accepts the active candidate.',
-                                  'Enter submits free text when no candidate is active. Escape dismisses suggestions or cancels; Ctrl+C interrupts.',
-                                  stageHelpText(rich: true),
-                                  'Candidates are response-local: a replaced response cannot be accepted.',
-                                  if (maxLength != null)
-                                    'The answer is limited to $maxLength graphemes.',
-                                  additionalHelp,
-                                ]))
+                              ? linearHelpText(
+                                  stage == QueryProjectionStage.query,
+                                  pendingAnswer ?? '',
+                                )
+                              : HelpMenu(
+                                  title: 'Autocomplete',
+                                  warnings: const [responseLocalWarning],
+                                  restrictions: lengthRestrictions,
+                                  shortcuts: const [
+                                    HelpEntry(
+                                      'Tab',
+                                      'Copy active candidate into editable text',
+                                    ),
+                                    HelpEntry('Up/Down', 'Inspect candidates'),
+                                    HelpEntry(
+                                      'Enter',
+                                      'Accept active candidate, or submit free text',
+                                    ),
+                                    HelpEntry('F1', 'Open help'),
+                                    HelpEntry(
+                                      'Escape',
+                                      'Dismiss help/suggestions, or cancel',
+                                    ),
+                                    HelpEntry('Ctrl+C', 'Interrupt'),
+                                  ],
+                                  notes: [
+                                    stageHelpText(rich: true),
+                                    additionalHelp,
+                                  ],
+                                ).render())
                           .split('\n'))
                     DisplayText.from(lineText),
                 ]
@@ -2221,7 +2365,10 @@ final class ProjectionAutocomplete {
           helpActive: helpVisible,
           transcriptHelp: out.transcriptHelp == null
               ? null
-              : [DisplayText.from(out.transcriptHelp!)],
+              : [
+                  for (final line in out.transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: out.submission,
           candidateAcceptance: out.candidateAcceptance,
           rejectionReference: out.rejectionReference,
@@ -2237,16 +2384,6 @@ final class ProjectionAutocomplete {
     void recordResults() {
       out.resultsRecordable = true;
     }
-
-    String linearHelpText(bool editing, String pending) => _joinQueryHelp([
-      editing
-          ? 'Help: Autocomplete query. Enter requests suggestions; your text remains the pending answer. /cancel cancels.'
-          : 'Help: Autocomplete results. A number copies a candidate into the pending answer; /submit validates and finishes; /edit changes the query.',
-      stageHelpText(rich: false),
-      if (!editing) candidateHelp(),
-      if (maxLength != null) 'The answer is limited to $maxLength graphemes.',
-      additionalHelp,
-    ]);
 
     try {
       if (linear) {
@@ -2307,11 +2444,7 @@ final class ProjectionAutocomplete {
             final text = submitted.text;
             if (!entry.containsPaste && entry.synthetic < 0) {
               if (entry.text == '/help') {
-                final commands = editing
-                    ? '/help and /cancel'
-                    : '/submit, /edit, /help and /cancel';
-                out.transcriptHelp =
-                    '${linearHelpText(editing, pending)} Exact commands: $commands. Quote a command with a backslash; double a leading backslash.';
+                out.transcriptHelp = linearHelpText(editing, pending);
                 entry.reset();
                 emit(includeEntry: true, queryText: pending);
                 continue;

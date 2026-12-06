@@ -140,8 +140,8 @@ void main() {
         '* * * * *',
       );
       final text = _unwrapped(output.toString());
-      expect(text, contains('Reviewing the retained expression'));
-      expect(text, contains('Edit, Preview and Submit'));
+      expect(text, contains('CronInput — Reviewing expression'));
+      expect(text, contains('Edit, Preview, Submit'));
       expect(text, contains('Etc/UTC'));
     });
 

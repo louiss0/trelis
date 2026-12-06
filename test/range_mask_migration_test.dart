@@ -247,9 +247,11 @@ void main() {
           );
       expect((result as Accepted<MaskedValue>).value.formatted, '1-2');
       final text = _visibleLines(output.toString()).join();
-      expect(text, contains('Help: Editing slot 1'));
-      expect(text, contains('Help: Editing slot 2'));
-      expect(text, contains('Help: Submitting'));
+      expect(text, contains('Help: MaskedInput — Editing slot 1'));
+      expect(text, contains('Help: MaskedInput — Editing slot 2'));
+      expect(text, contains('Help: MaskedInput — Submitting'));
+      expect(text, contains('Restrictions:'));
+      expect(text, contains('Shortcuts:'));
       // Slot and literal rules stay visible in every help block.
       expect(text, contains('literal "-"'));
       expect(text, contains('slot 1 (digit, required)'));
@@ -277,12 +279,11 @@ void main() {
           );
       expect(result, isA<Cancelled<MaskedValue>>());
       final text = _visibleLines(output.toString()).join();
-      expect(text, contains('Help: Entering a masked value'));
-      expect(text, contains('/edit corrects a single slot'));
-      expect(
-        text,
-        contains('/value replaces the whole raw or formatted value'),
-      );
+      expect(text, contains('Help: MaskedInput — Entering a masked value'));
+      expect(text, contains('Restrictions:'));
+      expect(text, contains('Commands:'));
+      expect(text, contains('/edit'));
+      expect(text, contains('/value'));
       expect(text, contains('literal "-"'));
       expect(text, contains('required slot'));
     },

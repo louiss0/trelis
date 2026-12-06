@@ -84,9 +84,16 @@ void main() {
           );
 
       expect((result as Accepted<String>).value, 'aXb');
-      expect(output.toString(), contains('Home/End'));
-      expect(output.toString(), contains('maximum 3 graphemes'));
-      expect(output.toString(), contains('Names are shown to collaborators.'));
+      final text = output.toString();
+      expect(text, contains('Restrictions:'));
+      expect(text, contains('Shortcuts:'));
+      expect(
+        text.indexOf('Restrictions:'),
+        lessThan(text.indexOf('Shortcuts:')),
+      );
+      expect(text, contains('Home/End'));
+      expect(text, contains('maximum 3 graphemes'));
+      expect(text, contains('Names are shown to collaborators.'));
       expect(
         transcript.events.map((event) => event.kind),
         contains(TextInputPresentationEventKind.help),
@@ -117,9 +124,13 @@ void main() {
         );
 
     expect((result as Accepted<String>).value, 'ok');
-    expect(output.toString(), contains('Use your usual name.'));
-    expect(output.toString(), contains('Identified paste is literal'));
-    expect(output.toString(), contains('Enter ok'));
+    final text = output.toString();
+    expect(text, contains('Restrictions:'));
+    expect(text, contains('Commands:'));
+    expect(text.indexOf('Restrictions:'), lessThan(text.indexOf('Commands:')));
+    expect(text, contains('Use your usual name.'));
+    expect(text, contains('Identified paste is literal'));
+    expect(text, contains('Enter ok'));
     expect(
       transcript.events.map((event) => event.kind),
       containsAll([
@@ -150,8 +161,8 @@ void main() {
     final text = output.toString();
     // A source line break is document structure, so each paragraph reaches the
     // terminal as a real line instead of the `\u{000A}` spelling.
-    expect(text, contains('Names are shown to collaborators.\nTab'));
-    expect(text, contains('First\nsecond.'));
+    expect(text, contains('  - Names are shown to collaborators.\n  - Tab'));
+    expect(text, contains('  - First\n  - second.'));
     expect(text, isNot(contains(r'\u{000A}')));
     // Controls that are content rather than structure keep their visible
     // spelling, so help never emits a live tab or escape.

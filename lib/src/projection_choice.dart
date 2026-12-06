@@ -9,6 +9,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -205,15 +206,13 @@ final class _ChoiceEntry {
   }
 }
 
-String _editingGestureHelp(List<String> supplementaryHelp) => [
-  'Help: Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts. Validation: An empty value is allowed.',
-  ...supplementaryHelp,
-].join('\n');
-
-String _linearEditorCommandHelp(List<String> supplementaryHelp) => [
-  r'Help: Enter text to submit. Exact /help and /cancel are commands. Use \/help or \/cancel for literal commands; double a leading backslash to enter one. Identified paste is literal; unframed paste cannot be distinguished from typing. Validation: An empty value is allowed.',
-  ...supplementaryHelp,
-].join('\n');
+String _filterLinearHelp(List<String> supplementaryHelp) => HelpMenu(
+  title: 'MultiSelect — Filter',
+  restrictions: const ['An empty value clears the label filter.'],
+  commands: standardLinearCommands,
+  commandNote: standardCommandQuotingNote,
+  notes: supplementaryHelp,
+).render();
 
 /// Immutable single-choice configuration; each invocation creates its own
 /// runtime state.
@@ -249,23 +248,42 @@ final class ProjectionSingleChoice<T> {
       for (var i = 0; i < choices.length; i++)
         if (choices[i].disabledReason != null)
           '${i + 1}. ${choices[i].label.value} is unavailable '
-              '(${choices[i].disabledReason!.value}) and cannot be accepted',
+              '(${choices[i].disabledReason!.value}) and cannot be accepted.',
     ];
-    final unavailableText = unavailable.isEmpty
-        ? 'Every choice is currently available.'
-        : '${unavailable.join('; ')}.';
     final defaultIndex = defaultValue == null
         ? -1
         : choices.indexWhere((choice) => choice.value == defaultValue);
     final defaultText = defaultIndex < 0
         ? 'No choice is marked as the default.'
         : 'Default: ${defaultIndex + 1}. ${choices[defaultIndex].label.value}.';
-    final controls = linear
-        ? r'Enter a stable choice number to accept that choice; /next and /previous show another page of ten. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.'
-        : 'Up/Down move the focus; Enter accepts the focused enabled choice; Escape dismisses help or cancels; Ctrl+C interrupts.';
-    final component =
-        'Help: $_kindName. $unavailableText $controls $defaultText';
-    return component;
+    return HelpMenu(
+      title: _kindName,
+      restrictions: unavailable.isEmpty
+          ? const ['Every choice is currently available.']
+          : unavailable,
+      shortcuts: linear
+          ? const []
+          : const [
+              HelpEntry('Up/Down', 'Move focus'),
+              HelpEntry('Enter', 'Accept focused enabled choice'),
+              HelpEntry('F1', 'Open help'),
+              HelpEntry('Escape', 'Dismiss help or cancel'),
+              HelpEntry('Ctrl+C', 'Interrupt'),
+            ],
+      commands: linear
+          ? const [
+              HelpEntry('/next', 'Show next page of ten'),
+              HelpEntry('/previous', 'Show previous page of ten'),
+              HelpEntry('/help', 'Show this help'),
+              HelpEntry('/cancel', 'Cancel prompt'),
+            ]
+          : const [],
+      commandNote: linear ? shortCommandQuotingNote : null,
+      format: linear
+          ? const ['Enter a stable choice number to accept that choice.']
+          : const [],
+      notes: [defaultText],
+    ).render();
   }
 
   Future<PromptResult<T>> prompt(PromptSurface surface) async {
@@ -322,21 +340,20 @@ final class ProjectionSingleChoice<T> {
           validationIsNotice: validationIsNotice,
           help: helpVisible
               ? [
-                  for (final line
-                      in (linear
-                              ? _editingGestureHelp(const [])
-                              : _help(
-                                  linear: false,
-                                  screenReader: screenReader,
-                                ))
-                          .split('\n'))
+                  for (final line in _help(
+                    linear: linear,
+                    screenReader: screenReader,
+                  ).split('\n'))
                     DisplayText.from(line),
                 ]
               : null,
           helpActive: helpVisible,
           transcriptHelp: transcriptHelp == null
               ? null
-              : [DisplayText.from(transcriptHelp!)],
+              : [
+                  for (final line in transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: submission,
         ),
       );
@@ -446,9 +463,7 @@ final class ProjectionSingleChoice<T> {
         final text = submitted.text;
         if (!entry.containsPaste && entry.synthetic < 0) {
           if (entry.text == '/help') {
-            final component = _help(linear: true, screenReader: screenReader);
-            transcriptHelp =
-                '$component Exact commands: /next, /previous, /help and /cancel. Quote a command with a backslash; double a leading backslash.';
+            transcriptHelp = _help(linear: true, screenReader: screenReader);
             entry.reset();
             emit();
             continue;
@@ -608,17 +623,52 @@ final class ProjectionMultiSelect<T> {
       for (var i = 0; i < choices.length; i++)
         if (choices[i].disabledReason != null)
           '${i + 1}. ${choices[i].label.value} is unavailable '
-              '(${choices[i].disabledReason!.value}) and cannot be toggled',
+              '(${choices[i].disabledReason!.value}) and cannot be toggled.',
     ];
-    final unavailableText = unavailable.isEmpty
-        ? 'Every choice is currently available.'
-        : '${unavailable.join('; ')}.';
     final bounds =
         'Bounds: minimum $min${max == null ? '' : ', maximum $max'}.';
-    final controls = linear
-        ? r'Enter a choice number to toggle it. /done submits; /selected reviews the selection; /filter edits the label filter; /select-visible and /clear-visible act on enabled results across pages; /next and /previous page. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.'
-        : 'Up/Down move the focus; Space toggles; Enter submits; / filters labels; Ctrl+A selects visible; Ctrl+X clears visible; Ctrl+R reviews; Escape dismisses help or cancels; Ctrl+C interrupts.';
-    return 'Help: MultiSelect. $unavailableText $controls $bounds';
+    return HelpMenu(
+      title: 'MultiSelect',
+      restrictions: [
+        bounds,
+        if (unavailable.isEmpty)
+          'Every choice is currently available.'
+        else
+          ...unavailable,
+      ],
+      shortcuts: linear
+          ? const []
+          : const [
+              HelpEntry('Up/Down', 'Move focus'),
+              HelpEntry('Space', 'Toggle focused choice'),
+              HelpEntry('Enter', 'Submit selection'),
+              HelpEntry('/', 'Filter labels'),
+              HelpEntry('Ctrl+A', 'Select visible enabled choices'),
+              HelpEntry('Ctrl+X', 'Clear visible choices'),
+              HelpEntry('Ctrl+R', 'Review current selection'),
+              HelpEntry('F1', 'Open help'),
+              HelpEntry('Escape', 'Dismiss help or cancel'),
+              HelpEntry('Ctrl+C', 'Interrupt'),
+            ],
+      commands: linear
+          ? const [
+              HelpEntry('/done', 'Submit selection'),
+              HelpEntry('/selected', 'Review current selection'),
+              HelpEntry('/filter', 'Edit label filter'),
+              HelpEntry(
+                '/select-visible',
+                'Select enabled results across pages',
+              ),
+              HelpEntry('/clear-visible', 'Clear enabled results across pages'),
+              HelpEntry('/next', 'Show next page'),
+              HelpEntry('/previous', 'Show previous page'),
+              HelpEntry('/help', 'Show this help'),
+              HelpEntry('/cancel', 'Cancel prompt'),
+            ]
+          : const [],
+      commandNote: linear ? shortCommandQuotingNote : null,
+      format: linear ? const ['Enter a choice number to toggle it.'] : const [],
+    ).render();
   }
 
   Future<PromptResult<List<T>>> prompt(PromptSurface surface) async {
@@ -704,9 +754,9 @@ final class ProjectionMultiSelect<T> {
           help: helpVisible
               ? [
                   for (final line
-                      in (stage == ChoiceProjectionStage.filter || linear
-                              ? _editingGestureHelp(const [])
-                              : _help(linear: false))
+                      in (stage == ChoiceProjectionStage.filter
+                              ? _filterLinearHelp(const [])
+                              : _help(linear: linear))
                           .split('\n'))
                     DisplayText.from(line),
                 ]
@@ -714,7 +764,10 @@ final class ProjectionMultiSelect<T> {
           helpActive: helpVisible,
           transcriptHelp: transcriptHelp == null
               ? null
-              : [DisplayText.from(transcriptHelp!)],
+              : [
+                  for (final line in transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: submission,
         ),
       );
@@ -854,7 +907,7 @@ final class ProjectionMultiSelect<T> {
                 !entry.containsPaste &&
                 entry.synthetic < 0 &&
                 entry.text == '/help') {
-              transcriptHelp = _linearEditorCommandHelp(const []);
+              transcriptHelp = _filterLinearHelp(const []);
               entry.reset();
               emit();
               continue;
@@ -877,8 +930,7 @@ final class ProjectionMultiSelect<T> {
           // Linear choice commands.
           if (!entry.containsPaste && entry.synthetic < 0) {
             if (entry.text == '/help') {
-              transcriptHelp =
-                  '${_help(linear: true)} Exact commands: /done, /selected, /filter, /select-visible, /clear-visible, /next, /previous, /help and /cancel. Quote a command with a backslash; double a leading backslash.';
+              transcriptHelp = _help(linear: true);
               entry.reset();
               emit();
               continue;

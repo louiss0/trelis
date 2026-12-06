@@ -122,7 +122,7 @@ void main() {
       expect(text, contains('five fields'));
       expect(text, contains('JAN-DEC'));
       expect(text, contains('SUN-SAT'));
-      expect(text, contains('submit it'));
+      expect(text, contains('press Enter to submit'));
       expect(text, contains('No matching preview'));
       // The command itself must not leak into the retained draft.
       expect(text, isNot(contains('Invalid or unsupported cron expression')));

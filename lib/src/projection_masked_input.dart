@@ -10,6 +10,7 @@ library;
 import 'package:characters/characters.dart';
 
 import 'formatted_values.dart';
+import 'help_menu.dart';
 import 'masked_value_decoding.dart';
 import 'presentation.dart';
 import 'projection_line_editor.dart';
@@ -112,24 +113,101 @@ final class ProjectionMaskedInput {
     MaskTemplate? template,
     int? slot,
   }) {
-    final shape = template == null
-        ? ''
-        : 'Template ${template.name}: ${templateShape(template)}. ';
+    final shapeLine = template == null
+        ? null
+        : 'Template ${template.name}: ${templateShape(template)}.';
     final names = templates.map((t) => t.name).join(', ');
     if (linear) {
-      return 'Help: Entering a masked value. $shape/template chooses one of $names; /edit corrects a single slot; /value replaces the whole raw or formatted value; /review lists the draft; /done accepts only when every required slot is filled. Literal characters are fixed formatting, not slot data. Exact /help and /cancel are commands; quote a command with a backslash. Identified paste is literal.';
+      return HelpMenu(
+        title: 'MaskedInput — Entering a masked value',
+        restrictions: const [
+          'Literal characters are fixed formatting, not slot data.',
+          '/done accepts only when every required slot is filled.',
+        ],
+        commands: [
+          HelpEntry('/template', 'Choose one of: $names'),
+          const HelpEntry('/edit', 'Correct a single slot'),
+          const HelpEntry('/value', 'Replace whole raw or formatted value'),
+          const HelpEntry('/review', 'List the current draft'),
+          const HelpEntry('/done', 'Accept when every required slot is filled'),
+          ...standardLinearCommands,
+        ],
+        commandNote: shortCommandQuotingNote,
+        format: [?shapeLine],
+      ).render();
     }
     return switch (stage) {
-      ProjectionMaskHelpStage.submit =>
-        'Help: Submitting. Enter accepts only when every required slot is filled; the accepted value keeps its template, raw slots, formatted spelling and interpretation. ${shape}Escape cancels and Ctrl+C interrupts.',
-      ProjectionMaskHelpStage.interpretation =>
-        'Help: Entering a raw or formatted value. Raw input is slot data only; formatted input must also match the literal characters. An ambiguous entry lists every template and interpretation instead of guessing. ${shape}Escape cancels and Ctrl+C interrupts.',
-      ProjectionMaskHelpStage.template =>
-        'Help: Choosing a template. Enter the number of the listed template; the chosen template applies its own literal formatting to the same slot data and reopens ambiguity if it still matches more than one. ${shape}Escape cancels and Ctrl+C interrupts.',
-      ProjectionMaskHelpStage.review =>
-        'Help: Reviewing the draft. The draft, template, raw and formatted spellings stay visible; correct one slot or the whole value before submitting. ${shape}Escape cancels and Ctrl+C interrupts.',
-      ProjectionMaskHelpStage.slot =>
-        'Help: Editing ${slot == null ? 'a slot' : 'slot $slot'}. One grapheme per slot; literal characters are fixed formatting rather than slot data. Left/Right move the caret between slots, Backspace clears the previous slot, Delete clears the focused slot and paste fills slots atomically. ${shape}Enter submits and Escape cancels; Ctrl+C interrupts.',
+      ProjectionMaskHelpStage.submit => HelpMenu(
+        title: 'MaskedInput — Submitting',
+        restrictions: const [
+          'Accepts only when every required slot is filled.',
+          'Accepted value keeps its template, raw slots, formatted spelling, and interpretation.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Submit masked value'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [?shapeLine],
+      ).render(),
+      ProjectionMaskHelpStage.interpretation => HelpMenu(
+        title: 'MaskedInput — Entering a raw or formatted value',
+        restrictions: const [
+          'Raw input is slot data only; formatted input must also match literal characters.',
+          'An ambiguous entry lists every template and interpretation instead of guessing.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Submit value'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [?shapeLine],
+      ).render(),
+      ProjectionMaskHelpStage.template => HelpMenu(
+        title: 'MaskedInput — Choosing a template',
+        restrictions: const [
+          'Chosen template applies its literal formatting to the same slot data and reopens ambiguity if multiple match.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Confirm template number'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: ['Enter the number of a listed template.', ?shapeLine],
+      ).render(),
+      ProjectionMaskHelpStage.review => HelpMenu(
+        title: 'MaskedInput — Reviewing the draft',
+        restrictions: const [
+          'Draft, template, raw, and formatted spellings stay visible; correct a slot or the whole value before submitting.',
+        ],
+        shortcuts: const [
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [?shapeLine],
+      ).render(),
+      ProjectionMaskHelpStage.slot => HelpMenu(
+        title:
+            'MaskedInput — Editing ${slot == null ? 'a slot' : 'slot $slot'}',
+        restrictions: const [
+          'One grapheme per slot; literal characters are fixed formatting rather than slot data.',
+          'Paste fills slots atomically.',
+        ],
+        shortcuts: const [
+          HelpEntry('Left/Right', 'Move caret between slots'),
+          HelpEntry('Backspace', 'Clear previous slot'),
+          HelpEntry('Delete', 'Clear focused slot'),
+          HelpEntry('Enter', 'Submit'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [?shapeLine],
+      ).render(),
     };
   }
 

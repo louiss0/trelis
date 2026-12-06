@@ -14,6 +14,7 @@ import 'package:characters/characters.dart';
 
 import 'cron_domain.dart';
 import 'cron_field_cells.dart';
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -72,10 +73,6 @@ final class ProjectionCronInput {
   String get _stagePreviewNote =>
       preview == null ? _unconfiguredPreviewNote : _previewNote;
 
-  String _withSupplementary(String help) => supplementaryHelp.isEmpty
-      ? help
-      : '$help\n${supplementaryHelp.join('\n')}';
-
   String get _syntaxNote => profile == CronProfile.unix
       ? 'Fields accept *, a number, an a-b range, an a,b list, a /n step, and JAN-DEC or SUN-SAT names; 0 and 7 both select Sunday, and a stepped wildcard day still pairs with the weekday field.'
       : 'Fields accept *, a number, an a-b range, an a,b list, a /n step and names; exactly one of day-of-month and day-of-week must be ?, and L, LW, L-n, nW, nth-weekday # and weekday L keep their documented meaning.';
@@ -97,38 +94,96 @@ final class ProjectionCronInput {
     return 'The matching preview is a bounded set of matching civil instants for zone ${config.zone} between ${config.start.toIso8601String()} and ${config.end.toIso8601String()}, limited to ${config.count} instants, a work budget of ${config.budget} candidates and a provider timeout of ${config.providerTimeout}, interpreted from the qualified provider snapshot. It is a matching preview, not scheduler execution: it does not promise that a job runs then, gaps are skipped and folds are included.';
   }
 
-  String entryHelp({required bool linear}) {
-    final controls = linear
-        ? r'Type the expression and press Enter to review it. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal; unframed paste cannot be distinguished from typing.'
-        : 'Type to edit; Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter reviews the draft. F1 opens help; Escape cancels; Ctrl+C interrupts.';
-    return _withSupplementary(
-      'Help: Entering the expression for the ${profile.name} profile, '
-      '$_fieldShape. Field order: $_fieldMap. $controls $_dayRules '
-      '$_limitNote $_syntaxNote $_previewNote',
-    );
-  }
+  String entryHelp({required bool linear}) => HelpMenu(
+    title: 'CronInput — Entering expression',
+    warnings: [_previewNote],
+    restrictions: [_limitNote, _dayRules],
+    shortcuts: linear
+        ? const []
+        : const [
+            HelpEntry('Left/Right', 'Move caret'),
+            HelpEntry('Home/End', 'Jump to line start / end'),
+            HelpEntry('Backspace/Delete', 'Erase character'),
+            HelpEntry('Enter', 'Review draft'),
+            HelpEntry('F1', 'Open help'),
+            HelpEntry('Escape', 'Dismiss help or cancel'),
+            HelpEntry('Ctrl+C', 'Interrupt'),
+          ],
+    commands: linear ? standardLinearCommands : const [],
+    commandNote: linear ? standardCommandQuotingNote : null,
+    format: [
+      'Profile: ${profile.name} ($_fieldShape).',
+      'Field order: $_fieldMap.',
+      _syntaxNote,
+      if (linear) 'Type the expression and press Enter to review it.',
+    ],
+    notes: supplementaryHelp,
+  ).render();
 
-  String submitHelp({required bool linear}) {
-    final controls = linear
-        ? r'Type the complete space-separated expression and press Enter to submit it. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal; unframed paste cannot be distinguished from typing.'
-        : 'Type to edit; Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits the expression. F1 opens help; Escape cancels; Ctrl+C interrupts.';
-    return _withSupplementary(
-      'Help: Entering the expression for the ${profile.name} profile, '
-      '$_fieldShape. Field order: $_fieldMap. $controls $_acceptanceNote '
-      '$_dayRules $_syntaxNote $_unconfiguredPreviewNote',
-    );
-  }
+  String submitHelp({required bool linear}) => HelpMenu(
+    title: 'CronInput — Entering expression',
+    warnings: [_unconfiguredPreviewNote],
+    restrictions: [_acceptanceNote, _dayRules],
+    shortcuts: linear
+        ? const []
+        : const [
+            HelpEntry('Left/Right', 'Move caret'),
+            HelpEntry('Home/End', 'Jump to line start / end'),
+            HelpEntry('Backspace/Delete', 'Erase character'),
+            HelpEntry('Enter', 'Submit expression'),
+            HelpEntry('F1', 'Open help'),
+            HelpEntry('Escape', 'Dismiss help or cancel'),
+            HelpEntry('Ctrl+C', 'Interrupt'),
+          ],
+    commands: linear ? standardLinearCommands : const [],
+    commandNote: linear ? standardCommandQuotingNote : null,
+    format: [
+      'Profile: ${profile.name} ($_fieldShape).',
+      'Field order: $_fieldMap.',
+      _syntaxNote,
+      if (linear) 'Type the complete space-separated expression and press Enter to submit.',
+    ],
+    notes: supplementaryHelp,
+  ).render();
 
-  String reviewHelp({required bool linear}) {
-    final controls = linear
-        ? r'/preview computes the bounded matching preview and /submit accepts the retained expression; Escape returns to the expression. A /cancel during a preview stops only that preview, and a second /cancel ends the prompt. Exact /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal.'
-        : 'The actions are Edit, Preview and Submit; Tab or Shift-Tab changes the focused action, Enter activates it and the focused action is announced after every change. Preview is interruptible with Ctrl+C; Escape returns to the expression, and Ctrl+C interrupts from any layer.';
-    return _withSupplementary(
-      'Help: Reviewing the retained expression for the ${profile.name} '
-      'profile, $_fieldShape. $controls Field order: $_fieldMap. $_dayRules '
-      '$_syntaxNote $_previewNote',
-    );
-  }
+  String reviewHelp({required bool linear}) => HelpMenu(
+    title: 'CronInput — Reviewing expression',
+    warnings: [_previewNote],
+    restrictions: [
+      _dayRules,
+      if (linear) 'A /cancel during a preview stops only that preview; a second /cancel ends the prompt.',
+    ],
+    shortcuts: linear
+        ? const [
+            HelpEntry('Escape', 'Return to expression'),
+            HelpEntry('Ctrl+C', 'Interrupt'),
+          ]
+        : const [
+            HelpEntry(
+              'Tab / Shift+Tab',
+              'Change focused action (Edit, Preview, Submit)',
+            ),
+            HelpEntry('Enter', 'Activate focused action'),
+            HelpEntry('F1', 'Open help'),
+            HelpEntry('Escape', 'Dismiss help or return to expression'),
+            HelpEntry('Ctrl+C', 'Interrupt preview or prompt'),
+          ],
+    commands: linear
+        ? const [
+            HelpEntry('/preview', 'Compute bounded matching preview'),
+            HelpEntry('/submit', 'Accept retained expression'),
+            HelpEntry('/help', 'Show this help'),
+            HelpEntry('/cancel', 'Cancel preview or prompt'),
+          ]
+        : const [],
+    commandNote: linear ? shortCommandQuotingNote : null,
+    format: [
+      'Profile: ${profile.name} ($_fieldShape).',
+      'Field order: $_fieldMap.',
+      _syntaxNote,
+    ],
+    notes: supplementaryHelp,
+  ).render();
 
   bool _valid(String value) => cronExpressionError(profile, value) == null;
 
@@ -167,23 +222,36 @@ final class ProjectionCronInput {
     };
   }
 
-  String cellHelp(CronFieldCell cell) {
-    final optional = cell.optional
-        ? ' This cell is optional: leave it blank to omit the seventh field.'
-        : '';
-    return _withSupplementary(
-      'Help: Editing the ${cell.name} field cell '
-      '${cell.position}/${cell.total} for the ${profile.name} profile, '
-      '$_fieldShape. '
-      'Bounds: ${cell.rangeCue}. Accepted input: ${_cellAccepted(cell)}.'
-      '$optional Field order: $_fieldMap. $_dayRules $_limitNote '
-      '$_stagePreviewNote $_syntaxNote '
-      'Tab or Shift-Tab moves between field cells; Enter '
-      '${preview == null ? 'validates and submits the whole draft' : 'validates the whole draft and opens the review stage'}; '
-      'F1 opens help; Escape dismisses help first, then cancels; '
-      'Ctrl+C interrupts.',
-    );
-  }
+  String cellHelp(CronFieldCell cell) => HelpMenu(
+    title:
+        'CronInput — Editing ${cell.name} field cell ${cell.position}/${cell.total}',
+    warnings: [_stagePreviewNote],
+    restrictions: [
+      _limitNote,
+      _dayRules,
+      if (cell.optional)
+        'This cell is optional: leave it blank to omit the seventh field.',
+    ],
+    shortcuts: [
+      const HelpEntry('Tab / Shift+Tab', 'Move between field cells'),
+      HelpEntry(
+        'Enter',
+        preview == null
+            ? 'Validate and submit whole draft'
+            : 'Validate whole draft and open review',
+      ),
+      const HelpEntry('F1', 'Open help'),
+      const HelpEntry('Escape', 'Dismiss help first, then cancel'),
+      const HelpEntry('Ctrl+C', 'Interrupt'),
+    ],
+    format: [
+      'Profile: ${profile.name} ($_fieldShape).',
+      'Bounds: ${cell.rangeCue}. Accepted input: ${_cellAccepted(cell)}.',
+      'Field order: $_fieldMap.',
+      _syntaxNote,
+    ],
+    notes: supplementaryHelp,
+  ).render();
 
   /// Classifies an identified paste payload for the rich field-cell stage,
   /// exactly as the legacy field-cell contract requires.
@@ -461,11 +529,17 @@ final class ProjectionCronInput {
           } else if (!provenance.contains(true)) {
             if (text == '/help') {
               final componentHelp = linearHelpText ?? helpText;
-              final body = componentHelp != null
-                  ? (extraCommands.isEmpty
-                        ? componentHelp
-                        : '$componentHelp Exact commands: ${extraCommands.join(', ')}, /help and /cancel. Quote a command with a backslash; double a leading backslash.')
-                  : 'Help: ${extraCommands.join(', ')}, /help and /cancel are exact commands. Quote a command with a backslash; double a leading backslash. Identified paste is literal; unframed paste cannot be distinguished from typing.';
+              final body =
+                  componentHelp ??
+                  HelpMenu(
+                    title: 'CronInput',
+                    commands: [
+                      for (final cmd in extraCommands)
+                        HelpEntry(cmd, 'Run $cmd'),
+                      ...standardLinearCommands,
+                    ],
+                    commandNote: standardCommandQuotingNote,
+                  ).render();
               if (clearHelpCommand || extraCommands.isNotEmpty) {
                 chars = ''.characters.toList();
                 provenance = <bool>[];
@@ -1315,8 +1389,7 @@ final class ProjectionCronInput {
           var literal = provenance.contains(true);
           if (!provenance.contains(true)) {
             if (text == '/help') {
-              final body =
-                  '${reviewHelp(linear: true)} Exact commands: /preview, /submit, /help and /cancel. Quote a command with a backslash; double a leading backslash.';
+              final body = reviewHelp(linear: true);
               chars = ''.characters.toList();
               provenance = <bool>[];
               pos = 0;

@@ -9,6 +9,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -130,33 +131,76 @@ String keyCaptureHelpText({
   final observation = _keyCaptureObservation(requireObservation);
   final reserved = _keyCaptureReserved();
   final provenance = _keyCaptureProvenance();
-  final base = !linear
-      ? 'Help: $scope. c arms exactly one raw capture; the captured gesture is reviewed and never submitted automatically. Escape backs out of capture and returns to the reviewed gestures. While capture is armed every key is a candidate, so F1 opens this help only before or after a capture. A new capture or declaration replaces the reviewed gesture; r and x remove it. d declares one logical gesture such as Ctrl+Shift+A from the modifiers Ctrl, Alt, Shift and Meta; declarations are unverified and do not prove delivery or freedom from conflicts. $reserved $provenance $observation Enter submits the reviewed state.'
-      : 'Help: $scope. /capture arms exactly one raw capture and always returns to review; typing Escape during capture leaves capture and keeps the reviewed gestures. /declare enters one logical gesture such as Ctrl+Shift+A and Escape cancels declaration entry; declarations are unverified and do not prove delivery or freedom from conflicts. /remove clears the reviewed gesture. /done submits the reviewed state; /cancel cancels; Ctrl+C interrupts. Exact /capture, /declare, /remove, /clear, /done, /help and /cancel are commands; quote a command with a backslash and double a leading backslash. Identified paste is literal and is not captured as a gesture. $reserved $provenance $observation';
-  return supplementaryHelp.isEmpty
-      ? base
-      : '$base\n${supplementaryHelp.join('\n')}';
+  return HelpMenu(
+    title: 'Keypress',
+    warnings: [
+      'Declarations are unverified and do not prove delivery or freedom from conflicts.',
+      provenance,
+    ],
+    restrictions: [
+      reserved,
+      if (!linear) 'While capture is armed every key is a candidate; F1 opens this help only before or after capture.',
+      observation,
+    ],
+    shortcuts: linear
+        ? const [
+            HelpEntry('Escape', 'Leave armed capture or cancel'),
+            HelpEntry('Ctrl+C', 'Interrupt'),
+          ]
+        : const [
+            HelpEntry(
+              'c',
+              'Arm one raw capture (reviewed, never auto-submitted)',
+            ),
+            HelpEntry('d', 'Declare one logical gesture (e.g. Ctrl+Shift+A)'),
+            HelpEntry('r / x', 'Remove / clear reviewed gesture'),
+            HelpEntry('Enter', 'Submit reviewed state'),
+            HelpEntry('F1', 'Open help (outside armed capture)'),
+            HelpEntry('Escape', 'Back out of capture, dismiss help, or cancel'),
+            HelpEntry('Ctrl+C', 'Interrupt'),
+          ],
+    commands: linear
+        ? const [
+            HelpEntry('/capture', 'Arm one raw capture and return to review'),
+            HelpEntry(
+              '/declare',
+              'Declare one logical gesture (e.g. Ctrl+Shift+A)',
+            ),
+            HelpEntry('/remove', 'Clear reviewed gesture'),
+            HelpEntry('/clear', 'Clear reviewed gesture'),
+            HelpEntry('/done', 'Submit reviewed state'),
+            HelpEntry('/help', 'Show this help'),
+            HelpEntry('/cancel', 'Cancel prompt'),
+          ]
+        : const [],
+    commandNote: linear
+        ? 'Quote commands with a backslash; double a leading backslash. Identified paste is literal and is not captured as a gesture.'
+        : null,
+    notes: ['$scope.', ...supplementaryHelp],
+  ).render();
 }
 
 /// Component help for the declaration editing round.
 String keyCaptureDeclarationHelpText({
   required bool requireObservation,
   List<String> supplementaryHelp = const [],
-}) {
-  final base =
-      'Help: A declaration joins the modifiers Ctrl, Alt, Shift and Meta, each at most once, with + to one key: an ASCII letter or digit, F1 to F12, Enter, Tab, Escape, Space, Backspace, Delete, Insert, Home, End, PageUp, PageDown, ArrowUp, ArrowDown, ArrowLeft or ArrowRight. Enter submits the declaration for review; Escape cancels declaration entry and keeps the reviewed gestures; Ctrl+C interrupts. Declarations are unverified and do not prove delivery or freedom from conflicts. ${_keyCaptureObservation(requireObservation)}';
-  return supplementaryHelp.isEmpty
-      ? base
-      : '$base\n${supplementaryHelp.join('\n')}';
-}
-
-/// The generic editing help an explicit help gesture prints inside one
-/// command or declaration round. Exact `/help` prints the component
-/// command-aware help instead; the two routes are deliberately distinct.
-const keyCaptureEditingRoundHelp =
-    'Help: Left/Right move; Home/End go to boundaries; Backspace/Delete '
-    'erase; Enter submits. Escape dismisses help or cancels; Ctrl+C '
-    'interrupts. Validation: An empty value is allowed.';
+}) => HelpMenu(
+  title: 'Keypress — Declare gesture',
+  warnings: const [
+    'Declarations are unverified and do not prove delivery or freedom from conflicts.',
+  ],
+  restrictions: [_keyCaptureObservation(requireObservation)],
+  shortcuts: const [
+    HelpEntry('Enter', 'Submit declaration for review'),
+    HelpEntry('Escape', 'Cancel declaration entry and keep reviewed gestures'),
+    HelpEntry('Ctrl+C', 'Interrupt'),
+  ],
+  format: const [
+    'Join modifiers (Ctrl, Alt, Shift, Meta — each at most once) with + to one key.',
+    'Keys: ASCII letter or digit, F1-F12, Enter, Tab, Escape, Space, Backspace, Delete, Insert, Home, End, PageUp, PageDown, ArrowUp, ArrowDown, ArrowLeft, ArrowRight.',
+  ],
+  notes: supplementaryHelp,
+).render();
 
 /// One editing-round outcome: the action the round ended with and the text
 /// it carried. Mirrors the shared linear editing contract without any
@@ -336,7 +380,7 @@ final class _KeypressWorkflow {
           editor: editorState(),
           help: roundHelp
               ? [
-                  for (final line in keyCaptureEditingRoundHelp.split('\n'))
+                  for (final line in helpText.split('\n'))
                     DisplayText.from(line),
                 ]
               : null,
@@ -414,11 +458,7 @@ final class _KeypressWorkflow {
                 gestures: List.unmodifiable(gestures),
                 armed: armed,
                 editor: editorState(),
-                occurrence: KeyCaptureEditorHelpOccurrence(
-                  commands.isEmpty
-                      ? helpText
-                      : '$helpText Exact commands: ${commands.join(', ')}, /help and /cancel. Quote a command with a backslash; double a leading backslash.',
-                ),
+                occurrence: KeyCaptureEditorHelpOccurrence(helpText),
               ),
             );
             continue;

@@ -7,6 +7,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_surface.dart';
 
@@ -181,13 +182,19 @@ final class ProjectionLineEditor {
     String genericHelp({required bool linearControls}) {
       final constraints =
           '${required ? 'A value is required' : 'An empty value is allowed'}${maxLength == null ? '' : '; maximum $maxLength graphemes'}.';
-      final controls = linearControls
-          ? r'Enter text to submit. Exact /help and /cancel are commands. Use \/help or \/cancel for literal commands; double a leading backslash to enter one. Identified paste is literal; unframed paste cannot be distinguished from typing.'
-          : 'Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts.';
-      return [
-        'Help: $controls Validation: $constraints',
-        ...supplementaryHelp,
-      ].join('\n');
+      return HelpMenu(
+        title: 'TextInput',
+        restrictions: [constraints],
+        shortcuts: linearControls ? const [] : standardLineEditShortcuts,
+        commands: linearControls
+            ? [
+                for (final cmd in extraCommands) HelpEntry(cmd, 'Run $cmd'),
+                ...standardLinearCommands,
+              ]
+            : const [],
+        commandNote: linearControls ? standardCommandQuotingNote : null,
+        notes: supplementaryHelp,
+      ).render();
     }
 
     String helpText({required bool linearControls}) {
@@ -196,17 +203,13 @@ final class ProjectionLineEditor {
       }
       final componentHelp = linearHelp?.call();
       if (componentHelp != null) {
-        return extraCommands.isEmpty
-            ? componentHelp
-            : '$componentHelp Exact commands: ${extraCommands.join(', ')}, /help and /cancel. Quote a command with a backslash; double a leading backslash.';
-      }
-      if (extraCommands.isNotEmpty) {
-        return 'Help: ${extraCommands.join(', ')}, /help and /cancel are exact commands. Quote a command with a backslash; double a leading backslash. Identified paste is literal; unframed paste cannot be distinguished from typing.';
+        return componentHelp;
       }
       return genericHelp(linearControls: true);
     }
 
     void emit([TextInputSubmission? submission, bool endEntry = false]) {
+      final isLinear = surface.interaction != PromptSurfaceInteraction.rich;
       surface.present(
         TextInputProjection(
           label: DisplayText.from(label),
@@ -220,7 +223,7 @@ final class ProjectionLineEditor {
           help: helpVisible || helpTranscriptPending
               ? [
                   for (final line in helpText(
-                    linearControls: helpTranscriptPending && !helpVisible,
+                    linearControls: isLinear,
                   ).split('\n'))
                     DisplayText.from(line),
                 ]

@@ -7,6 +7,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -67,18 +68,65 @@ final class ProjectionTimeInput {
     String? field,
     TimeHelpStage stage = TimeHelpStage.field,
   }) {
-    final cue =
-        '$formatDescription time of day, not a date or timezone; ${seconds ? 'seconds included' : 'minutes only'} on ${twelveHour ? 'a 12-hour clock with a required AM/PM period' : 'a 24-hour clock'}.';
+    final clockSpec =
+        '$formatDescription (${seconds ? 'seconds included' : 'minutes only'}, ${twelveHour ? '12-hour clock with required AM/PM' : '24-hour clock'}).';
     if (linear) {
-      return 'Help: Entering a complete $formatDescription time. This is a time of day, not a date or timezone. Exact /help and /cancel are commands; quote a command with a backslash. An invalid draft stays editable for correction. $cue';
+      return HelpMenu(
+        title: 'TimeInput — Entering a complete $formatDescription time',
+        warnings: const ['Time of day only, not a date or timezone.'],
+        restrictions: const ['An invalid draft stays editable for correction.'],
+        commands: standardLinearCommands,
+        commandNote: shortCommandQuotingNote,
+        format: [clockSpec],
+      ).render();
     }
     if (stage == TimeHelpStage.submit) {
-      return 'Help: Submit. Enter accepts the completed $formatDescription time, Tab moves to the fields, Shift-Tab or Ctrl+B moves back, and the retained draft stays available until it is accepted. $cue Escape cancels and Ctrl+C interrupts.';
+      return HelpMenu(
+        title: 'TimeInput — Submit',
+        warnings: const ['Time of day only, not a date or timezone.'],
+        restrictions: const ['Retained draft stays available until accepted.'],
+        shortcuts: const [
+          HelpEntry('Enter', 'Accept completed time'),
+          HelpEntry('Tab', 'Move to fields'),
+          HelpEntry('Shift+Tab / Ctrl+B', 'Move back'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [clockSpec],
+      ).render();
     }
     if (stage == TimeHelpStage.formatted) {
-      return 'Help: Editing the formatted time. Enter the whole $formatDescription value and press Enter to reload the labeled fields. $cue Escape cancels and Ctrl+C interrupts.';
+      return HelpMenu(
+        title: 'TimeInput — Editing formatted time',
+        warnings: const ['Time of day only, not a date or timezone.'],
+        shortcuts: const [
+          HelpEntry('Enter', 'Reload labeled fields from formatted value'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [clockSpec],
+      ).render();
     }
-    return 'Help: Editing the ${field ?? 'focused'} field. One labeled field at a time; incomplete fields remain drafts. Tab moves between fields and actions. Up/Down or + and - adjust only the focused field without wrapping. Escape cancels and Ctrl+C interrupts. $cue';
+    return HelpMenu(
+      title: 'TimeInput — Editing the ${field ?? 'focused'} field',
+      warnings: const ['Time of day only, not a date or timezone.'],
+      restrictions: const [
+        'One labeled field at a time; incomplete fields remain drafts.',
+        'Up/Down or +/- adjust only the focused field without wrapping.',
+      ],
+      shortcuts: const [
+        HelpEntry('Tab', 'Move between fields and actions'),
+        HelpEntry('Shift+Tab / Ctrl+B', 'Move back'),
+        HelpEntry('Up/Down / +/-', 'Adjust focused field without wrapping'),
+        HelpEntry('Enter', 'Advance or activate focused action'),
+        HelpEntry('F1', 'Open help'),
+        HelpEntry('Escape', 'Dismiss help or cancel'),
+        HelpEntry('Ctrl+C', 'Interrupt'),
+      ],
+      format: [clockSpec],
+    ).render();
   }
 
   Future<PromptResult<({int hour, int minute, int? second})>> prompt(
@@ -100,6 +148,7 @@ final class ProjectionTimeInput {
     String? validation;
     String? notice;
     String? review;
+    var helpVisible = false;
     var helpTranscriptPending = false;
 
     void emit() {
@@ -119,16 +168,17 @@ final class ProjectionTimeInput {
           validation: validation == null ? null : DisplayText.from(validation!),
           preStageNotice: notice == null ? null : DisplayText.from(notice!),
           review: review == null ? null : DisplayText.from(review!),
-          help: helpTranscriptPending
+          help: helpVisible || helpTranscriptPending
               ? [
                   for (final line in help(linear: true).split('\n'))
                     DisplayText.from(line),
                 ]
               : null,
+          helpActive: helpVisible,
           containsPaste: provenance.contains(true),
         ),
       );
-      helpTranscriptPending = false;
+      if (!helpVisible) helpTranscriptPending = false;
       validation = null;
       notice = null;
       review = null;
@@ -178,12 +228,14 @@ final class ProjectionTimeInput {
         continue;
       }
       if (event is PromptTextEvent) {
-        insert(event.text, event.paste);
-        emit();
+        if (!helpVisible) {
+          insert(event.text, event.paste);
+          emit();
+        }
         continue;
       }
       if (event is PromptIgnoredInputEvent) {
-        emit();
+        if (!helpVisible) emit();
         continue;
       }
       if (event is! PromptKeyEvent) continue;
@@ -192,8 +244,21 @@ final class ProjectionTimeInput {
         return Interrupted<({int hour, int minute, int? second})>();
       }
       if (key == PromptSurfaceKey.escape) {
+        if (helpVisible) {
+          helpVisible = false;
+          emit();
+          continue;
+        }
         return Cancelled<({int hour, int minute, int? second})>();
       }
+      if (key == PromptSurfaceKey.help) {
+        if (!helpVisible) {
+          helpVisible = true;
+          emit();
+        }
+        continue;
+      }
+      if (helpVisible) continue;
       if (key == PromptSurfaceKey.enter) {
         final text = chars.join();
         if (!provenance.contains(true)) {

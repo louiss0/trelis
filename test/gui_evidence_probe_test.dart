@@ -68,7 +68,7 @@ void main() {
     expect(transcript, isNot(contains('\x1b[uHelp:')));
     expect(transcript, contains('\r\x1b[2K\nHelp:'));
     expect(transcript, isNot(contains(r'\u{000A}')));
-    expect(transcript, contains('probe,\nnot a human'));
+    expect(transcript, contains('probe,\n- not a human'));
     expect(transcript, contains('Help dismissed.'));
     expect(transcript, isNot(contains('SYNTHETIC')));
   });

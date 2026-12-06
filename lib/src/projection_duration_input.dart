@@ -8,6 +8,7 @@ library;
 import 'package:characters/characters.dart';
 
 import 'duration_value.dart';
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -93,19 +94,20 @@ final class ProjectionDurationInput {
     // dismissal-continuation cycles.
     var writeInterpretation = true;
 
-    String helpText({required bool linearControls}) {
-      const constraints = 'A value is required; maximum $_maxLength graphemes.';
-      final controls = linearControls
-          ? r'Enter text to submit. Exact /help and /cancel are commands. Use \/help or \/cancel for literal commands; double a leading backslash to enter one. Identified paste is literal; unframed paste cannot be distinguished from typing.'
-          : 'Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts.';
-      return [
-        'Help: $controls Validation: $constraints',
-        formatHelp,
-        ...supplementaryHelp,
-      ].join('\n');
-    }
+    String helpText({required bool linearControls}) => HelpMenu(
+      title: 'DurationInput',
+      restrictions: const [
+        'A value is required; maximum $_maxLength graphemes.',
+      ],
+      shortcuts: linearControls ? const [] : standardLineEditShortcuts,
+      commands: linearControls ? standardLinearCommands : const [],
+      commandNote: linearControls ? standardCommandQuotingNote : null,
+      format: [formatHelp],
+      notes: supplementaryHelp,
+    ).render();
 
     void emit([DurationInputSubmission? submission]) {
+      final isLinear = surface.interaction != PromptSurfaceInteraction.rich;
       final current = interpretation(chars.join());
       surface.present(
         DurationInputProjection(
@@ -124,7 +126,7 @@ final class ProjectionDurationInput {
           help: helpVisible || helpTranscriptPending
               ? [
                   for (final line in helpText(
-                    linearControls: helpTranscriptPending && !helpVisible,
+                    linearControls: isLinear,
                   ).split('\n'))
                     DisplayText.from(line),
                 ]

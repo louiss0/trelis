@@ -170,9 +170,15 @@ void main() {
       text.indexOf('Help dismissed'),
     );
     final compact = help.replaceAll(RegExp(r'\s+'), '');
-    expect(compact, contains('Enterinsertsanewline'));
-    expect(compact, contains('TabselectsEdit,FinishorInserttab'));
-    expect(compact, contains('maximum5graphemes'));
+    expect(compact, contains('Restrictions:'));
+    expect(compact, contains('Shortcuts:'));
+    expect(
+      compact.indexOf('Restrictions:'),
+      lessThan(compact.indexOf('Shortcuts:')),
+    );
+    expect(compact, contains('Insertnewline'));
+    expect(compact, contains('Switchaction(Edit/Finish/Inserttab)'));
+    expect(compact, contains('Maximum5graphemes'));
     expect(compact, contains('Finishacceptsthejoinedlines'));
     expect(help.split('\n').length, greaterThan(2));
     for (final line in help.split('\n')) {
@@ -245,9 +251,10 @@ void main() {
     expect((result as Accepted<String>).value, 'ok');
     final text = output.toString();
     expect(text, contains('Help:'));
-    expect(text, contains('one line per Enter'));
+    expect(text, contains('Restrictions:'));
+    expect(text, contains('Commands:'));
+    expect(text.indexOf('Restrictions:'), lessThan(text.indexOf('Commands:')));
     expect(text, contains('/insert'));
-    expect(text, contains('backslash'));
     expect(text, contains('A value is required'));
     expect(text, contains('Your validator runs'));
   });
@@ -367,8 +374,14 @@ void main() {
     expect((rich as Accepted<List<String>>).value, isEmpty);
     final richText = richOutput.toString();
     expect(richText, contains('Help:'));
-    expect(richText, contains('Enter adds the draft'));
-    expect(richText, contains('Ctrl+X discards the draft'));
+    expect(richText, contains('Restrictions:'));
+    expect(richText, contains('Shortcuts:'));
+    expect(
+      richText.indexOf('Restrictions:'),
+      lessThan(richText.indexOf('Shortcuts:')),
+    );
+    expect(richText, contains('Add canonical'));
+    expect(richText, contains('Discard draft'));
     expect(richText, contains('Maximum 6 graphemes per canonical tag'));
 
     final linearOutput = StringBuffer();
@@ -382,11 +395,16 @@ void main() {
     expect(linear, isA<Accepted<List<String>>>());
     final linearText = linearOutput.toString();
     expect(linearText, contains('Help:'));
-    expect(linearText, contains('Enter adds one canonical snake_case tag'));
+    expect(linearText, contains('Restrictions:'));
+    expect(linearText, contains('Commands:'));
+    expect(
+      linearText.indexOf('Restrictions:'),
+      lessThan(linearText.indexOf('Commands:')),
+    );
+    expect(linearText, contains('snake_case'));
     expect(linearText, contains('/remove'));
-    expect(linearText, contains('backslash'));
     expect(linearText, contains('Your validator runs on each canonical tag'));
-    expect(linearText, contains('Ctrl+X discards the current draft'));
+    expect(linearText, contains('Discard draft'));
   });
 
   test('a resize repaints TagInput keeping draft and accepted tags', () async {

@@ -148,18 +148,13 @@ void main() {
     );
 
     final rows = _rows(output.toString());
-    expect(
-      rows,
-      contains(
-        'Help: Left/Right move; Home/End go to boundaries; Backspace/Delete',
-      ),
-    );
-    expect(rows, contains('erase; Enter submits.'));
-    expect(
-      rows,
-      contains('Escape dismisses help or cancels; Ctrl+C interrupts.'),
-    );
-    expect(rows, contains('Validation: An empty value is allowed.'));
+    expect(rows, contains('Help: TextInput'));
+    expect(rows, contains('Restrictions:'));
+    expect(rows, contains('  - An empty value is allowed.'));
+    expect(rows, contains('Shortcuts:'));
+    expect(rows, contains('  Left/Right        Move caret'));
+    expect(rows, contains('  Enter             Submit'));
+    expect(rows, contains('  Escape            Dismiss help or cancel'));
     expect(rows, isNot(anyElement(startsWith('ter submits.'))));
   });
 }

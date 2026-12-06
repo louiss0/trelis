@@ -7,6 +7,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'key_capture_behavior.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
@@ -320,37 +321,47 @@ final class ProjectionKeybind {
     final catalog = grammar.catalogDescription(
       focus < modifierCells ? grammar.modifiers : grammar.symbols,
     );
-    return withSupplementary(
-      'Help: cell ${focus + 1} of $cellCount is a $role cell edited with '
-      'Up and Down, which cycle it through the unused catalog entries '
-      'with wraparound; an unset cell starts at the first unused entry. '
-      'The modifier cells lead '
-      '(${grammar.modifiers.join(', ')}, up to ${grammar.modifierKeyLimit}) '
-      'and the key '
-      'cells follow (up to ${grammar.keyLimit}); no symbol may be used '
-      'twice. Tab, '
-      'Shift+Tab, Ctrl+B, Left and Right move focus across the cells; + '
-      'inserts an unset cell of the focused role after the focused cell '
-      'and - removes the focused cell (a keybind keeps at least one '
-      'modifier cell and one key cell). Enter submits the gesture once '
-      'every cell is set and no symbol repeats; F1 opens this help; '
-      'Escape cancels. This cell\'s catalog: $catalog. $declaredNote',
-    );
+    return HelpMenu(
+      title: 'Keybind — cell ${focus + 1} of $cellCount ($role cell)',
+      warnings: [declaredNote],
+      restrictions: [
+        'Modifier cells lead (${grammar.modifiers.join(', ')}, up to ${grammar.modifierKeyLimit}); key cells follow (up to ${grammar.keyLimit}).',
+        'No symbol may be used twice; keep at least one modifier cell and one key cell.',
+        'Enter submits once every cell is set and no symbol repeats.',
+      ],
+      shortcuts: const [
+        HelpEntry('Up/Down', 'Cycle unused catalog entries (wraparound)'),
+        HelpEntry(
+          'Tab / Shift+Tab / Ctrl+B / Left / Right',
+          'Move focus across cells',
+        ),
+        HelpEntry('+', 'Insert unset cell of focused role'),
+        HelpEntry('-', 'Remove focused cell'),
+        HelpEntry('Enter', 'Submit gesture'),
+        HelpEntry('F1', 'Open help'),
+        HelpEntry('Escape', 'Dismiss help or cancel'),
+        HelpEntry('Ctrl+C', 'Interrupt'),
+      ],
+      format: ['This cell\'s catalog: $catalog.'],
+      notes: supplementaryHelp,
+    ).render();
   }
 
   /// Help for the linear declaration entry.
-  String get linearHelp => withSupplementary(
-    'Help: enter one gesture declaration such as Ctrl+B or Ctrl+Shift+B: '
-    'one or more modifier symbols first (${grammar.modifiers.join(', ')}, '
-    'up to '
-    '${grammar.modifierKeyLimit}), then one or more key symbols (up to '
-    '${grammar.keyLimit}), '
-    'none repeating. Key symbols: '
-    '${grammar.catalogDescription(grammar.symbols)}. Exact /help and /cancel '
-    'are '
-    'commands; quote a command with a backslash and double a leading '
-    'backslash. $declaredNote',
-  );
+  String get linearHelp => HelpMenu(
+    title: 'Keybind',
+    warnings: [declaredNote],
+    restrictions: [
+      'One or more modifier symbols first (${grammar.modifiers.join(', ')}, up to ${grammar.modifierKeyLimit}), then one or more key symbols (up to ${grammar.keyLimit}), none repeating.',
+    ],
+    commands: standardLinearCommands,
+    commandNote: shortCommandQuotingNote,
+    format: [
+      'Enter one gesture declaration such as Ctrl+B or Ctrl+Shift+B.',
+      'Key symbols: ${grammar.catalogDescription(grammar.symbols)}.',
+    ],
+    notes: supplementaryHelp,
+  ).render();
 
   /// The accepted payload: the ordered tokens or their `+`-joined form.
   Object assemble(List<String> tokens) => joined ? tokens.join('+') : tokens;

@@ -9,6 +9,7 @@ library;
 import 'package:characters/characters.dart';
 
 import 'formatted_values.dart';
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'projection_line_editor.dart';
 import 'prompt_result.dart';
@@ -70,12 +71,53 @@ final class ProjectionTagInput {
   /// Current-stage help, exactly preserving the pre-migration component's
   /// interaction-specific wording and constraints.
   String help({required bool linear}) {
-    final constraints =
-        '${maxLength == null ? '' : 'Maximum $maxLength graphemes per canonical tag. '}${validate == null ? '' : 'Your validator runs on each canonical tag. '}';
+    final restrictions = <String>[
+      if (maxLength != null) 'Maximum $maxLength graphemes per canonical tag.',
+      if (validate != null) 'Your validator runs on each canonical tag.',
+      'Duplicate tags are rejected.',
+    ];
     if (linear) {
-      return 'Help: Enter adds one canonical $_styleName tag and clears the draft; /list, /edit, /remove, /done, /help and /cancel are exact commands. Quote a command with a backslash; double a leading backslash. Identified paste is literal; unframed paste cannot be distinguished from typing. Ctrl+X discards the current draft; /done finishes with the accepted tags only. $constraints';
+      return HelpMenu(
+        title: 'TagInput',
+        restrictions: restrictions,
+        shortcuts: [
+          HelpEntry('Enter', 'Add canonical $_styleName tag and clear draft'),
+          const HelpEntry('Ctrl+X', 'Discard draft'),
+        ],
+        commands: const [
+          HelpEntry('/list', 'List accepted tags'),
+          HelpEntry('/edit', 'Edit a tag by number'),
+          HelpEntry('/remove', 'Remove a tag by number'),
+          HelpEntry('/done', 'Finish with accepted tags only'),
+          HelpEntry('/help', 'Show this help'),
+          HelpEntry('/cancel', 'Cancel prompt'),
+        ],
+        commandNote: standardCommandQuotingNote,
+        format: ['Tags are canonicalized to $_styleName.'],
+      ).render();
     }
-    return 'Help: Enter adds the draft as a canonical $_styleName tag and clears the draft; Tab focuses Finish, where Enter submits with an empty draft. Backspace with an empty draft focuses the last accepted tag; Left/Right move between accepted tags; Enter edits the focused tag; Delete removes the focused tag; Ctrl+X discards the draft. Preview shows the current canonical tag. F1 opens this help; Escape cancels; Ctrl+C interrupts. $constraints';
+    return HelpMenu(
+      title: 'TagInput',
+      restrictions: restrictions,
+      shortcuts: [
+        HelpEntry(
+          'Enter',
+          'Add canonical $_styleName tag (or edit focused tag)',
+        ),
+        const HelpEntry('Tab', 'Focus Finish (Enter submits with empty draft)'),
+        const HelpEntry(
+          'Backspace',
+          'Focus last accepted tag when draft is empty',
+        ),
+        const HelpEntry('Left/Right', 'Move between accepted tags'),
+        const HelpEntry('Delete', 'Remove focused tag'),
+        const HelpEntry('Ctrl+X', 'Discard draft'),
+        const HelpEntry('F1', 'Open help'),
+        const HelpEntry('Escape', 'Dismiss help or cancel'),
+        const HelpEntry('Ctrl+C', 'Interrupt'),
+      ],
+      notes: const ['Preview shows the current canonical tag.'],
+    ).render();
   }
 
   Future<PromptResult<List<String>>> prompt(PromptSurface surface) async {

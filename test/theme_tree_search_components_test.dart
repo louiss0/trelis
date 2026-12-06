@@ -367,8 +367,13 @@ void main() {
         interaction: const InteractionPreferences(mode: PromptMode.linear),
       ).prompt();
       expect((linear as Accepted<List<String>>).value, ['b', 'a', 'anchor']);
-      expect(linearOutput.toString(), contains('Help: Ordering the list.'));
-      expect(linearOutput.toString(), contains('/help and /cancel'));
+      expect(
+        linearOutput.toString(),
+        contains('Help: SortableSelect — Ordering the list'),
+      );
+      expect(linearOutput.toString(), contains('Commands:'));
+      expect(linearOutput.toString(), contains('/help'));
+      expect(linearOutput.toString(), contains('/cancel'));
 
       final readerOutput = StringBuffer();
       final reader = await _order(
@@ -400,10 +405,10 @@ void main() {
       ).prompt();
       expect((helped as Accepted<String>).value, 'A');
       final helpText = helpOutput.toString();
-      expect(helpText, contains('Help: Autocomplete results.'));
+      expect(helpText, contains('Help: Autocomplete — Results'));
       expect(
         helpText.lastIndexOf('Current text: A'),
-        greaterThan(helpText.indexOf('Help: Autocomplete results.')),
+        greaterThan(helpText.indexOf('Help: Autocomplete — Results')),
       );
 
       final shortOutput = StringBuffer();
@@ -419,7 +424,7 @@ void main() {
         instructions: InstructionDisplay.hidden,
       ).prompt();
       expect(short, isA<Cancelled<String>>());
-      expect(shortOutput.toString(), contains('Help: Autocomplete query.'));
+      expect(shortOutput.toString(), contains('Help: Autocomplete — Query'));
       expect(shortOutput.toString(), contains('/help'));
     },
   );

@@ -2703,6 +2703,10 @@ List<String> _wrapParagraph(
   }
   addMeasured(text.substring(offset));
   if (prose) {
+    final totalCells = pieces.fold<int>(0, (sum, item) => sum + item.cells);
+    if (text.startsWith('  ') && totalCells <= width) {
+      return [pieces.map((item) => item.text).join()];
+    }
     return _wrapProsePieces(pieces, width);
   }
   final lines = <String>[];

@@ -9,6 +9,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -244,9 +245,6 @@ final class _SliderEditorState {
   );
 }
 
-String _linearCommandHelp(String componentHelp) =>
-    '$componentHelp Exact commands: /help and /cancel. Quote a command with a backslash; double a leading backslash.';
-
 /// Immutable exact-decimal Slider configuration and projection behavior.
 final class ProjectionSlider {
   ProjectionSlider(
@@ -305,17 +303,61 @@ final class ProjectionSlider {
   String? validateValue(String value) => _validate(value);
 
   String _help({required bool linear, SliderControlFocus? focus}) {
-    const dismissal = 'Escape cancels and Ctrl+C interrupts.';
     if (linear) {
-      return 'Help: Entering the value. $_formatCue A value is required, so an empty line is refused; invalid entries keep the draft for correction. /cancel cancels. Exact /help and /cancel are commands; quote a command with a backslash.';
+      return HelpMenu(
+        title: 'Slider — Entering the value',
+        restrictions: [
+          'A value is required; an empty line is refused.',
+          'Invalid entries keep the draft for correction.',
+          'Must be on the $step grid inside the bounds.',
+        ],
+        commands: standardLinearCommands,
+        commandNote: shortCommandQuotingNote,
+        format: [_formatCue],
+      ).render();
     }
     return switch (focus) {
-      SliderControlFocus.edit =>
-        'Help: Editing the value. Type or correct exact decimal text in the editor; the draft is never rounded. Submit accepts only a value on the $step grid. $_formatCue $dismissal',
-      SliderControlFocus.submit =>
-        'Help: Submit. Enter accepts the displayed value only when it is on the $step grid and inside the bounds; otherwise the error keeps the draft. $_formatCue $dismissal',
-      _ =>
-        'Help: Adjusting the value. Left/Right or Up/Down move the draft by $step inside the same bounds; a candidate outside them or off the grid is refused. Tab reaches Edit and Submit. $_formatCue $dismissal',
+      SliderControlFocus.edit => HelpMenu(
+        title: 'Slider — Editing the value',
+        restrictions: [
+          'Draft is never rounded; Submit accepts only a value on the $step grid.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Finish editing'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [_formatCue],
+      ).render(),
+      SliderControlFocus.submit => HelpMenu(
+        title: 'Slider — Submit',
+        restrictions: [
+          'Accepts only when on the $step grid and inside the bounds; otherwise the error keeps the draft.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Accept displayed value'),
+          HelpEntry('Tab', 'Cycle slider, Edit, and Submit'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [_formatCue],
+      ).render(),
+      _ => HelpMenu(
+        title: 'Slider — Adjusting the value',
+        restrictions: [
+          'Candidates outside the bounds or off the $step grid are refused.',
+        ],
+        shortcuts: [
+          HelpEntry('Left/Right / Up/Down', 'Move draft by $step'),
+          const HelpEntry('Tab', 'Switch to Edit or Submit'),
+          const HelpEntry('F1', 'Open help'),
+          const HelpEntry('Escape', 'Dismiss help or cancel'),
+          const HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [_formatCue],
+      ).render(),
     };
   }
 
@@ -423,7 +465,7 @@ final class ProjectionSlider {
           if (submitted == '/cancel') return Cancelled<String>();
           if (submitted == '/help') {
             activeEditor.clear();
-            transientHelp = _linearCommandHelp(_help(linear: true));
+            transientHelp = _help(linear: true);
             emit();
             continue;
           }
@@ -622,9 +664,17 @@ final class ProjectionRangeSlider {
   }
 
   String _help({required bool linear, RangeSliderControlFocus? focus}) {
-    const dismissal = 'Escape cancels and Ctrl+C interrupts.';
     if (linear) {
-      return 'Help: Entering the endpoints. Lower is asked first, then Upper; both keep their endpoint roles and the pair is reviewed on an empty line before acceptance. $_gapCue. $_formatCue /cancel cancels. Exact /help and /cancel are commands; quote a command with a backslash.';
+      return HelpMenu(
+        title: 'RangeSlider — Entering the endpoints',
+        restrictions: [
+          '$_gapCue.',
+          'Lower is asked first, then Upper; both keep their endpoint roles and the pair is reviewed on an empty line before acceptance.',
+        ],
+        commands: standardLinearCommands,
+        commandNote: shortCommandQuotingNote,
+        format: [_formatCue],
+      ).render();
     }
     final endpoint =
         focus == RangeSliderControlFocus.upper ||
@@ -632,12 +682,50 @@ final class ProjectionRangeSlider {
         ? 'Upper'
         : 'Lower';
     return switch (focus) {
-      RangeSliderControlFocus.editLower || RangeSliderControlFocus.editUpper =>
-        'Help: Editing the $endpoint endpoint. Type or correct exact decimal text; the pair is reviewed and validated against the bounds and the $_gapCue before Submit. $_formatCue $dismissal',
-      RangeSliderControlFocus.submit =>
-        'Help: Submit. The pair is reviewed here: Enter accepts Lower and Upper together only when both are on the step grid, inside the bounds and ordered with $_gapCue; otherwise the error keeps the pair as a draft. $_formatCue $dismissal',
-      _ =>
-        'Help: Adjusting the $endpoint endpoint. Left/Right or Up/Down move it by the step inside the bounds; a move that would cross below or above the other endpoint or violate the $_gapCue is refused. Tab reaches the other endpoint, the edit actions and Submit, and the pair is reviewed there as one answer. $_formatCue $dismissal',
+      RangeSliderControlFocus.editLower ||
+      RangeSliderControlFocus.editUpper => HelpMenu(
+        title: 'RangeSlider — Editing $endpoint',
+        restrictions: [
+          'The pair is reviewed and validated against the bounds and $_gapCue before Submit.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Finish editing endpoint'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [_formatCue],
+      ).render(),
+      RangeSliderControlFocus.submit => HelpMenu(
+        title: 'RangeSlider — Submit',
+        restrictions: [
+          'Accepts Lower and Upper together only when both are on the step grid, inside the bounds, and ordered with $_gapCue.',
+          'Otherwise the error keeps the pair as a draft.',
+        ],
+        shortcuts: const [
+          HelpEntry('Enter', 'Accept reviewed pair'),
+          HelpEntry('Tab', 'Cycle endpoints, edit actions, and Submit'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [_formatCue],
+      ).render(),
+      _ => HelpMenu(
+        title: 'RangeSlider — Adjusting $endpoint',
+        restrictions: [
+          'Moves cannot cross the other endpoint or violate $_gapCue.',
+          'The pair is reviewed as one answer at Submit.',
+        ],
+        shortcuts: const [
+          HelpEntry('Left/Right / Up/Down', 'Move endpoint by step'),
+          HelpEntry('Tab', 'Switch endpoints, edit actions, and Submit'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or cancel'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        format: [_formatCue],
+      ).render(),
     };
   }
 
@@ -770,7 +858,7 @@ final class ProjectionRangeSlider {
           if (submitted == '/cancel') return Cancelled<(String, String)>();
           if (submitted == '/help') {
             activeEditor.clear();
-            transientHelp = _linearCommandHelp(_help(linear: true));
+            transientHelp = _help(linear: true);
             emit();
             continue;
           }

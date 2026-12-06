@@ -620,7 +620,11 @@ void main() {
       );
       expect((result as Accepted<KeyGesture>).value.key, 'a');
       final help = helpOutput.toString();
-      expect(help, contains('Help:'));
+      expect(help, contains('Help: Keypress'));
+      expect(help, contains('Warnings:'));
+      expect(help, contains('Restrictions:'));
+      expect(help, contains('Shortcuts:'));
+      expect(help.indexOf('Warnings:'), lessThan(help.indexOf('Shortcuts:')));
       expect(help, contains('Help dismissed'));
       expect(help, contains('reviewed'));
       expect(help, contains('reserved'));
@@ -640,7 +644,10 @@ void main() {
           );
       expect((keybind as Accepted<List<String>>).value, ['Ctrl', 'a']);
       final keybindHelp = keybindOutput.toString();
-      expect(keybindHelp, contains('Help:'));
+      expect(keybindHelp, contains('Help: Keybind'));
+      expect(keybindHelp, contains('Warnings:'));
+      expect(keybindHelp, contains('Restrictions:'));
+      expect(keybindHelp, contains('Shortcuts:'));
       expect(keybindHelp, contains('cell 1 of 2'));
       expect(keybindHelp, contains('modifier cell'));
     },
@@ -692,8 +699,8 @@ void main() {
       mode: PromptMode.linear,
     );
     expect(result, isA<Cancelled<KeyGesture>>());
-    expect(out.toString(), contains('F1 to F12'));
-    expect(out.toString(), contains('cancels declaration entry'));
+    expect(out.toString(), contains('F1-F12'));
+    expect(out.toString(), contains('Cancel declaration entry'));
   });
 
   test('linear keybind cancels through the shared text contract', () async {

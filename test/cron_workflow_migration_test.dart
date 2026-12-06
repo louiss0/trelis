@@ -160,10 +160,14 @@ void main() {
     expect(result, isA<Interrupted<CronExpression>>());
     final text = _unwrapped(output.toString());
     // Stage-led help leads with the focused field cell, then the dialect.
-    expect(text, contains('Help: Editing the minute field cell 1/5'));
+    expect(text, contains('Help: CronInput — Editing minute field cell 1/5'));
+    expect(text, contains('Warnings:'));
+    expect(text, contains('Restrictions:'));
+    expect(text, contains('Shortcuts:'));
+    expect(text.indexOf('Warnings:'), lessThan(text.indexOf('Shortcuts:')));
     expect(text, contains('five fields'));
     expect(text, contains('4096 UTF-16 code units'));
-    expect(text, contains('F1 opens help'));
+    expect(text, contains('F1'));
     expect(text, contains('not scheduler execution'));
     expect(text, contains('Etc/UTC'));
   });
@@ -181,7 +185,10 @@ void main() {
         );
     expect(result, isA<Cancelled<CronExpression>>());
     final text = _unwrapped(output.toString());
-    expect(text, contains('Help: Entering the expression'));
+    expect(text, contains('Help: CronInput — Entering expression'));
+    expect(text, contains('Warnings:'));
+    expect(text, contains('Commands:'));
+    expect(text.indexOf('Warnings:'), lessThan(text.indexOf('Commands:')));
     expect(text, contains('six fields'));
     expect(text, contains('/cancel'));
     expect(text, contains('Identified paste is literal'));
@@ -199,10 +206,8 @@ void main() {
           mode: PromptMode.linear,
         );
     expect(interrupted, isA<Interrupted<CronExpression>>());
-    expect(
-      _unwrapped(ctrlOutput.toString()),
-      contains('Exact /help and /cancel are commands'),
-    );
+    expect(_unwrapped(ctrlOutput.toString()), contains('Commands:'));
+    expect(_unwrapped(ctrlOutput.toString()), contains('/cancel'));
     expect(ctrlOutput.toString(), isNot(contains('Tab or Shift-Tab')));
   });
 
@@ -223,9 +228,11 @@ void main() {
         );
     expect(result, isA<Interrupted<CronExpression>>());
     final text = _unwrapped(output.toString());
-    expect(text, contains('Help: Reviewing the retained expression'));
-    expect(text, contains('Edit, Preview and Submit'));
-    expect(text, contains('Tab or Shift-Tab changes action'));
+    expect(text, contains('Help: CronInput — Reviewing expression'));
+    expect(text, contains('Warnings:'));
+    expect(text, contains('Shortcuts:'));
+    expect(text, contains('Edit, Preview'));
+    expect(text, contains('Tab / Shift+Tab'));
     // The focused review action stays visible on the editor line rather than
     // being restated inside help, which cannot change while help is open.
     expect(output.toString(), contains('Review action: Preview.'));
@@ -248,9 +255,10 @@ void main() {
         );
     expect(result, isA<Cancelled<CronExpression>>());
     final text = _unwrapped(output.toString());
-    expect(text, contains('Help: Reviewing the retained expression'));
+    expect(text, contains('Help: CronInput — Reviewing expression'));
+    expect(text, contains('Commands:'));
     expect(text, contains('/preview'));
-    expect(text, contains('Escape returns'));
+    expect(text, contains('Escape'));
     expect(text, contains('/submit'));
     expect(text, contains('not scheduler execution'));
   });

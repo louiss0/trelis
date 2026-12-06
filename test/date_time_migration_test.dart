@@ -354,8 +354,9 @@ void main() {
       expect((result as Accepted<CivilDate>).value.day, 29);
       final text = output.toString();
       // Help leads with the review stage that requested it.
-      expect(text, contains('Help: Review'));
-      expect(text, contains('/submit accepts'));
+      expect(text, contains('Help: DateInput — Review'));
+      expect(text, contains('Restrictions:'));
+      expect(text, contains('/submit'));
       expect(text, contains('day/month/year'));
       // Background feedback continued while help owned the screen, and the
       // retained draft survived dismissal.
@@ -374,7 +375,11 @@ void main() {
       mode: PromptMode.rich,
       outputProfile: _richProfile,
     );
-    expect(dateOutput.toString(), contains('Help: Editing the day field'));
+    expect(
+      dateOutput.toString(),
+      contains('Help: DateInput — Editing the day field'),
+    );
+    expect(dateOutput.toString(), contains('Shortcuts:'));
 
     final timeOutput = StringBuffer();
     await _promptProjectionTime(
@@ -384,7 +389,11 @@ void main() {
       mode: PromptMode.rich,
       outputProfile: _richProfile,
     );
-    expect(timeOutput.toString(), contains('Help: Editing the Hour field'));
+    expect(
+      timeOutput.toString(),
+      contains('Help: TimeInput — Editing the Hour field'),
+    );
+    expect(timeOutput.toString(), contains('Shortcuts:'));
   });
 
   test(

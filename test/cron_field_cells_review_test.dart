@@ -239,12 +239,12 @@ void main() {
             );
         expect(result, isA<Interrupted<CronExpression>>());
         final text = output.toString().replaceAll('\n', '');
-        expect(text, contains('Help: Reviewing the retained expression'));
-        expect(text, contains('Edit, Preview and Submit'));
+        expect(text, contains('Help: CronInput — Reviewing expression'));
+        expect(text, contains('Edit, Preview, Submit'));
         expect(text, contains('Field order:'));
         // Stage-led help puts the Review controls ahead of the field map.
         expect(
-          text.indexOf('Edit, Preview and Submit'),
+          text.indexOf('Edit, Preview, Submit'),
           lessThan(text.indexOf('Field order:')),
         );
       },

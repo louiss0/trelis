@@ -301,7 +301,8 @@ void main() {
 
       final helped = await prompt('/help\r\x7f\x7f\x7f\x7f\x7fAda\r').prompt();
       expect((helped as Accepted<String>).value, 'Ada');
-      expect(output.toString(), contains('Help: Enter text to submit'));
+      expect(output.toString(), contains('Help: TextInput'));
+      expect(output.toString(), contains('Commands:'));
       expect(output.toString(), isNot(contains('Insertion rejected')));
 
       final cancelled = await prompt('/cancel\r').prompt();
@@ -351,7 +352,8 @@ void main() {
 
         expect((await prompt.prompt() as Accepted<String>).value, 'Ada');
         expect(output.toString(), contains('Insertion rejected'));
-        expect(output.toString(), contains('Help: Enter text to submit'));
+        expect(output.toString(), contains('Help: TextInput'));
+        expect(output.toString(), contains('Commands:'));
       },
     );
 

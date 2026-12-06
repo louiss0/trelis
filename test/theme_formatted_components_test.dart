@@ -295,7 +295,8 @@ void main() {
           maxLength: 2,
         ).prompt();
         expect((helped as Accepted<List<String>>).value, ['ab']);
-        expect(helpOutput.toString(), contains('Help: Enter adds'));
+        expect(helpOutput.toString(), contains('Help: TagInput'));
+        expect(helpOutput.toString(), contains('Commands:'));
 
         final cancelled = await ThemeFormattedPrompt.tag(
           'Labels',

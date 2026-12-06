@@ -140,7 +140,7 @@ void main() {
             .help!
             .map((line) => line.value)
             .join(' ');
-        expect(help, contains('Help: TimezoneSelect query'));
+        expect(help, contains('Help: TimezoneSelect — Query'));
         expect(help, contains('city names and aliases'));
         expect(help, contains('canonical identity'));
         expect(help, contains('no offset or current time'));

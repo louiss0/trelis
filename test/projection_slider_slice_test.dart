@@ -315,17 +315,17 @@ void main() {
           .slider('S', minimum: '0', maximum: '2', step: '1')
           .prompt();
       input.add('\x1bOP');
-      await awaitOutputContains(output, 'Help: Adjusting the value');
+      await awaitOutputContains(output, 'Help: Slider — Adjusting the value');
       input.add('\x1b');
       await awaitLoneEscape();
       await awaitOutputContains(output, 'Help dismissed');
       input.add('\t\x1bOP');
-      await awaitOutputContains(output, 'Help: Editing the value');
+      await awaitOutputContains(output, 'Help: Slider — Editing the value');
       input.add('\x1b');
       await awaitLoneEscape();
       await awaitOutputContains(output, 'Help dismissed');
       input.add('\t\x1bOP');
-      await awaitOutputContains(output, 'Help: Submit.');
+      await awaitOutputContains(output, 'Help: Slider — Submit');
       input.add('\x1b');
       await awaitLoneEscape();
       await awaitOutputContains(output, 'Help dismissed');
@@ -334,9 +334,11 @@ void main() {
 
       expect(await pending, isA<public_api.Interrupted<String>>());
       final transcript = _plainTranscript(output.toString());
-      expect(transcript, contains('Help: Adjusting the value'));
-      expect(transcript, contains('Help: Editing the value'));
-      expect(transcript, contains('Help: Submit.'));
+      expect(transcript, contains('Help: Slider — Adjusting the value'));
+      expect(transcript, contains('Help: Slider — Editing the value'));
+      expect(transcript, contains('Help: Slider — Submit'));
+      expect(transcript, contains('Restrictions:'));
+      expect(transcript, contains('Shortcuts:'));
       expect(transcript, contains('on the 1 grid'));
       expect(transcript, contains('between 0 and 2'));
     });
@@ -364,12 +366,12 @@ void main() {
           )
           .prompt();
       input.add('\x1bOP');
-      await awaitOutputContains(output, 'Help: Adjusting the Lower endpoint');
+      await awaitOutputContains(output, 'Help: RangeSlider — Adjusting Lower');
       input.add('\x1b');
       await awaitLoneEscape();
       await awaitOutputContains(output, 'Help dismissed');
       input.add('\t\x1bOP');
-      await awaitOutputContains(output, 'Help: Adjusting the Upper endpoint');
+      await awaitOutputContains(output, 'Help: RangeSlider — Adjusting Upper');
       input.add('\x1b');
       await awaitLoneEscape();
       input.add('\x03');
@@ -405,7 +407,9 @@ void main() {
           .prompt();
 
       expect(result, isA<public_api.Cancelled<String>>());
-      expect(output.toString(), contains('Help: Entering the value'));
+      expect(output.toString(), contains('Help: Slider — Entering the value'));
+      expect(output.toString(), contains('Restrictions:'));
+      expect(output.toString(), contains('Commands:'));
       expect(output.toString(), contains('units dB'));
     });
 

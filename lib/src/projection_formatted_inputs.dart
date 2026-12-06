@@ -18,6 +18,7 @@ import 'dart:io' show InternetAddress, InternetAddressType;
 import 'package:characters/characters.dart';
 
 import 'formatted_values.dart';
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'projection_text_input.dart';
 import 'prompt_result.dart';
@@ -55,10 +56,12 @@ final class ProjectionPortInput {
     validate: (value) => parse(value) == null
         ? 'Enter an ASCII decimal port from ${allowZero ? 0 : 1} to 65535.'
         : null,
-    supplementaryHelp: [
-      'Port format: ASCII decimal ${allowZero ? '0 through 65535; zero requests automatic allocation' : '1 through 65535'}. Availability and reachability are not checked.',
-      ...supplementaryHelp,
+    helpTitle: 'PortInput',
+    helpWarnings: const ['Availability and reachability are not checked.'],
+    helpFormat: [
+      'ASCII decimal ${allowZero ? '0 through 65535; zero requests automatic allocation' : '1 through 65535'}.',
     ],
+    supplementaryHelp: supplementaryHelp,
   );
 
   int? parse(String value) {
@@ -109,10 +112,15 @@ final class ProjectionIPAddressInput {
     validate: (value) => parse(value) == null
         ? 'Enter a valid numeric IPv4 or IPv6 address${cidr ? ' with a family-specific prefix (0-32 or 0-128)' : ''}${scoped ? ' and optional IPv6 %zone' : ''}; brackets and hostnames are not accepted.'
         : null,
-    supplementaryHelp: [
-      'Address format: numeric IPv4 or IPv6${cidr ? ' with a required family-specific /prefix; host bits are retained' : ''}${scoped ? '; IPv6 zones use % followed by ASCII letters, digits, underscore, hyphen, or dot; zone identity is environment-dependent' : ''}. Brackets and hostnames are not accepted; reachability and interface existence are not checked.',
-      ...supplementaryHelp,
+    helpTitle: 'IpAddressInput',
+    helpWarnings: const [
+      'Reachability and interface existence are not checked.',
     ],
+    helpRestrictions: const ['Brackets and hostnames are not accepted.'],
+    helpFormat: [
+      'Numeric IPv4 or IPv6${cidr ? ' with a required family-specific /prefix; host bits are retained' : ''}${scoped ? '; IPv6 zones use % followed by ASCII letters, digits, underscore, hyphen, or dot (zone identity is environment-dependent)' : ''}.',
+    ],
+    supplementaryHelp: supplementaryHelp,
   );
 
   IPAddressValue? parse(String value) {
@@ -191,10 +199,19 @@ final class ProjectionEmailInput {
     initialValue: initialValue,
     required: true,
     validate: validate,
-    supplementaryHelp: [
-      'Email format: one bare SMTP mailbox${smtpUtf8 ? '; SMTPUTF8 is required for Unicode local parts' : '; local parts must be ASCII'}. IDNA domains and address literals are accepted. Deliverability and transport availability are not checked.',
-      ...supplementaryHelp,
+    helpTitle: 'EmailInput',
+    helpWarnings: const [
+      'Deliverability and transport availability are not checked.',
     ],
+    helpRestrictions: [
+      smtpUtf8
+          ? 'SMTPUTF8 is required for Unicode local parts.'
+          : 'Local parts must be ASCII.',
+    ],
+    helpFormat: const [
+      'One bare SMTP mailbox. IDNA domains and address literals are accepted.',
+    ],
+    supplementaryHelp: supplementaryHelp,
   );
 
   String? validate(String value) {
@@ -427,10 +444,11 @@ final class ProjectionNumberInput {
       cue,
       required: required,
       validate: (value) => validateValue(value, resolved),
-      supplementaryHelp: [
-        'Number format: base-ten ${decimal ? 'decimal' : 'integer'} values use the active numeric convention. $details',
-        ...supplementaryHelp,
+      helpTitle: 'NumberInput',
+      helpFormat: [
+        'Base-ten ${decimal ? 'decimal' : 'integer'} values use the active numeric convention. $details',
       ],
+      supplementaryHelp: supplementaryHelp,
     );
   }
 
@@ -531,11 +549,17 @@ final class ProjectionColorInput {
         unavailable: report.unavailable,
       );
     },
-    supplementaryHelp: [
-      'Color format: CSS Color 4 sRGB #RGB, #RGBA, #RRGGBB, #RRGGBBAA, rgb()/hsl() functions, and static names. Examples: #ff0000, rgb(255 0 0), rgb(255, 0, 0, 0.5), hsl(200 50% 50%), hsla(200deg, 50%, 50%, 0.5), red, transparent.',
-      'Alpha is last (0-1 or 0-100%); hue accepts deg, grad, rad or turn and wraps modulo 360 degrees; RGB channels are 0-255 or 0-100%; HSL saturation and lightness are 0-100%. ASCII decimals use at most 12 digits. Expressions and other colour spaces are not supported.',
-      ...supplementaryHelp,
+    helpTitle: 'ColorInput',
+    helpRestrictions: const [
+      'Expressions and other colour spaces are not supported.',
+      'ASCII decimals use at most 12 digits.',
     ],
+    helpFormat: const [
+      'CSS Color 4 sRGB #RGB, #RGBA, #RRGGBB, #RRGGBBAA, rgb()/hsl() functions, and static names.',
+      'Examples: #ff0000, rgb(255 0 0), rgb(255, 0, 0, 0.5), hsl(200 50% 50%), hsla(200deg, 50%, 50%, 0.5), red, transparent.',
+      'Alpha is last (0-1 or 0-100%); hue accepts deg, grad, rad or turn (wraps modulo 360); RGB channels 0-255 or 0-100%; HSL S/L 0-100%.',
+    ],
+    supplementaryHelp: supplementaryHelp,
   );
 
   /// Runs editing and outcome conversion.
@@ -579,8 +603,20 @@ final class ProjectionURLInput {
   final Set<String> allowedSchemes;
   final List<String> supplementaryHelp;
 
-  static const _help =
-      'Help: Enter validates an absolute URL with an allowed scheme. Drafts are hidden; accepted output may describe the host interpretation but makes no availability or reachability claim.';
+  static final _help = const HelpMenu(
+    title: 'UrlInput',
+    warnings: [
+      'Drafts are hidden.',
+      'Accepted output may describe host interpretation but makes no availability or reachability claim.',
+    ],
+    restrictions: ['Requires an absolute URL with an allowed scheme.'],
+    shortcuts: [
+      HelpEntry('Enter', 'Validate and submit URL'),
+      HelpEntry('F1', 'Open help'),
+      HelpEntry('Escape', 'Dismiss help or cancel'),
+      HelpEntry('Ctrl+C', 'Interrupt'),
+    ],
+  ).render();
 
   String? validate(String value) {
     const error =

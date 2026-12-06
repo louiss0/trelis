@@ -9,6 +9,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -45,10 +46,38 @@ final class ProjectionSecretInput {
   /// for secret entry.
   final List<String> supplementaryHelp;
 
-  static const _entryHelp =
-      'Help: Enter opens Password actions. Use the listed submit, clear, help or cancel action after entry; Escape reopens the secret. F1 opens this help without treating secret text as a command.';
-  static const _actionHelp =
-      'Help: submit validates; clear starts empty; cancel ends the prompt; Escape reopens the secret.';
+  static final _entryHelp = const HelpMenu(
+    title: 'Password — Entry',
+    warnings: [
+      'Secret input stays hidden.',
+      'Typed /help and /cancel are treated as secret text; use F1 for help.',
+    ],
+    shortcuts: [
+      HelpEntry('Enter', 'Open Password actions (submit, clear, help, cancel)'),
+      HelpEntry('Left/Right', 'Move caret'),
+      HelpEntry('Home/End', 'Jump to line start / end'),
+      HelpEntry('Backspace/Delete', 'Erase character'),
+      HelpEntry('F1', 'Open help'),
+      HelpEntry('Escape', 'Dismiss help or cancel'),
+      HelpEntry('Ctrl+C', 'Interrupt'),
+    ],
+  ).render();
+  static final _actionHelp = const HelpMenu(
+    title: 'Password — Actions',
+    warnings: ['Secret input stays hidden.'],
+    commandsHeading: 'Actions',
+    commands: [
+      HelpEntry('submit', 'Validate and accept'),
+      HelpEntry('clear', 'Clear secret and start empty'),
+      HelpEntry('help', 'Show action guidance'),
+      HelpEntry('cancel', 'End the prompt'),
+    ],
+    shortcuts: [
+      HelpEntry('Escape', 'Dismiss help or reopen the secret'),
+      HelpEntry('F1', 'Open help'),
+      HelpEntry('Ctrl+C', 'Interrupt'),
+    ],
+  ).render();
   static const _actionGuidance =
       'Submit validates; clear starts empty; cancel ends the prompt; Escape reopens the secret.';
   static const _validationFailure =

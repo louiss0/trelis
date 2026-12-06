@@ -9,6 +9,7 @@ library;
 import 'package:characters/characters.dart';
 
 import 'date_value.dart';
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -198,16 +199,67 @@ final class ProjectionDateInput {
 
   /// Component help for one interaction stage, matching the legacy content.
   String help({required bool linear, String? field, bool review = false}) {
-    final common =
-        '${calendar.name} calendar, $formatDescription, ASCII and ${digits.name} digits; a four-digit year and one or two digit month and day. One numeric field at a time; incomplete fields remain drafts until review.';
+    final formatLines = [
+      '${calendar.name} calendar, $formatDescription, ASCII and ${digits.name} digits.',
+      'Four-digit year and one- or two-digit month and day.',
+    ];
     if (linear) {
-      return review
-          ? 'Help: Review. /submit accepts the reviewed date, Escape returns to the entry, /cancel cancels; exact /help and /cancel are commands and a quoted command is literal. $common'
-          : 'Help: Entering a date. Exact /help and /cancel are commands; quote a command with a backslash. Write the whole date, then review it with /submit; Escape returns from review. $common';
+      return HelpMenu(
+        title: review ? 'DateInput — Review' : 'DateInput — Entering a date',
+        restrictions: const [
+          'Incomplete fields remain drafts until review.',
+          'Date only, no timezone.',
+        ],
+        shortcuts: review
+            ? const [HelpEntry('Escape', 'Return to date entry')]
+            : const [],
+        commands: [
+          if (review) const HelpEntry('/submit', 'Accept reviewed date'),
+          ...standardLinearCommands,
+        ],
+        commandNote: shortCommandQuotingNote,
+        format: [
+          ...formatLines,
+          if (!review) 'Write the whole date, then review it with /submit; Escape returns from review.',
+        ],
+      ).render();
     }
-    return review
-        ? 'Help: Review. /submit accepts the reviewed date, Tab or Ctrl+B changes the review action and Enter activates it; Escape returns to the fields and Ctrl+C interrupts. $common'
-        : 'Help: Editing the ${field ?? 'focused'} field. Tab or slash moves forward, Shift-Tab or Ctrl+B moves back, Up/Down adjusts only the focused field without carry, Enter advances or reviews. Escape cancels and Ctrl+C interrupts. $common';
+    if (review) {
+      return HelpMenu(
+        title: 'DateInput — Review',
+        restrictions: const ['Incomplete fields remain drafts until review.'],
+        shortcuts: const [
+          HelpEntry('Tab / Ctrl+B', 'Change review action'),
+          HelpEntry('Enter', 'Activate selected review action'),
+          HelpEntry('F1', 'Open help'),
+          HelpEntry('Escape', 'Dismiss help or return to fields'),
+          HelpEntry('Ctrl+C', 'Interrupt'),
+        ],
+        commands: const [
+          HelpEntry('/submit', 'Accept reviewed date'),
+          HelpEntry('/edit', 'Return to fields'),
+          HelpEntry('/cancel', 'Cancel prompt'),
+        ],
+        format: formatLines,
+      ).render();
+    }
+    return HelpMenu(
+      title: 'DateInput — Editing the ${field ?? 'focused'} field',
+      restrictions: const [
+        'One numeric field at a time; incomplete fields remain drafts until review.',
+        'Up/Down adjusts only the focused field without carry.',
+      ],
+      shortcuts: const [
+        HelpEntry('Tab or /', 'Move to next field'),
+        HelpEntry('Shift+Tab / Ctrl+B', 'Move to previous field'),
+        HelpEntry('Up/Down', 'Adjust focused field without carry'),
+        HelpEntry('Enter', 'Advance or open review'),
+        HelpEntry('F1', 'Open help'),
+        HelpEntry('Escape', 'Dismiss help or cancel'),
+        HelpEntry('Ctrl+C', 'Interrupt'),
+      ],
+      format: formatLines,
+    ).render();
   }
 
   String dateError(String draft) {
@@ -453,16 +505,9 @@ final class ProjectionDateInput {
       if (key == PromptSurfaceKey.help) {
         if (!helpVisible) {
           helpVisible = true;
-          // Legacy linear entry uses the generic rich text-editor help for F1;
-          // review uses the date review help supplied as its non-linear help.
-          final text = inReview
-              ? help(linear: false, review: true)
-              : 'Help: Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts. Validation: An empty value is allowed; maximum 10 graphemes.';
+          final text = help(linear: true, review: inReview);
           if (inReview) {
-            emitReview(
-              helpLines: [!text.contains('\n') ? text : text],
-              helpActive: true,
-            );
+            emitReview(helpLines: [text], helpActive: true);
           } else {
             emitEntry(helpLines: [text], helpActive: true);
           }
@@ -478,10 +523,7 @@ final class ProjectionDateInput {
         final command = commanded.command;
         if (command == '/cancel') return Cancelled<CivilDate>();
         if (command == '/help') {
-          final component = help(linear: true, review: inReview);
-          final text = inReview
-              ? '$component Exact commands: /submit, /help and /cancel. Quote a command with a backslash; double a leading backslash.'
-              : component;
+          final text = help(linear: true, review: inReview);
           if (inReview) {
             reviewEditor.clear();
             emitReview(helpLines: [text]);

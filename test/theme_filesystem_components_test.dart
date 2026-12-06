@@ -563,7 +563,7 @@ void main() {
         hasLength(greaterThanOrEqualTo(2)),
       );
       expect(text, contains('Target must exist.'));
-      expect(text, isNot(contains('Help: PathInput accepts')));
+      expect(text, isNot(contains('Help: PathInput')));
     });
 
     test(
@@ -661,7 +661,13 @@ void main() {
         endsWith('aXb'),
       );
       final flattened = _displaySafe(output.toString());
-      expect(flattened, contains('Help: PathInput accepts'));
+      expect(flattened, contains('Help: PathInput'));
+      expect(flattened, contains('Warnings:'));
+      expect(flattened, contains('Shortcuts:'));
+      expect(
+        flattened.indexOf('Warnings:'),
+        lessThan(flattened.indexOf('Shortcuts:')),
+      );
       expect(flattened, contains('Help dismissed.'));
     });
 

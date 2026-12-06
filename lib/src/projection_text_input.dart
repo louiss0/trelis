@@ -7,6 +7,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -20,8 +21,15 @@ final class ProjectionTextInput {
     this.validate,
     this.maxLength,
     this.preview,
+    this.helpTitle = 'TextInput',
+    List<String> helpWarnings = const [],
+    List<String> helpRestrictions = const [],
+    List<String> helpFormat = const [],
     List<String> supplementaryHelp = const [],
-  }) : supplementaryHelp = List.unmodifiable(supplementaryHelp) {
+  }) : helpWarnings = List.unmodifiable(helpWarnings),
+       helpRestrictions = List.unmodifiable(helpRestrictions),
+       helpFormat = List.unmodifiable(helpFormat),
+       supplementaryHelp = List.unmodifiable(supplementaryHelp) {
     if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
       throw ArgumentError.value(label, 'label');
     }
@@ -44,6 +52,10 @@ final class ProjectionTextInput {
   /// component contract includes one. This is pure task logic: rows and the
   /// unavailable fact, never terminal facts.
   final TextInputPreview Function(String draft)? preview;
+  final String helpTitle;
+  final List<String> helpWarnings;
+  final List<String> helpRestrictions;
+  final List<String> helpFormat;
   final List<String> supplementaryHelp;
 
   Future<PromptResult<String>> prompt(PromptSurface surface) async {
@@ -65,16 +77,20 @@ final class ProjectionTextInput {
     String helpText({required bool linearControls}) {
       final constraints =
           '${required ? 'A value is required' : 'An empty value is allowed'}${maxLength == null ? '' : '; maximum $maxLength graphemes'}.';
-      final controls = linearControls
-          ? r'Enter text to submit. Exact /help and /cancel are commands. Use \/help or \/cancel for literal commands; double a leading backslash to enter one. Identified paste is literal; unframed paste cannot be distinguished from typing.'
-          : 'Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts.';
-      return [
-        'Help: $controls Validation: $constraints',
-        ...supplementaryHelp,
-      ].join('\n');
+      return HelpMenu(
+        title: helpTitle,
+        warnings: helpWarnings,
+        restrictions: [constraints, ...helpRestrictions],
+        shortcuts: linearControls ? const [] : standardLineEditShortcuts,
+        commands: linearControls ? standardLinearCommands : const [],
+        commandNote: linearControls ? standardCommandQuotingNote : null,
+        format: helpFormat,
+        notes: supplementaryHelp,
+      ).render();
     }
 
     void emit([TextInputSubmission? submission]) {
+      final isLinear = surface.interaction != PromptSurfaceInteraction.rich;
       surface.present(
         TextInputProjection(
           label: DisplayText.from(label),
@@ -88,7 +104,7 @@ final class ProjectionTextInput {
           help: helpVisible || helpTranscriptPending
               ? [
                   for (final line in helpText(
-                    linearControls: helpTranscriptPending && !helpVisible,
+                    linearControls: isLinear,
                   ).split(RegExp(r'\r\n|\r|\n')))
                     DisplayText.from(line),
                 ]

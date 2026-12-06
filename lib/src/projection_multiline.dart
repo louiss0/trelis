@@ -10,6 +10,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -64,15 +65,47 @@ final class ProjectionMultiline {
   /// accept or edit lines and keep the limits and caller validation
   /// reviewable, exactly as the migrated component's contract defines them.
   String helpText({required bool linear}) {
-    final constraints =
-        '${required ? 'A value is required' : 'An empty value is allowed'}${maxLength == null ? '' : '; maximum $maxLength graphemes'}.';
-    final validation = validate == null
-        ? ''
-        : ' Your validator runs when the lines are accepted.';
+    final restrictions = <String>[
+      required ? 'A value is required.' : 'An empty value is allowed.',
+      if (maxLength != null) 'Maximum $maxLength graphemes.',
+      linear
+          ? '/done accepts the joined lines only after validation.'
+          : 'Finish accepts the joined lines only after validation.',
+      if (validate != null) 'Your validator runs when the lines are accepted.',
+    ];
     if (linear) {
-      return 'Help: one line per Enter; /list, /edit, /insert, /remove, /done, /help and /cancel are exact commands. Quote a command with a backslash; double a leading backslash. Identified paste is literal; unframed paste cannot be distinguished from typing. /done accepts the joined lines only after validation. $constraints$validation';
+      return HelpMenu(
+        title: 'Multiline',
+        restrictions: restrictions,
+        commands: const [
+          HelpEntry('/list', 'List entered lines'),
+          HelpEntry('/edit', 'Edit a line by number'),
+          HelpEntry('/insert', 'Insert a line at a number'),
+          HelpEntry('/remove', 'Remove a line by number'),
+          HelpEntry('/done', 'Validate and accept joined lines'),
+          HelpEntry('/help', 'Show this help'),
+          HelpEntry('/cancel', 'Cancel prompt'),
+        ],
+        commandNote: standardCommandQuotingNote,
+        format: const ['Enter adds one line per submission.'],
+      ).render();
     }
-    return 'Help: Enter inserts a newline; Ctrl+J finishes the answer from any action. Tab selects Edit, Finish or Insert tab; Enter activates the selected action. Arrows move between lines; Home/End reach line boundaries; Backspace/Delete erase; identified paste keeps its line breaks and tabs. F1 opens this help; Escape returns to editing or cancels; Ctrl+C interrupts. Finish accepts the joined lines only after validation. $constraints$validation';
+    return HelpMenu(
+      title: 'Multiline',
+      restrictions: restrictions,
+      shortcuts: const [
+        HelpEntry('Enter', 'Insert newline or activate selected action'),
+        HelpEntry('Ctrl+J', 'Finish from any action'),
+        HelpEntry('Tab', 'Switch action (Edit / Finish / Insert tab)'),
+        HelpEntry('Arrows', 'Move between lines and characters'),
+        HelpEntry('Home/End', 'Jump to line start / end'),
+        HelpEntry('Backspace/Delete', 'Erase character'),
+        HelpEntry('F1', 'Open help'),
+        HelpEntry('Escape', 'Return to editing, dismiss help, or cancel'),
+        HelpEntry('Ctrl+C', 'Interrupt'),
+      ],
+      notes: const ['Identified paste keeps its line breaks and tabs.'],
+    ).render();
   }
 
   Future<PromptResult<String>> prompt(PromptSurface surface) async {
@@ -515,11 +548,14 @@ final class ProjectionMultiline {
       if (event is PromptKeyEvent && event.key == PromptSurfaceKey.help) {
         if (help) continue;
         help = true;
+        final text = stageHasCommands()
+            ? helpText(linear: true)
+            : _nestedLinearHelp();
         emit(
           helpActive: true,
           presentsView: false,
           helpLines: [
-            DisplayText.from(_f1HelpForStage(stageHasCommands(), stageLimit())),
+            for (final line in text.split('\n')) DisplayText.from(line),
           ],
         );
         continue;
@@ -602,7 +638,7 @@ final class ProjectionMultiline {
         } else if (!provenance.contains(true)) {
           if (text == '/help') {
             final componentHelp = stageHasCommands()
-                ? '${helpText(linear: true)} Exact commands: ${_extraCommands.join(', ')}, /help and /cancel. Quote a command with a backslash; double a leading backslash.'
+                ? helpText(linear: true)
                 : _nestedLinearHelp();
             if (stageHasCommands()) {
               chars.clear();
@@ -612,7 +648,10 @@ final class ProjectionMultiline {
             }
             emit(
               events: [MultilineLinearHelpEvent(componentHelp)],
-              helpLines: [DisplayText.from(componentHelp)],
+              helpLines: [
+                for (final line in componentHelp.split('\n'))
+                  DisplayText.from(line),
+              ],
             );
             continue;
           }
@@ -784,25 +823,10 @@ final class ProjectionMultiline {
     }
   }
 
-  /// The F1 help content for one linear stage. Linear entry presents the
-  /// generic single-line editing help against the stage's remaining length
-  /// budget; the multiline command workflow itself is described by the
-  /// `/help` command rather than the F1 gesture.
-  String _f1HelpForStage(bool commands, int? limit) {
-    const controls =
-        'Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts.';
-    final constraints =
-        'An empty value is allowed${limit == null ? '' : '; maximum $limit graphemes'}.';
-    return 'Help: $controls Validation: $constraints';
-  }
-
-  /// The generic single-line linear help the nested line-number and
-  /// confirmation entries present for `/help`: those stages have no command
-  /// workflow of their own.
-  static String _nestedLinearHelp() {
-    const controls =
-        r'Enter text to submit. Exact /help and /cancel are commands. Use \/help or \/cancel for literal commands; double a leading backslash to enter one. Identified paste is literal; unframed paste cannot be distinguished from typing.';
-    const constraints = 'An empty value is allowed.';
-    return 'Help: $controls Validation: $constraints';
-  }
+  static String _nestedLinearHelp() => const HelpMenu(
+    title: 'Multiline',
+    restrictions: ['An empty value is allowed.'],
+    commands: standardLinearCommands,
+    commandNote: standardCommandQuotingNote,
+  ).render();
 }

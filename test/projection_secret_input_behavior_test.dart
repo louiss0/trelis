@@ -318,14 +318,22 @@ void main() {
           .where((p) => p.helpActive)
           .toList();
       expect(helpProjections, hasLength(2));
+      final entryHelp = helpProjections.first.help!
+          .map((l) => l.value)
+          .join('\n');
+      expect(entryHelp, contains('Warnings:'));
+      expect(entryHelp, contains('Shortcuts:'));
       expect(
-        helpProjections.first.help!.map((l) => l.value).join('\n'),
-        contains('Enter opens Password actions'),
+        entryHelp.indexOf('Warnings:'),
+        lessThan(entryHelp.indexOf('Shortcuts:')),
       );
-      expect(
-        helpProjections.last.help!.map((l) => l.value).join('\n'),
-        contains('submit validates'),
-      );
+      expect(entryHelp, contains('Open Password actions'));
+      final actionHelp = helpProjections.last.help!
+          .map((l) => l.value)
+          .join('\n');
+      expect(actionHelp, contains('Actions:'));
+      expect(actionHelp, contains('submit'));
+      expect(actionHelp, contains('Validate and accept'));
       // Dismissal projections deactivate help.
       final dismissals = surface.projections.where(
         (p) => !p.helpActive && p.help == null,

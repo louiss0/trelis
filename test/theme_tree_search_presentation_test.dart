@@ -131,7 +131,10 @@ void main() {
       source: ScriptedInput(Stream.value('/help\r/cancel\r'), helpOutput),
       mode: PromptMode.linear,
     );
-    expect(helpOutput.toString(), contains('Help: Ordering the list.'));
+    expect(
+      helpOutput.toString(),
+      contains('Help: SortableSelect — Ordering the list'),
+    );
     expect(helpOutput.toString(), contains('Ordering 3 identities.'));
     expect(helpOutput.toString(), contains('protected'));
   });

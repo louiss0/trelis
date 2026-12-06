@@ -10,6 +10,7 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'help_menu.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
 import 'prompt_surface.dart';
@@ -43,28 +44,39 @@ final class ProjectionBoolean {
     BooleanProjectionKind.toggle => 'Toggle',
   };
 
-  String get _richControl => kind == BooleanProjectionKind.confirm
-      ? 'Y/N changes the draft'
-      : 'Space toggles the draft';
-
   String get _defaultMeaning =>
       'The displayed default is ${_state(initialValue)}; the current draft changes only when you use a control.';
 
-  /// The boolean-family help presented for the exact linear `/help` command.
-  String get linearCommandHelp =>
-      'Help: $_kindName accepts yes/y or no/n. An empty line submits the displayed default. Exact /help and /cancel are commands; quote commands with a backslash and double a leading backslash. Identified paste is literal. $_defaultMeaning';
+  /// The boolean-family help presented for linear `/help` and `F1`.
+  String get linearCommandHelp => HelpMenu(
+    title: _kindName,
+    restrictions: [
+      _defaultMeaning,
+      'An empty line submits the displayed default.',
+    ],
+    commands: standardLinearCommands,
+    commandNote: shortCommandQuotingNote,
+    format: ['$_kindName accepts yes/y or no/n.'],
+  ).render();
 
   /// The boolean-family help presented for the rich help gesture.
-  String get richHelp =>
-      'Help: $_richControl; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts. $_defaultMeaning';
+  String get richHelp => HelpMenu(
+    title: _kindName,
+    restrictions: [_defaultMeaning],
+    shortcuts: [
+      if (kind == BooleanProjectionKind.confirm)
+        const HelpEntry('Y / N', 'Change draft to Yes / No')
+      else
+        const HelpEntry('Space', 'Toggle draft'),
+      const HelpEntry('Enter', 'Submit'),
+      const HelpEntry('F1', 'Open help'),
+      const HelpEntry('Escape', 'Dismiss help or cancel'),
+      const HelpEntry('Ctrl+C', 'Interrupt'),
+    ],
+  ).render();
 
-  /// The editing help presented for the help gesture during linear entry.
-  ///
-  /// Linear entry editing is generic line editing rather than boolean entry,
-  /// so its gesture help describes the editing controls exactly as the shared
-  /// line editor always did.
-  String get linearGestureHelp =>
-      'Help: Left/Right move; Home/End go to boundaries; Backspace/Delete erase; Enter submits. Escape dismisses help or cancels; Ctrl+C interrupts. Validation: An empty value is allowed.';
+  /// Linear gesture help matches the component's structured linear help.
+  String get linearGestureHelp => linearCommandHelp;
 
   bool? _parse(String value) => switch (value.toLowerCase()) {
     'yes' || 'y' => true,
@@ -119,7 +131,10 @@ final class ProjectionBoolean {
           helpActive: helpVisible,
           transcriptHelp: transcriptHelp == null
               ? null
-              : [DisplayText.from(transcriptHelp!)],
+              : [
+                  for (final line in transcriptHelp!.split('\n'))
+                    DisplayText.from(line),
+                ],
           submission: submission,
         ),
       );

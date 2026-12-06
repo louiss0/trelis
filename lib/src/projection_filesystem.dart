@@ -14,6 +14,7 @@ import 'package:characters/characters.dart';
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as path;
 
+import 'help_menu.dart';
 import 'posix_errno.dart';
 import 'presentation.dart';
 import 'prompt_result.dart';
@@ -356,10 +357,39 @@ String _pathEntryHelp({
     'directory' => 'The target must be a directory.',
     _ => 'Any target type is accepted.',
   };
-  final controls = linear
-      ? r'Enter submits the path for review; an empty line submits the current draft. Exact /help and /cancel are commands, and /help is cleared instead of being typed into the path; enter \/help or \/cancel for those literal paths, double a leading backslash to enter one, and enter three for a UNC pair. Identified paste is literal; unframed paste cannot be distinguished from typing.'
-      : 'Enter submits the path for review. F1 opens this help; Escape dismisses help or cancels; Ctrl+C interrupts.';
-  return 'Help: PathInput accepts one literal native path relative to $base. Entry is not evaluated by a shell, so there is no variable, tilde or glob expansion, no quote stripping, no link canonicalization and no working-directory change; .. segments are retained and a drive-relative Windows path such as C:name is rejected. $existence $type A path with an unusable name, an uninspectable target, or a parent that is not a directory is rejected rather than assumed absent. FilePicker and DirectoryPicker browse the filesystem instead, and opening a link there requires explicit per-open approval. Review shows the resolved candidate before it is returned. Nothing is created, opened or changed, and the result is a snapshot: later filesystem operations can still fail. $controls';
+  return HelpMenu(
+    title: 'PathInput — Entry',
+    warnings: const [
+      'Nothing is created, opened, or changed; the result is a snapshot so later filesystem operations can still fail.',
+      'Not evaluated by a shell: no variable, tilde, or glob expansion, no quote stripping, no link canonicalization, and no working-directory change.',
+    ],
+    restrictions: [
+      existence,
+      type,
+      'Unusable names, uninspectable targets, non-directory parents, and drive-relative Windows paths (e.g. C:name) are rejected; .. segments are retained.',
+    ],
+    shortcuts: linear
+        ? const []
+        : const [
+            HelpEntry('Enter', 'Submit path for review'),
+            HelpEntry('F1', 'Open help'),
+            HelpEntry('Escape', 'Dismiss help or cancel'),
+            HelpEntry('Ctrl+C', 'Interrupt'),
+          ],
+    commands: linear ? standardLinearCommands : const [],
+    commandNote: linear
+        ? r'/help is cleared instead of typed; enter \/help or \/cancel for literal paths, double a leading backslash, and enter three for a UNC pair. Identified paste is literal; unframed paste cannot be distinguished from typing.'
+        : null,
+    format: [
+      'Literal native path relative to $base.',
+      if (linear)
+        'Enter submits for review; an empty line submits the current draft.',
+    ],
+    notes: const [
+      'Review shows the resolved candidate before it is returned.',
+      'FilePicker and DirectoryPicker browse the filesystem instead (links require explicit per-open approval).',
+    ],
+  ).render();
 }
 
 String _pathReviewHelp({
@@ -372,14 +402,30 @@ String _pathReviewHelp({
       ? 'Nonexistent targets are permitted by this invocation.'
       : 'The target was required to exist at inspection time.';
   final type = switch (target) {
-    'file' => 'a file target was required',
-    'directory' => 'a directory target was required',
-    _ => 'no target type is required',
+    'file' => 'A file target was required.',
+    'directory' => 'A directory target was required.',
+    _ => 'No target type is required.',
   };
-  final controls = linear
-      ? r'Enter accepts the reviewed candidate; Escape returns to path entry without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted; enter \/help for that literal path. Ctrl+C interrupts.'
-      : 'Enter accepts the reviewed candidate; Escape returns to path entry without accepting. F1 opens this help; Escape dismisses help or returns from review; Ctrl+C interrupts.';
-  return 'Help: PathInput review. The candidate ${DisplayText.from(candidate).value} was resolved from the captured base and is returned only after this review. $existence, $type, and nothing was opened, created or changed. Existence and type are a snapshot rather than permission, so a later filesystem operation can still fail. $controls';
+  return HelpMenu(
+    title: 'PathInput — Review',
+    warnings: const [
+      'Nothing was created, opened, or changed; existence and type are a snapshot rather than permission, so later filesystem operations can still fail.',
+    ],
+    restrictions: [existence, type],
+    shortcuts: const [
+      HelpEntry('Enter', 'Accept reviewed candidate'),
+      HelpEntry('Escape', 'Dismiss help or return to path entry'),
+      HelpEntry('F1', 'Open help'),
+      HelpEntry('Ctrl+C', 'Interrupt'),
+    ],
+    commands: linear ? standardLinearCommands : const [],
+    commandNote: linear
+        ? r'/help is cleared instead of accepted; enter \/help for that literal path.'
+        : null,
+    notes: [
+      'Candidate: ${DisplayText.from(candidate).value} (resolved from the captured base).',
+    ],
+  ).render();
 }
 
 /// Computes semantic completion candidates without changing editing behavior.
@@ -874,14 +920,74 @@ final class _FilesystemBrowser {
         ? 'one existing file'
         : 'one existing directory';
     final activation = multi
-        ? 'Enter reviews the current selection; an empty selection reviews empty. Space toggles the focused file; directories cannot be selected.'
+        ? 'Enter reviews the current selection (empty reviews empty); Space toggles the focused file; directories cannot be selected.'
         : target == 'file'
         ? 'Enter reviews the focused file.'
-        : 'Enter never chooses a directory row: descend into the wanted directory and run /select to review the current directory.';
-    final controls = linear
-        ? 'Type an entry number and press Enter to ${multi ? 'toggle a file or open a directory' : 'review a file or open a directory'}. Commands: /parent moves up, /refresh relists, /hidden toggles hidden entries, /links N approves one linked open${target == 'directory' && !multi ? ', /select reviews the current directory' : ''}, /next and /previous page. Exact /help and /cancel are commands, and /help is cleared instead of being run. Quote a literal leading backslash with another backslash, and double both leading backslashes of a UNC pair. Identified paste is literal; unframed paste cannot be distinguished from typing. Escape cancels; Ctrl+C interrupts.'
-        : 'Up/Down move the focus; Right opens the focused directory; Left moves to the parent; Home/End jump to the first or last entry; PageUp/PageDown move a page; typing a name jumps to the next match. Type / for the command line: /parent, /refresh, /hidden, /links, /select, /next, /previous. F1 opens this help; Escape dismisses help, closes the command line or cancels; Ctrl+C interrupts.';
-    return 'Help: $component browses $current and returns $wanted. The listing shows $entries entries and hidden entries are ${showHidden ? 'shown' : 'hidden'}. $activation Entry references identify the displayed listing rather than a filesystem identity, so an entry replaced after it was listed is reported as stale and the listing is refreshed instead of targeting the replacement. Links are never followed implicitly: /links approves exactly one open of the focused or numbered linked directory, a linked cycle or an unresolvable link keeps the current directory, and link approval has no effect on a non-link entry. The base is not a sandbox, so parent traversal can leave it. Nothing is created, opened for reading or changed, and the selection is re-inspected at review acceptance, so later filesystem operations can still fail. $controls';
+        : 'Enter never chooses a directory row; descend into the wanted directory and run /select to review it.';
+    return HelpMenu(
+      title: '$component — Browsing $current',
+      warnings: const [
+        'Nothing is created, opened for reading, or changed; selection is re-inspected at acceptance, so later operations can still fail.',
+        'Base is not a sandbox; parent traversal can leave it.',
+        'Links are never followed implicitly: /links approves one open of a linked directory (cycles or unresolvable links keep the current directory).',
+        'Entry references are listing-local: a replaced entry is reported as stale and the listing is refreshed.',
+      ],
+      restrictions: [activation],
+      shortcuts: linear
+          ? const [
+              HelpEntry('Escape', 'Cancel prompt'),
+              HelpEntry('Ctrl+C', 'Interrupt'),
+            ]
+          : [
+              const HelpEntry('Up/Down', 'Move focus'),
+              const HelpEntry('Right', 'Open focused directory'),
+              const HelpEntry('Left', 'Move to parent directory'),
+              if (multi) const HelpEntry('Space', 'Toggle focused file'),
+              HelpEntry(
+                'Enter',
+                multi
+                    ? 'Review current selection'
+                    : target == 'file'
+                    ? 'Review focused file'
+                    : 'Open focused directory',
+              ),
+              const HelpEntry('Home/End', 'Jump to first / last entry'),
+              const HelpEntry('PageUp/PageDown', 'Move one page'),
+              const HelpEntry('Type name', 'Jump to next matching entry'),
+              const HelpEntry('/', 'Open command line'),
+              const HelpEntry('F1', 'Open help'),
+              const HelpEntry(
+                'Escape',
+                'Dismiss help, close command line, or cancel',
+              ),
+              const HelpEntry('Ctrl+C', 'Interrupt'),
+            ],
+      commandsHeading: linear ? 'Commands' : 'Commands (via /)',
+      commands: [
+        const HelpEntry('/parent', 'Move to parent directory'),
+        const HelpEntry('/refresh', 'Relist current directory'),
+        const HelpEntry('/hidden', 'Toggle hidden entries'),
+        HelpEntry(
+          linear ? '/links N' : '/links',
+          'Approve one open of a linked directory',
+        ),
+        if (!linear || (target == 'directory' && !multi))
+          const HelpEntry('/select', 'Review current directory'),
+        const HelpEntry('/next, /previous', 'Page forward / backward'),
+        if (linear) ...standardLinearCommands,
+      ],
+      commandNote: linear
+          ? 'Quote a literal leading backslash with another backslash, and double both leading backslashes of a UNC pair. Identified paste is literal; unframed paste cannot be distinguished from typing.'
+          : null,
+      format: [
+        'Returns $wanted.',
+        if (linear)
+          'Type an entry number and press Enter to ${multi ? 'toggle a file or open a directory' : 'review a file or open a directory'}.',
+      ],
+      notes: [
+        'Listing shows $entries entries; hidden entries are ${showHidden ? 'shown' : 'hidden'}.',
+      ],
+    ).render();
   }
 
   String _reviewHelp({required bool linear, required List<String> candidates}) {
@@ -890,14 +996,23 @@ final class _FilesystemBrowser {
         : candidates.isEmpty
         ? 'the candidate'
         : 'the candidate ${DisplayText.from(candidates.first).value}';
-    final controls = linear
-        ? r'Enter accepts the reviewed selection; Escape returns to the listing without accepting. Exact /help and /cancel are commands, and /help is cleared instead of being accepted. Ctrl+C interrupts.'
-        : 'Enter accepts the reviewed selection; Escape returns to the listing without accepting. F1 opens this help; Escape dismisses help or returns from review; Ctrl+C interrupts.';
-    return 'Help: $component review. $what ${multi ? 'are' : 'is'} returned only when every path is still an existing file at acceptance${multi
-        ? ''
-        : target == 'directory'
-        ? ' time; for a directory candidate the target must still be a directory'
-        : ''}. Nothing was created, opened for reading or changed, and the result is a snapshot rather than permission, so later filesystem operations can still fail. $controls';
+    return HelpMenu(
+      title: '$component — Review',
+      warnings: const [
+        'Nothing was created, opened for reading, or changed; the result is a snapshot rather than permission, so later operations can still fail.',
+      ],
+      restrictions: [
+        '$what ${multi ? 'are' : 'is'} returned only when every path is still an existing ${!multi && target == 'directory' ? 'directory' : 'file'} at acceptance.',
+      ],
+      shortcuts: const [
+        HelpEntry('Enter', 'Accept reviewed selection'),
+        HelpEntry('Escape', 'Dismiss help or return to listing'),
+        HelpEntry('F1', 'Open help'),
+        HelpEntry('Ctrl+C', 'Interrupt'),
+      ],
+      commands: linear ? standardLinearCommands : const [],
+      commandNote: linear ? '/help is cleared instead of accepted.' : null,
+    ).render();
   }
 
   Future<PromptResult<List<String>>> run(PromptSurface surface) async {
