@@ -47,3 +47,31 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
+
+  publish:
+    name: Publish to pub.dev
+    # Only tag pushes publish; workflow_dispatch validation runs never do.
+    # pub.dev independently rejects automated publishes that are not tag
+    # pushes, so this gate is defense in depth rather than the only control.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: package-candidate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # OIDC token for pub.dev automated publishing; no long-lived secret.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: dart pub get
+      - name: Check whether this version is already published
+        id: existing
+        run: python tool/check_published_version.py
+      - name: Publish to pub.dev
+        if: steps.existing.outputs.already_published != 'true'
+        run: dart pub publish --force
