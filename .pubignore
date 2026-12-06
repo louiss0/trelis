@@ -6,3 +6,7 @@ assets/prototype-themes/sheets/*.png
 # Python bytecode caches are local qualification artifacts, not library source.
 __pycache__/
 *.py[cod]
+
+# Brand candidates are repository artwork and reference material, not part
+# of the published library.
+assets/brand/

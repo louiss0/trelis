@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal component mosaic candidate 28: Copper</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This mosaic places input, choice, structured values and feedback in a Dart prompting library, using the Copper colour theme and bracket structural theme.</desc>
+<rect width="640" height="640" fill="#e9e4da"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="48" y="48" fill="#7b7063" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / COMPONENTS</text>
+<text x="48" y="82" fill="#3f3830" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="110" fill="#7b7063" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal prompts · input · choice · values · feedback</text>
+<rect x="44" y="118" width="270" height="168" fill="#f7f3ea" opacity="1" stroke="#c9bca9"/>
+<path d="M44 149 H314" stroke="#c9bca9" stroke-width="1" opacity="1"/>
+<rect x="57" y="129" width="9" height="9" fill="#a64841" opacity="0.85"/>
+<rect x="72" y="129" width="9" height="9" fill="#7b7063" opacity="0.85"/>
+<rect x="87" y="129" width="9" height="9" fill="#3f7357" opacity="0.85"/>
+<text x="106" y="138" fill="#7b7063" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">copper</text>
+<text x="60" y="177" fill="#8c5e3c" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">[ Project name ]</text>
+<text x="80" y="205" fill="#8c5e3c" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">» trelis▏</text>
+<rect x="326" y="118" width="270" height="168" fill="#24183a" opacity="1" stroke="#543e73"/>
+<path d="M326 149 H596" stroke="#543e73" stroke-width="1" opacity="1"/>
+<rect x="339" y="129" width="9" height="9" fill="#f5a0bd" opacity="0.85"/>
+<rect x="354" y="129" width="9" height="9" fill="#ac97c6" opacity="0.85"/>
+<rect x="369" y="129" width="9" height="9" fill="#9ed6b4" opacity="0.85"/>
+<text x="388" y="138" fill="#ac97c6" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">ultraviolet</text>
+<path d="M350 168 L350 268" stroke="#ca9aff" stroke-width="2" opacity="1"/>
+<text x="362" y="181" fill="#ca9aff" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Choose a template</text>
+<rect x="365" y="190.5" width="201" height="15" fill="#ca9aff" opacity="1"/>
+<text x="371" y="205" fill="#24183a" font-size="11.5" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">❯ Starter</text>
+<text x="371" y="221" fill="#eee5fc" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Library</text>
+<text x="371" y="237" fill="#eee5fc" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Workspace</text>
+<rect x="44" y="304" width="270" height="168" fill="#2a2119" opacity="1" stroke="#63503c"/>
+<path d="M44 335 H314" stroke="#63503c" stroke-width="1" opacity="1"/>
+<rect x="57" y="315" width="9" height="9" fill="#ff9680" opacity="0.85"/>
+<rect x="72" y="315" width="9" height="9" fill="#b6a38a" opacity="0.85"/>
+<rect x="87" y="315" width="9" height="9" fill="#bbd58f" opacity="0.85"/>
+<text x="106" y="324" fill="#b6a38a" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">ember</text>
+<text x="60" y="363" fill="#ffc16e" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">[ Backup schedule ]</text>
+<text x="80" y="391" fill="#ffc16e" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">» [0] [2] [*] [*] [1]</text>
+<text x="80" y="407" fill="#bbd58f" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Every Monday at 02:00</text>
+<rect x="326" y="304" width="270" height="168" fill="#f8fbfc" opacity="1" stroke="#b5c7ce"/>
+<path d="M326 335 H596" stroke="#b5c7ce" stroke-width="1" opacity="1"/>
+<rect x="339" y="315" width="9" height="9" fill="#b34e4e" opacity="0.85"/>
+<rect x="354" y="315" width="9" height="9" fill="#65757e" opacity="0.85"/>
+<rect x="369" y="315" width="9" height="9" fill="#347451" opacity="0.85"/>
+<text x="388" y="324" fill="#65757e" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">porcelain</text>
+<rect x="342" y="346" width="238" height="116" fill="none" opacity="1" stroke="#b5c7ce"/>
+<text x="356" y="368" fill="#276979" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Install packages</text>
+<text x="362" y="391" fill="#276979" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  ■■■■■■■■■■·····  64%</text>
+<text x="362" y="407" fill="#65757e" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  resolving registry metad…</text>
+<rect x="48" y="502" width="108.4" height="26" fill="#f7f3ea" opacity="1" stroke="#c9bca9"/>
+<text x="102.2" y="519" fill="#8c5e3c" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">typed values</text>
+<rect x="166.4" y="502" width="144.4" height="26" fill="#f7f3ea" opacity="1" stroke="#c9bca9"/>
+<text x="238.6" y="519" fill="#8c5e3c" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">explicit outcomes</text>
+<rect x="320.8" y="502" width="115.6" height="26" fill="#f7f3ea" opacity="1" stroke="#c9bca9"/>
+<text x="378.6" y="519" fill="#8c5e3c" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">unicode aware</text>
+<path d="M48 588 H592" stroke="#c9bca9" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#7b7063" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">28 / 50  ·  Copper</text>
+<text x="592" y="613" fill="#8c5e3c" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">BRACKET</text>
+</svg>

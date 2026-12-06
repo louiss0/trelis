@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal mark candidate 43: Terminal Green</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This mark combines a large terminal glyph with a live-looking prompt specimen from a Dart prompting library in the Terminal Green colour theme and ascii structural theme.</desc>
+<rect width="640" height="640" fill="#0c1713"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="520" y="500" fill="#81e69f" font-size="310" font-weight="750" opacity="0.12" text-anchor="middle" xml:space="preserve">&gt;</text>
+<text x="32" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="114" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="196" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="278" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="360" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="606" y="36" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="32" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="114" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="360" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="442" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="524" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="606" y="108" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="114" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="196" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="278" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="360" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="606" y="180" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="32" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="114" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="360" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="442" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="524" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="606" y="252" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="114" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="196" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="278" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="360" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="606" y="324" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="32" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="114" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="360" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="442" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="524" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="606" y="396" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="114" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="196" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="278" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="360" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="606" y="468" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="32" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="114" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="360" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="442" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="524" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="606" y="540" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="114" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="196" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">-</text>
+<text x="278" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">&gt;</text>
+<text x="360" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">|</text>
+<text x="606" y="612" fill="#3d614a" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">#</text>
+<text x="48" y="52" fill="#82a98e" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="2.0">DART TERMINAL PROMPTS</text>
+<text x="48" y="116" fill="#c0e6c8" font-size="62" font-weight="800" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="145" fill="#82a98e" font-size="13.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">rich prompts · linear transcripts · typed values</text>
+<rect x="92" y="204" width="456" height="282" fill="#12231b" opacity="1" stroke="#3d614a"/>
+<path d="M92 235 H548" stroke="#3d614a" stroke-width="1" opacity="1"/>
+<rect x="105" y="215" width="9" height="9" fill="#efb37d" opacity="0.85"/>
+<rect x="120" y="215" width="9" height="9" fill="#82a98e" opacity="0.85"/>
+<rect x="135" y="215" width="9" height="9" fill="#81e69f" opacity="0.85"/>
+<text x="154" y="224" fill="#82a98e" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">trelis</text>
+<text x="112" y="273" fill="#81e69f" font-size="14" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">? Bind shortcut</text>
+<rect x="130" y="293" width="380" height="20" fill="#81e69f" opacity="1"/>
+<text x="136" y="310" fill="#12231b" font-size="14" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">&gt; [ Ctrl ] [ K ]</text>
+<text x="136" y="331" fill="#82a98e" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  declaration selected · unverified</text>
+<text x="130" y="444" fill="#82a98e" font-size="11" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">cycle symbols / enter submits</text>
+<rect x="92" y="516" width="166" height="26" fill="#12231b" opacity="1" stroke="#3d614a"/>
+<text x="175" y="533" fill="#81e69f" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">15 structural themes</text>
+<rect x="268" y="516" width="137.2" height="26" fill="#12231b" opacity="1" stroke="#3d614a"/>
+<text x="336.6" y="533" fill="#81e69f" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">45 colour themes</text>
+<text x="548" y="537" fill="#82a98e" font-size="10.5" font-weight="400" opacity="1" text-anchor="end" xml:space="preserve">640×640</text>
+<path d="M48 588 H592" stroke="#3d614a" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#82a98e" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">43 / 50  ·  Terminal Green</text>
+<text x="592" y="613" fill="#81e69f" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">ASCII</text>
+</svg>

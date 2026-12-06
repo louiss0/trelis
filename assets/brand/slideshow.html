@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trelis brand slideshow</title>
+<style>
+:root{color-scheme:dark;background:#090a0f;color:#eef0f6;font:15px/1.4 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 20%,#181a26,#090a0f 65%)}
+main{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:22px;gap:14px}
+header,.controls{display:flex;align-items:center;justify-content:space-between;gap:16px}
+h1{font:650 18px/1 system-ui,sans-serif;margin:0;letter-spacing:.02em}
+header p{margin:0;color:#8f94a8;font-size:13px}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;min-height:0}
+figure{margin:auto;width:min(78vmin,640px);display:grid;gap:10px}
+img{display:block;width:100%;aspect-ratio:1;border:1px solid #303344;background:#000;box-shadow:0 20px 80px #000a}
+figcaption{display:flex;justify-content:space-between;gap:16px;color:#aeb3c4;font-family:Consolas,monospace;font-size:13px;min-height:1.4em}
+button{border:1px solid #424659;background:#171925;color:#eef0f6;padding:9px 13px;font:650 13px system-ui,sans-serif;cursor:pointer}
+button:hover{border-color:#aab0ff;background:#20233a}
+.nav{font-size:26px;padding:10px 15px}
+.controls{justify-content:center}
+.controls .spacer{flex:1}
+.status{color:#8f94a8;font-family:Consolas,monospace;font-size:12px}
+.recommended{color:#c9b7ff;text-transform:uppercase;font-size:10px;letter-spacing:.14em}
+@media(max-width:700px){.stage{grid-template-columns:1fr}.nav{display:none}main{padding:12px}figure{width:min(92vmin,640px)}}
+</style>
+</head>
+<body>
+<main data-slide-container>
+<header><h1>Trelis brand slideshow</h1><p>50 generated terminal-theme candidates · 640×640</p></header>
+<section class="stage" aria-live="polite">
+<button class="nav" id="previous" aria-label="Previous slide">‹</button>
+<figure><img id="slide" alt=""><figcaption><span id="caption"></span><span id="badge"></span></figcaption></figure>
+<button class="nav" id="next" aria-label="Next slide">›</button>
+</section>
+<div class="controls">
+<span class="status">←/→ navigate · space play/pause · Home/End jump</span>
+<span class="spacer"></span>
+<button id="autoplay" aria-pressed="false">Play</button>
+<button id="previous-bottom">Previous</button>
+<button id="next-bottom">Next</button>
+<span class="status" id="counter"></span>
+</div>
+</main>
+<script>
+const slides = [{"image": "trelis-01.png", "id": "trelis-01", "colourTheme": "Signal", "structuralTheme": "rail", "layout": "hero", "recommended": false}, {"image": "trelis-02.png", "id": "trelis-02", "colourTheme": "Paper", "structuralTheme": "minimal", "layout": "hero", "recommended": false}, {"image": "trelis-03.png", "id": "trelis-03", "colourTheme": "Mainframe", "structuralTheme": "ascii", "layout": "hero", "recommended": false}, {"image": "trelis-04.png", "id": "trelis-04", "colourTheme": "Blueprint", "structuralTheme": "box", "layout": "hero", "recommended": false}, {"image": "trelis-05.png", "id": "trelis-05", "colourTheme": "Ember", "structuralTheme": "bracket", "layout": "hero", "recommended": false}, {"image": "trelis-06.png", "id": "trelis-06", "colourTheme": "Orchid", "structuralTheme": "round", "layout": "hero", "recommended": false}, {"image": "trelis-07.png", "id": "trelis-07", "colourTheme": "Workbench", "structuralTheme": "form", "layout": "hero", "recommended": false}, {"image": "trelis-08.png", "id": "trelis-08", "colourTheme": "Tide", "structuralTheme": "chevron", "layout": "hero", "recommended": false}, {"image": "trelis-09.png", "id": "trelis-09", "colourTheme": "Ink", "structuralTheme": "plain", "layout": "hero", "recommended": false}, {"image": "trelis-10.png", "id": "trelis-10", "colourTheme": "Arcade", "structuralTheme": "double", "layout": "hero", "recommended": false}, {"image": "trelis-11.png", "id": "trelis-11", "colourTheme": "Fieldnotes", "structuralTheme": "branch", "layout": "atlas", "recommended": false}, {"image": "trelis-12.png", "id": "trelis-12", "colourTheme": "Nordic", "structuralTheme": "line", "layout": "atlas", "recommended": false}, {"image": "trelis-13.png", "id": "trelis-13", "colourTheme": "Punch", "structuralTheme": "block", "layout": "atlas", "recommended": false}, {"image": "trelis-14.png", "id": "trelis-14", "colourTheme": "Ledger", "structuralTheme": "ledger", "layout": "atlas", "recommended": false}, {"image": "trelis-15.png", "id": "trelis-15", "colourTheme": "Infrared", "structuralTheme": "colon", "layout": "atlas", "recommended": false}, {"image": "trelis-16.png", "id": "trelis-16", "colourTheme": "Porcelain", "structuralTheme": "box", "layout": "atlas", "recommended": false}, {"image": "trelis-17.png", "id": "trelis-17", "colourTheme": "Basalt", "structuralTheme": "plain", "layout": "atlas", "recommended": false}, {"image": "trelis-18.png", "id": "trelis-18", "colourTheme": "Citrus", "structuralTheme": "block", "layout": "atlas", "recommended": false}, {"image": "trelis-19.png", "id": "trelis-19", "colourTheme": "Lavender", "structuralTheme": "round", "layout": "atlas", "recommended": false}, {"image": "trelis-20.png", "id": "trelis-20", "colourTheme": "Glacier", "structuralTheme": "line", "layout": "atlas", "recommended": false}, {"image": "trelis-21.png", "id": "trelis-21", "colourTheme": "Vinyl", "structuralTheme": "double", "layout": "mosaic", "recommended": false}, {"image": "trelis-22.png", "id": "trelis-22", "colourTheme": "Botanical", "structuralTheme": "branch", "layout": "mosaic", "recommended": false}, {"image": "trelis-23.png", "id": "trelis-23", "colourTheme": "Terminal Amber", "structuralTheme": "ascii", "layout": "mosaic", "recommended": false}, {"image": "trelis-24.png", "id": "trelis-24", "colourTheme": "Slate", "structuralTheme": "form", "layout": "mosaic", "recommended": false}, {"image": "trelis-25.png", "id": "trelis-25", "colourTheme": "Solar", "structuralTheme": "chevron", "layout": "mosaic", "recommended": false}, {"image": "trelis-26.png", "id": "trelis-26", "colourTheme": "Deep Space", "structuralTheme": "rail", "layout": "mosaic", "recommended": true}, {"image": "trelis-27.png", "id": "trelis-27", "colourTheme": "Moss", "structuralTheme": "minimal", "layout": "mosaic", "recommended": false}, {"image": "trelis-28.png", "id": "trelis-28", "colourTheme": "Copper", "structuralTheme": "bracket", "layout": "mosaic", "recommended": false}, {"image": "trelis-29.png", "id": "trelis-29", "colourTheme": "Midnight Mint", "structuralTheme": "colon", "layout": "mosaic", "recommended": false}, {"image": "trelis-30.png", "id": "trelis-30", "colourTheme": "Typewriter", "structuralTheme": "ledger", "layout": "mosaic", "recommended": true}, {"image": "trelis-31.png", "id": "trelis-31", "colourTheme": "Neon Grid", "structuralTheme": "double", "layout": "flow", "recommended": false}, {"image": "trelis-32.png", "id": "trelis-32", "colourTheme": "Sandstone", "structuralTheme": "box", "layout": "flow", "recommended": false}, {"image": "trelis-33.png", "id": "trelis-33", "colourTheme": "Blue Hour", "structuralTheme": "line", "layout": "flow", "recommended": false}, {"image": "trelis-34.png", "id": "trelis-34", "colourTheme": "Matcha", "structuralTheme": "round", "layout": "flow", "recommended": false}, {"image": "trelis-35.png", "id": "trelis-35", "colourTheme": "Obsidian", "structuralTheme": "minimal", "layout": "flow", "recommended": false}, {"image": "trelis-36.png", "id": "trelis-36", "colourTheme": "Clay", "structuralTheme": "bracket", "layout": "flow", "recommended": false}, {"image": "trelis-37.png", "id": "trelis-37", "colourTheme": "Polar", "structuralTheme": "form", "layout": "flow", "recommended": false}, {"image": "trelis-38.png", "id": "trelis-38", "colourTheme": "Forest Floor", "structuralTheme": "branch", "layout": "flow", "recommended": false}, {"image": "trelis-39.png", "id": "trelis-39", "colourTheme": "Ultraviolet", "structuralTheme": "rail", "layout": "flow", "recommended": false}, {"image": "trelis-40.png", "id": "trelis-40", "colourTheme": "Sea Glass", "structuralTheme": "chevron", "layout": "flow", "recommended": false}, {"image": "trelis-41.png", "id": "trelis-41", "colourTheme": "Carbon", "structuralTheme": "plain", "layout": "mark", "recommended": false}, {"image": "trelis-42.png", "id": "trelis-42", "colourTheme": "Sakura", "structuralTheme": "round", "layout": "mark", "recommended": false}, {"image": "trelis-43.png", "id": "trelis-43", "colourTheme": "Terminal Green", "structuralTheme": "ascii", "layout": "mark", "recommended": false}, {"image": "trelis-44.png", "id": "trelis-44", "colourTheme": "Desert Dusk", "structuralTheme": "bracket", "layout": "mark", "recommended": false}, {"image": "trelis-45.png", "id": "trelis-45", "colourTheme": "Ion", "structuralTheme": "colon", "layout": "mark", "recommended": false}, {"image": "trelis-46.png", "id": "trelis-46", "colourTheme": "Signal", "structuralTheme": "rail", "layout": "mark", "recommended": false}, {"image": "trelis-47.png", "id": "trelis-47", "colourTheme": "Paper", "structuralTheme": "minimal", "layout": "mark", "recommended": false}, {"image": "trelis-48.png", "id": "trelis-48", "colourTheme": "Mainframe", "structuralTheme": "ascii", "layout": "mark", "recommended": false}, {"image": "trelis-49.png", "id": "trelis-49", "colourTheme": "Blueprint", "structuralTheme": "box", "layout": "mark", "recommended": false}, {"image": "trelis-50.png", "id": "trelis-50", "colourTheme": "Ember", "structuralTheme": "bracket", "layout": "mark", "recommended": false}];
+const image = document.getElementById('slide');
+const caption = document.getElementById('caption');
+const badge = document.getElementById('badge');
+const counter = document.getElementById('counter');
+const playButton = document.getElementById('autoplay');
+const autoplayMs = 2600;
+let index = 0;
+let timer = null;
+
+function show(nextIndex, updateHash = true) {
+  index = (nextIndex + slides.length) % slides.length;
+  const slide = slides[index];
+  image.src = slide.image;
+  image.alt = 'Trelis candidate ' + slide.id + ': ' + slide.colourTheme + ' colour theme, ' + slide.structuralTheme + ' structural theme, ' + slide.layout + ' layout';
+  caption.textContent = slide.id + ' · ' + slide.colourTheme + ' · ' + slide.structuralTheme + ' · ' + slide.layout;
+  badge.textContent = slide.recommended ? 'recommended' : '';
+  badge.className = slide.recommended ? 'recommended' : '';
+  counter.textContent = (index + 1) + ' / ' + slides.length;
+  if (updateHash) history.replaceState(null, '', '#' + (index + 1));
+  const preload = new Image();
+  preload.src = slides[(index + 1) % slides.length].image;
+}
+function next() { show(index + 1); }
+function previous() { show(index - 1); }
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  playButton.textContent = 'Play';
+  playButton.setAttribute('aria-pressed', 'false');
+}
+function play() {
+  timer = setInterval(next, autoplayMs);
+  playButton.textContent = 'Pause';
+  playButton.setAttribute('aria-pressed', 'true');
+}
+function toggleAutoplay() { timer ? stop() : play(); }
+for (const id of ['next', 'next-bottom']) document.getElementById(id).addEventListener('click', next);
+for (const id of ['previous', 'previous-bottom']) document.getElementById(id).addEventListener('click', previous);
+playButton.addEventListener('click', toggleAutoplay);
+image.addEventListener('click', next);
+document.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight') next();
+  if (event.key === 'ArrowLeft') previous();
+  if (event.key === ' ') {
+    if (event.target instanceof HTMLElement && event.target.closest('button')) return;
+    event.preventDefault();
+    toggleAutoplay();
+  }
+  if (event.key === 'Home') show(0);
+  if (event.key === 'End') show(slides.length - 1);
+});
+const initial = Number.parseInt(location.hash.slice(1), 10);
+show(Number.isFinite(initial) && initial >= 1 ? initial - 1 : 0, false);
+</script>
+</body>
+</html>

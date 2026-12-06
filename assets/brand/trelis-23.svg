@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal component mosaic candidate 23: Terminal Amber</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This mosaic places input, choice, structured values and feedback in a Dart prompting library, using the Terminal Amber colour theme and ascii structural theme.</desc>
+<rect width="640" height="640" fill="#191208"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="48" y="48" fill="#b59a69" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / COMPONENTS</text>
+<text x="48" y="82" fill="#f2d29b" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="110" fill="#b59a69" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal prompts · input · choice · values · feedback</text>
+<rect x="44" y="118" width="270" height="168" fill="#231a0b" opacity="1" stroke="#5f4827"/>
+<path d="M44 149 H314" stroke="#5f4827" stroke-width="1" opacity="1"/>
+<rect x="57" y="129" width="9" height="9" fill="#f19b73" opacity="0.85"/>
+<rect x="72" y="129" width="9" height="9" fill="#b59a69" opacity="0.85"/>
+<rect x="87" y="129" width="9" height="9" fill="#dfc586" opacity="0.85"/>
+<text x="106" y="138" fill="#b59a69" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal amber</text>
+<text x="60" y="177" fill="#ffc35e" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">? Project name</text>
+<text x="80" y="205" fill="#ffc35e" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">&gt; trelis_</text>
+<rect x="326" y="118" width="270" height="168" fill="#f4f5e8" opacity="1" stroke="#bdc8a7"/>
+<path d="M326 149 H596" stroke="#bdc8a7" stroke-width="1" opacity="1"/>
+<rect x="339" y="129" width="9" height="9" fill="#ad5346" opacity="0.85"/>
+<rect x="354" y="129" width="9" height="9" fill="#718064" opacity="0.85"/>
+<rect x="369" y="129" width="9" height="9" fill="#607c42" opacity="0.85"/>
+<text x="388" y="138" fill="#718064" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">matcha</text>
+<rect x="342" y="160" width="238" height="116" fill="none" opacity="1" stroke="#bdc8a7" rx="10"/>
+<text x="356" y="182" fill="#607c42" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Choose a template</text>
+<rect x="356" y="190.5" width="206" height="15" fill="#607c42" opacity="1"/>
+<text x="362" y="205" fill="#ffffff" font-size="11.5" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">❯ Starter</text>
+<text x="362" y="221" fill="#384133" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Library</text>
+<text x="362" y="237" fill="#384133" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Workspace</text>
+<rect x="44" y="304" width="270" height="168" fill="#1b2936" opacity="1" stroke="#3f5b70"/>
+<path d="M44 335 H314" stroke="#3f5b70" stroke-width="1" opacity="1"/>
+<rect x="57" y="315" width="9" height="9" fill="#f3a5a4" opacity="0.85"/>
+<rect x="72" y="315" width="9" height="9" fill="#8da5b5" opacity="0.85"/>
+<rect x="87" y="315" width="9" height="9" fill="#9fd9b4" opacity="0.85"/>
+<text x="106" y="324" fill="#8da5b5" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">ion</text>
+<text x="60" y="363" fill="#88d1f4" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">ask:backup_schedule</text>
+<text x="80" y="391" fill="#88d1f4" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">:: [0] [2] [*] [*] [1]</text>
+<text x="80" y="407" fill="#9fd9b4" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Every Monday at 02:00</text>
+<rect x="326" y="304" width="270" height="168" fill="#f5f4e9" opacity="1" stroke="#bac4ab"/>
+<path d="M326 335 H596" stroke="#bac4ab" stroke-width="1" opacity="1"/>
+<rect x="339" y="315" width="9" height="9" fill="#ad4331" opacity="0.85"/>
+<rect x="354" y="315" width="9" height="9" fill="#64715c" opacity="0.85"/>
+<rect x="369" y="315" width="9" height="9" fill="#3d7046" opacity="0.85"/>
+<text x="388" y="324" fill="#64715c" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">fieldnotes</text>
+<path d="M350 354 L350 454" stroke="#3d7046" stroke-width="2" opacity="1"/>
+<path d="M350 364 L358 372" stroke="#3d7046" stroke-width="2" opacity="1"/>
+<text x="362" y="367" fill="#3d7046" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Install packages</text>
+<text x="371" y="391" fill="#3d7046" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  ▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱  64%</text>
+<text x="371" y="407" fill="#64715c" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  resolving registry meta…</text>
+<rect x="48" y="502" width="108.4" height="26" fill="#231a0b" opacity="1" stroke="#5f4827"/>
+<text x="102.2" y="519" fill="#ffc35e" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">typed values</text>
+<rect x="166.4" y="502" width="144.4" height="26" fill="#231a0b" opacity="1" stroke="#5f4827"/>
+<text x="238.6" y="519" fill="#ffc35e" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">explicit outcomes</text>
+<rect x="320.8" y="502" width="115.6" height="26" fill="#231a0b" opacity="1" stroke="#5f4827"/>
+<text x="378.6" y="519" fill="#ffc35e" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">unicode aware</text>
+<path d="M48 588 H592" stroke="#5f4827" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#b59a69" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">23 / 50  ·  Terminal Amber</text>
+<text x="592" y="613" fill="#ffc35e" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">ASCII</text>
+</svg>

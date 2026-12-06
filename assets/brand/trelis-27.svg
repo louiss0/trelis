@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal component mosaic candidate 27: Moss</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This mosaic places input, choice, structured values and feedback in a Dart prompting library, using the Moss colour theme and minimal structural theme.</desc>
+<rect width="640" height="640" fill="#1b241d"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="48" y="48" fill="#97a78f" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / COMPONENTS</text>
+<text x="48" y="82" fill="#e0e7d9" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="110" fill="#97a78f" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal prompts · input · choice · values · feedback</text>
+<rect x="44" y="118" width="270" height="168" fill="#253127" opacity="1" stroke="#4b5e48"/>
+<path d="M44 149 H314" stroke="#4b5e48" stroke-width="1" opacity="1"/>
+<rect x="57" y="129" width="9" height="9" fill="#e7a391" opacity="0.85"/>
+<rect x="72" y="129" width="9" height="9" fill="#97a78f" opacity="0.85"/>
+<rect x="87" y="129" width="9" height="9" fill="#b6d2a1" opacity="0.85"/>
+<text x="106" y="138" fill="#97a78f" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">moss</text>
+<text x="60" y="177" fill="#b6c991" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Project name</text>
+<text x="80" y="205" fill="#b6c991" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">› trelis▏</text>
+<rect x="326" y="118" width="270" height="168" fill="#212c22" opacity="1" stroke="#485a45"/>
+<path d="M326 149 H596" stroke="#485a45" stroke-width="1" opacity="1"/>
+<rect x="339" y="129" width="9" height="9" fill="#e5a083" opacity="0.85"/>
+<rect x="354" y="129" width="9" height="9" fill="#9aaa92" opacity="0.85"/>
+<rect x="369" y="129" width="9" height="9" fill="#a4d1a3" opacity="0.85"/>
+<text x="388" y="138" fill="#9aaa92" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">forest floor</text>
+<path d="M350 168 L350 268" stroke="#adc587" stroke-width="2" opacity="1"/>
+<path d="M350 178 L358 186" stroke="#adc587" stroke-width="2" opacity="1"/>
+<text x="362" y="181" fill="#adc587" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Choose a template</text>
+<rect x="365" y="190.5" width="201" height="15" fill="#adc587" opacity="1"/>
+<text x="371" y="205" fill="#212c22" font-size="11.5" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">↳ Starter</text>
+<text x="371" y="221" fill="#e2e7d8" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Library</text>
+<text x="371" y="237" fill="#e2e7d8" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Workspace</text>
+<rect x="44" y="304" width="270" height="168" fill="#102c4b" opacity="1" stroke="#386387"/>
+<path d="M44 335 H314" stroke="#386387" stroke-width="1" opacity="1"/>
+<rect x="57" y="315" width="9" height="9" fill="#ffb5ae" opacity="0.85"/>
+<rect x="72" y="315" width="9" height="9" fill="#95b6d6" opacity="0.85"/>
+<rect x="87" y="315" width="9" height="9" fill="#9de4d0" opacity="0.85"/>
+<text x="106" y="324" fill="#95b6d6" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">blueprint</text>
+<rect x="60" y="346" width="238" height="116" fill="none" opacity="1" stroke="#386387"/>
+<text x="74" y="368" fill="#74d7ff" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Backup schedule</text>
+<text x="80" y="391" fill="#74d7ff" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">▸ [0] [2] [*] [*] [1]</text>
+<text x="80" y="407" fill="#9de4d0" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Every Monday at 02:00</text>
+<rect x="326" y="304" width="270" height="168" fill="#2d1d23" opacity="1" stroke="#69434f"/>
+<path d="M326 335 H596" stroke="#69434f" stroke-width="1" opacity="1"/>
+<rect x="339" y="315" width="9" height="9" fill="#ffb16f" opacity="0.85"/>
+<rect x="354" y="315" width="9" height="9" fill="#c09fa9" opacity="0.85"/>
+<rect x="369" y="315" width="9" height="9" fill="#b7d6ad" opacity="0.85"/>
+<text x="388" y="324" fill="#c09fa9" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">infrared</text>
+<text x="342" y="363" fill="#ff9a9f" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">ask:install_packages</text>
+<text x="362" y="391" fill="#ff9a9f" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  ━━━━━━━━━━·····  64%</text>
+<text x="362" y="407" fill="#c09fa9" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  resolving registry metada…</text>
+<rect x="48" y="502" width="108.4" height="26" fill="#253127" opacity="1" stroke="#4b5e48"/>
+<text x="102.2" y="519" fill="#b6c991" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">typed values</text>
+<rect x="166.4" y="502" width="144.4" height="26" fill="#253127" opacity="1" stroke="#4b5e48"/>
+<text x="238.6" y="519" fill="#b6c991" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">explicit outcomes</text>
+<rect x="320.8" y="502" width="115.6" height="26" fill="#253127" opacity="1" stroke="#4b5e48"/>
+<text x="378.6" y="519" fill="#b6c991" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">unicode aware</text>
+<path d="M48 588 H592" stroke="#4b5e48" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#97a78f" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">27 / 50  ·  Moss</text>
+<text x="592" y="613" fill="#b6c991" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">MINIMAL</text>
+</svg>

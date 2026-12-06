@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal theme atlas candidate 20: Glacier</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This atlas arranges several combinations of colour theme and structural theme, showing that the Dart prompting library supports many presentation combinations.</desc>
+<rect width="640" height="640" fill="#e4f0f3"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="48" y="48" fill="#5d7b85" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / THEME ATLAS</text>
+<text x="48" y="82" fill="#1d3a45" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Many themes.</text>
+<text x="48" y="110" fill="#5d7b85" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">one terminal component vocabulary</text>
+<rect x="48" y="132" width="544" height="124" fill="#f2fafc" opacity="1" stroke="#b2cdd7"/>
+<path d="M48 163 H592" stroke="#b2cdd7" stroke-width="1" opacity="1"/>
+<rect x="61" y="143" width="9" height="9" fill="#b64b5c" opacity="0.85"/>
+<rect x="76" y="143" width="9" height="9" fill="#5d7b85" opacity="0.85"/>
+<rect x="91" y="143" width="9" height="9" fill="#347768" opacity="0.85"/>
+<text x="110" y="152" fill="#5d7b85" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">glacier</text>
+<text x="64" y="191" fill="#197c9b" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Project name</text>
+<path d="M64 199 H254" stroke="#197c9b" stroke-width="1" opacity="1"/>
+<text x="84" y="219" fill="#197c9b" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">› trelis▏</text>
+<text x="544" y="152" fill="#197c9b" font-size="9.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">LINE</text>
+<rect x="48" y="262" width="544" height="124" fill="#222e42" opacity="1" stroke="#455773"/>
+<path d="M48 293 H592" stroke="#455773" stroke-width="1" opacity="1"/>
+<rect x="61" y="273" width="9" height="9" fill="#eda6b3" opacity="0.85"/>
+<rect x="76" y="273" width="9" height="9" fill="#97a7be" opacity="0.85"/>
+<rect x="91" y="273" width="9" height="9" fill="#acd3b2" opacity="0.85"/>
+<text x="110" y="282" fill="#97a7be" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">blue hour</text>
+<text x="64" y="321" fill="#a5b8ee" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Choose a template</text>
+<path d="M64 329 H254" stroke="#a5b8ee" stroke-width="1" opacity="1"/>
+<rect x="78" y="334.5" width="484" height="15" fill="#a5b8ee" opacity="1"/>
+<text x="84" y="349" fill="#222e42" font-size="11.5" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">› Starter</text>
+<text x="84" y="365" fill="#e4eaf5" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Library</text>
+<text x="84" y="381" fill="#e4eaf5" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Workspace</text>
+<text x="544" y="282" fill="#a5b8ee" font-size="9.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">LINE</text>
+<rect x="48" y="392" width="544" height="124" fill="#191b28" opacity="1" stroke="#3b3d55"/>
+<path d="M48 423 H592" stroke="#3b3d55" stroke-width="1" opacity="1"/>
+<rect x="61" y="403" width="9" height="9" fill="#ff929e" opacity="0.85"/>
+<rect x="76" y="403" width="9" height="9" fill="#a1a7bd" opacity="0.85"/>
+<rect x="91" y="403" width="9" height="9" fill="#9bddb4" opacity="0.85"/>
+<text x="110" y="412" fill="#a1a7bd" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">signal</text>
+<path d="M72 442 L72 498" stroke="#b6a2ff" stroke-width="2" opacity="1"/>
+<text x="84" y="455" fill="#b6a2ff" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Install packages</text>
+<text x="93" y="479" fill="#b6a2ff" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  ██████████░░░░░  64%</text>
+<text x="93" y="495" fill="#a1a7bd" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  resolving registry metadata</text>
+<text x="544" y="412" fill="#b6a2ff" font-size="9.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">RAIL</text>
+<rect x="48" y="540" width="58" height="26" fill="#f2fafc" opacity="1" stroke="#b2cdd7"/>
+<text x="77" y="557" fill="#197c9b" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">input</text>
+<rect x="116" y="540" width="65.2" height="26" fill="#f2fafc" opacity="1" stroke="#b2cdd7"/>
+<text x="148.6" y="557" fill="#197c9b" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">choice</text>
+<rect x="191.2" y="540" width="79.6" height="26" fill="#f2fafc" opacity="1" stroke="#b2cdd7"/>
+<text x="231" y="557" fill="#197c9b" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">feedback</text>
+<path d="M48 588 H592" stroke="#b2cdd7" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#5d7b85" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">20 / 50  ·  Glacier</text>
+<text x="592" y="613" fill="#197c9b" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">LINE</text>
+</svg>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal theme candidate 05: Ember</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This hero uses the Ember colour theme and the bracket structural theme to represent a Dart prompting library with many colour themes and structural themes.</desc>
+<rect width="640" height="640" fill="#211a14"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="32" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="114" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="196" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="278" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="360" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="606" y="36" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="32" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="114" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="360" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="442" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="524" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="606" y="108" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="114" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="196" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="278" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="360" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="606" y="180" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="32" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="114" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="360" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="442" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="524" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="606" y="252" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="114" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="196" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="278" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="360" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="606" y="324" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="32" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="114" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="360" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="442" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="524" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="606" y="396" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="114" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="196" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="278" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="360" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="606" y="468" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="32" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="114" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="360" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="442" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="524" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="606" y="540" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="114" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="196" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▱</text>
+<text x="278" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">»</text>
+<text x="360" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve"> </text>
+<text x="606" y="612" fill="#63503c" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">▰</text>
+<text x="48" y="48" fill="#b6a38a" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / TERMINAL PROMPTING</text>
+<text x="48" y="90" fill="#f3e4cf" font-size="42" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="118" fill="#b6a38a" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">structured prompts for Dart terminals</text>
+<rect x="44" y="154" width="552" height="364" fill="#2a2119" opacity="1" stroke="#63503c"/>
+<path d="M44 185 H596" stroke="#63503c" stroke-width="1" opacity="1"/>
+<rect x="57" y="165" width="9" height="9" fill="#ff9680" opacity="0.85"/>
+<rect x="72" y="165" width="9" height="9" fill="#b6a38a" opacity="0.85"/>
+<rect x="87" y="165" width="9" height="9" fill="#bbd58f" opacity="0.85"/>
+<text x="106" y="174" fill="#b6a38a" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">trelis — ember / bracket</text>
+<text x="68" y="227" fill="#ffc16e" font-size="14" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">[ Accent color ]</text>
+<text x="92" y="264" fill="#ffc16e" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">» #8A6FBF</text>
+<text x="92" y="285" fill="#b6a38a" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  RGB 138 / 111 / 191</text>
+<text x="86" y="466" fill="#b6a38a" font-size="11" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">hex / rgb / hsl notations</text>
+<path d="M62 474 H578" stroke="#63503c" stroke-width="1" opacity="1"/>
+<text x="68" y="497" fill="#bbd58f" font-size="11" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">✓ accepted  ·  esc cancelled  ·  eof restored</text>
+<rect x="48" y="540" width="166" height="26" fill="#2a2119" opacity="1" stroke="#63503c"/>
+<text x="131" y="557" fill="#ffc16e" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">15 structural themes</text>
+<rect x="224" y="540" width="137.2" height="26" fill="#2a2119" opacity="1" stroke="#63503c"/>
+<text x="292.6" y="557" fill="#ffc16e" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">45 colour themes</text>
+<rect x="371.2" y="540" width="115.6" height="26" fill="#2a2119" opacity="1" stroke="#63503c"/>
+<text x="429" y="557" fill="#ffc16e" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">rich + linear</text>
+<path d="M48 588 H592" stroke="#63503c" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#b6a38a" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">05 / 50  ·  Ember</text>
+<text x="592" y="613" fill="#ffc16e" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">BRACKET</text>
+</svg>

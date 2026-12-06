@@ -1,0 +1,524 @@
+{
+  "width": 640,
+  "height": 640,
+  "format": "square brand-image candidates",
+  "pngRasterized": true,
+  "recommendedIds": [
+    "trelis-26",
+    "trelis-30"
+  ],
+  "recommendedExports": [
+    {
+      "tone": "dark",
+      "sourceId": "trelis-26",
+      "file": "trelis-recommended-dark.png"
+    },
+    {
+      "tone": "light",
+      "sourceId": "trelis-30",
+      "file": "trelis-recommended-light.png"
+    }
+  ],
+  "candidates": [
+    {
+      "id": "trelis-01",
+      "svg": "trelis-01.svg",
+      "png": "trelis-01.png",
+      "colourTheme": "Signal",
+      "colourThemeSlug": "signal",
+      "structuralTheme": "rail",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-02",
+      "svg": "trelis-02.svg",
+      "png": "trelis-02.png",
+      "colourTheme": "Paper",
+      "colourThemeSlug": "paper",
+      "structuralTheme": "minimal",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-03",
+      "svg": "trelis-03.svg",
+      "png": "trelis-03.png",
+      "colourTheme": "Mainframe",
+      "colourThemeSlug": "mainframe",
+      "structuralTheme": "ascii",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-04",
+      "svg": "trelis-04.svg",
+      "png": "trelis-04.png",
+      "colourTheme": "Blueprint",
+      "colourThemeSlug": "blueprint",
+      "structuralTheme": "box",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-05",
+      "svg": "trelis-05.svg",
+      "png": "trelis-05.png",
+      "colourTheme": "Ember",
+      "colourThemeSlug": "ember",
+      "structuralTheme": "bracket",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-06",
+      "svg": "trelis-06.svg",
+      "png": "trelis-06.png",
+      "colourTheme": "Orchid",
+      "colourThemeSlug": "orchid",
+      "structuralTheme": "round",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-07",
+      "svg": "trelis-07.svg",
+      "png": "trelis-07.png",
+      "colourTheme": "Workbench",
+      "colourThemeSlug": "workbench",
+      "structuralTheme": "form",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-08",
+      "svg": "trelis-08.svg",
+      "png": "trelis-08.png",
+      "colourTheme": "Tide",
+      "colourThemeSlug": "tide",
+      "structuralTheme": "chevron",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-09",
+      "svg": "trelis-09.svg",
+      "png": "trelis-09.png",
+      "colourTheme": "Ink",
+      "colourThemeSlug": "ink",
+      "structuralTheme": "plain",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-10",
+      "svg": "trelis-10.svg",
+      "png": "trelis-10.png",
+      "colourTheme": "Arcade",
+      "colourThemeSlug": "arcade",
+      "structuralTheme": "double",
+      "layout": "hero",
+      "recommended": false
+    },
+    {
+      "id": "trelis-11",
+      "svg": "trelis-11.svg",
+      "png": "trelis-11.png",
+      "colourTheme": "Fieldnotes",
+      "colourThemeSlug": "fieldnotes",
+      "structuralTheme": "branch",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-12",
+      "svg": "trelis-12.svg",
+      "png": "trelis-12.png",
+      "colourTheme": "Nordic",
+      "colourThemeSlug": "nordic",
+      "structuralTheme": "line",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-13",
+      "svg": "trelis-13.svg",
+      "png": "trelis-13.png",
+      "colourTheme": "Punch",
+      "colourThemeSlug": "punch",
+      "structuralTheme": "block",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-14",
+      "svg": "trelis-14.svg",
+      "png": "trelis-14.png",
+      "colourTheme": "Ledger",
+      "colourThemeSlug": "ledger",
+      "structuralTheme": "ledger",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-15",
+      "svg": "trelis-15.svg",
+      "png": "trelis-15.png",
+      "colourTheme": "Infrared",
+      "colourThemeSlug": "infrared",
+      "structuralTheme": "colon",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-16",
+      "svg": "trelis-16.svg",
+      "png": "trelis-16.png",
+      "colourTheme": "Porcelain",
+      "colourThemeSlug": "porcelain",
+      "structuralTheme": "box",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-17",
+      "svg": "trelis-17.svg",
+      "png": "trelis-17.png",
+      "colourTheme": "Basalt",
+      "colourThemeSlug": "basalt",
+      "structuralTheme": "plain",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-18",
+      "svg": "trelis-18.svg",
+      "png": "trelis-18.png",
+      "colourTheme": "Citrus",
+      "colourThemeSlug": "citrus",
+      "structuralTheme": "block",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-19",
+      "svg": "trelis-19.svg",
+      "png": "trelis-19.png",
+      "colourTheme": "Lavender",
+      "colourThemeSlug": "lavender",
+      "structuralTheme": "round",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-20",
+      "svg": "trelis-20.svg",
+      "png": "trelis-20.png",
+      "colourTheme": "Glacier",
+      "colourThemeSlug": "glacier",
+      "structuralTheme": "line",
+      "layout": "atlas",
+      "recommended": false
+    },
+    {
+      "id": "trelis-21",
+      "svg": "trelis-21.svg",
+      "png": "trelis-21.png",
+      "colourTheme": "Vinyl",
+      "colourThemeSlug": "vinyl",
+      "structuralTheme": "double",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-22",
+      "svg": "trelis-22.svg",
+      "png": "trelis-22.png",
+      "colourTheme": "Botanical",
+      "colourThemeSlug": "botanical",
+      "structuralTheme": "branch",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-23",
+      "svg": "trelis-23.svg",
+      "png": "trelis-23.png",
+      "colourTheme": "Terminal Amber",
+      "colourThemeSlug": "terminal-amber",
+      "structuralTheme": "ascii",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-24",
+      "svg": "trelis-24.svg",
+      "png": "trelis-24.png",
+      "colourTheme": "Slate",
+      "colourThemeSlug": "slate",
+      "structuralTheme": "form",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-25",
+      "svg": "trelis-25.svg",
+      "png": "trelis-25.png",
+      "colourTheme": "Solar",
+      "colourThemeSlug": "solar",
+      "structuralTheme": "chevron",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-26",
+      "svg": "trelis-26.svg",
+      "png": "trelis-26.png",
+      "colourTheme": "Deep Space",
+      "colourThemeSlug": "deep-space",
+      "structuralTheme": "rail",
+      "layout": "mosaic",
+      "recommended": true
+    },
+    {
+      "id": "trelis-27",
+      "svg": "trelis-27.svg",
+      "png": "trelis-27.png",
+      "colourTheme": "Moss",
+      "colourThemeSlug": "moss",
+      "structuralTheme": "minimal",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-28",
+      "svg": "trelis-28.svg",
+      "png": "trelis-28.png",
+      "colourTheme": "Copper",
+      "colourThemeSlug": "copper",
+      "structuralTheme": "bracket",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-29",
+      "svg": "trelis-29.svg",
+      "png": "trelis-29.png",
+      "colourTheme": "Midnight Mint",
+      "colourThemeSlug": "midnight-mint",
+      "structuralTheme": "colon",
+      "layout": "mosaic",
+      "recommended": false
+    },
+    {
+      "id": "trelis-30",
+      "svg": "trelis-30.svg",
+      "png": "trelis-30.png",
+      "colourTheme": "Typewriter",
+      "colourThemeSlug": "typewriter",
+      "structuralTheme": "ledger",
+      "layout": "mosaic",
+      "recommended": true
+    },
+    {
+      "id": "trelis-31",
+      "svg": "trelis-31.svg",
+      "png": "trelis-31.png",
+      "colourTheme": "Neon Grid",
+      "colourThemeSlug": "neon-grid",
+      "structuralTheme": "double",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-32",
+      "svg": "trelis-32.svg",
+      "png": "trelis-32.png",
+      "colourTheme": "Sandstone",
+      "colourThemeSlug": "sandstone",
+      "structuralTheme": "box",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-33",
+      "svg": "trelis-33.svg",
+      "png": "trelis-33.png",
+      "colourTheme": "Blue Hour",
+      "colourThemeSlug": "blue-hour",
+      "structuralTheme": "line",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-34",
+      "svg": "trelis-34.svg",
+      "png": "trelis-34.png",
+      "colourTheme": "Matcha",
+      "colourThemeSlug": "matcha",
+      "structuralTheme": "round",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-35",
+      "svg": "trelis-35.svg",
+      "png": "trelis-35.png",
+      "colourTheme": "Obsidian",
+      "colourThemeSlug": "obsidian",
+      "structuralTheme": "minimal",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-36",
+      "svg": "trelis-36.svg",
+      "png": "trelis-36.png",
+      "colourTheme": "Clay",
+      "colourThemeSlug": "clay",
+      "structuralTheme": "bracket",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-37",
+      "svg": "trelis-37.svg",
+      "png": "trelis-37.png",
+      "colourTheme": "Polar",
+      "colourThemeSlug": "polar",
+      "structuralTheme": "form",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-38",
+      "svg": "trelis-38.svg",
+      "png": "trelis-38.png",
+      "colourTheme": "Forest Floor",
+      "colourThemeSlug": "forest-floor",
+      "structuralTheme": "branch",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-39",
+      "svg": "trelis-39.svg",
+      "png": "trelis-39.png",
+      "colourTheme": "Ultraviolet",
+      "colourThemeSlug": "ultraviolet",
+      "structuralTheme": "rail",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-40",
+      "svg": "trelis-40.svg",
+      "png": "trelis-40.png",
+      "colourTheme": "Sea Glass",
+      "colourThemeSlug": "sea-glass",
+      "structuralTheme": "chevron",
+      "layout": "flow",
+      "recommended": false
+    },
+    {
+      "id": "trelis-41",
+      "svg": "trelis-41.svg",
+      "png": "trelis-41.png",
+      "colourTheme": "Carbon",
+      "colourThemeSlug": "carbon",
+      "structuralTheme": "plain",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-42",
+      "svg": "trelis-42.svg",
+      "png": "trelis-42.png",
+      "colourTheme": "Sakura",
+      "colourThemeSlug": "sakura",
+      "structuralTheme": "round",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-43",
+      "svg": "trelis-43.svg",
+      "png": "trelis-43.png",
+      "colourTheme": "Terminal Green",
+      "colourThemeSlug": "terminal-green",
+      "structuralTheme": "ascii",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-44",
+      "svg": "trelis-44.svg",
+      "png": "trelis-44.png",
+      "colourTheme": "Desert Dusk",
+      "colourThemeSlug": "desert-dusk",
+      "structuralTheme": "bracket",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-45",
+      "svg": "trelis-45.svg",
+      "png": "trelis-45.png",
+      "colourTheme": "Ion",
+      "colourThemeSlug": "ion",
+      "structuralTheme": "colon",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-46",
+      "svg": "trelis-46.svg",
+      "png": "trelis-46.png",
+      "colourTheme": "Signal",
+      "colourThemeSlug": "signal",
+      "structuralTheme": "rail",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-47",
+      "svg": "trelis-47.svg",
+      "png": "trelis-47.png",
+      "colourTheme": "Paper",
+      "colourThemeSlug": "paper",
+      "structuralTheme": "minimal",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-48",
+      "svg": "trelis-48.svg",
+      "png": "trelis-48.png",
+      "colourTheme": "Mainframe",
+      "colourThemeSlug": "mainframe",
+      "structuralTheme": "ascii",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-49",
+      "svg": "trelis-49.svg",
+      "png": "trelis-49.png",
+      "colourTheme": "Blueprint",
+      "colourThemeSlug": "blueprint",
+      "structuralTheme": "box",
+      "layout": "mark",
+      "recommended": false
+    },
+    {
+      "id": "trelis-50",
+      "svg": "trelis-50.svg",
+      "png": "trelis-50.png",
+      "colourTheme": "Ember",
+      "colourThemeSlug": "ember",
+      "structuralTheme": "bracket",
+      "layout": "mark",
+      "recommended": false
+    }
+  ]
+}

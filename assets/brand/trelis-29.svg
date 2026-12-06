@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal component mosaic candidate 29: Midnight Mint</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This mosaic places input, choice, structured values and feedback in a Dart prompting library, using the Midnight Mint colour theme and colon structural theme.</desc>
+<rect width="640" height="640" fill="#101e20"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="48" y="48" fill="#8daaa6" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / COMPONENTS</text>
+<text x="48" y="82" fill="#e1f0ec" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="110" fill="#8daaa6" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal prompts · input · choice · values · feedback</text>
+<rect x="44" y="118" width="270" height="168" fill="#172b2e" opacity="1" stroke="#38565a"/>
+<path d="M44 149 H314" stroke="#38565a" stroke-width="1" opacity="1"/>
+<rect x="57" y="129" width="9" height="9" fill="#f1a396" opacity="0.85"/>
+<rect x="72" y="129" width="9" height="9" fill="#8daaa6" opacity="0.85"/>
+<rect x="87" y="129" width="9" height="9" fill="#9edbb7" opacity="0.85"/>
+<text x="106" y="138" fill="#8daaa6" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">midnight mint</text>
+<text x="60" y="177" fill="#8be5c5" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">ask:project_name</text>
+<text x="80" y="205" fill="#8be5c5" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">:: trelis▏</text>
+<rect x="326" y="118" width="270" height="168" fill="#f2f9f5" opacity="1" stroke="#b0d0c6"/>
+<path d="M326 149 H596" stroke="#b0d0c6" stroke-width="1" opacity="1"/>
+<rect x="339" y="129" width="9" height="9" fill="#af514b" opacity="0.85"/>
+<rect x="354" y="129" width="9" height="9" fill="#6d8881" opacity="0.85"/>
+<rect x="369" y="129" width="9" height="9" fill="#3b7c60" opacity="0.85"/>
+<text x="388" y="138" fill="#6d8881" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">sea glass</text>
+<text x="342" y="177" fill="#2d7970" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">❯ Choose a template</text>
+<rect x="356" y="190.5" width="210" height="15" fill="#2d7970" opacity="1"/>
+<text x="362" y="205" fill="#ffffff" font-size="11.5" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">❯ Starter</text>
+<text x="362" y="221" fill="#29413e" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Library</text>
+<text x="362" y="237" fill="#29413e" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Workspace</text>
+<rect x="44" y="304" width="270" height="168" fill="#2c2035" opacity="1" stroke="#64466f"/>
+<path d="M44 335 H314" stroke="#64466f" stroke-width="1" opacity="1"/>
+<rect x="57" y="315" width="9" height="9" fill="#ffaaa6" opacity="0.85"/>
+<rect x="72" y="315" width="9" height="9" fill="#bfa5ca" opacity="0.85"/>
+<rect x="87" y="315" width="9" height="9" fill="#b5e5c4" opacity="0.85"/>
+<text x="106" y="324" fill="#bfa5ca" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">orchid</text>
+<rect x="60" y="346" width="238" height="116" fill="none" opacity="1" stroke="#64466f" rx="10"/>
+<text x="74" y="368" fill="#eba7f7" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Backup schedule</text>
+<text x="80" y="391" fill="#eba7f7" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">❯ [0] [2] [*] [*] [1]</text>
+<text x="80" y="407" fill="#b5e5c4" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Every Monday at 02:00</text>
+<rect x="326" y="304" width="270" height="168" fill="#1c2020" opacity="1" stroke="#424b47"/>
+<path d="M326 335 H596" stroke="#424b47" stroke-width="1" opacity="1"/>
+<rect x="339" y="315" width="9" height="9" fill="#ff978c" opacity="0.85"/>
+<rect x="354" y="315" width="9" height="9" fill="#9ba39e" opacity="0.85"/>
+<rect x="369" y="315" width="9" height="9" fill="#b7cfa5" opacity="0.85"/>
+<text x="388" y="324" fill="#9ba39e" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">basalt</text>
+<text x="342" y="363" fill="#ffb36b" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Install packages?</text>
+<text x="362" y="391" fill="#ffb36b" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  ##########.....  64%</text>
+<text x="362" y="407" fill="#9ba39e" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  resolving registry metada…</text>
+<rect x="48" y="502" width="108.4" height="26" fill="#172b2e" opacity="1" stroke="#38565a"/>
+<text x="102.2" y="519" fill="#8be5c5" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">typed values</text>
+<rect x="166.4" y="502" width="144.4" height="26" fill="#172b2e" opacity="1" stroke="#38565a"/>
+<text x="238.6" y="519" fill="#8be5c5" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">explicit outcomes</text>
+<rect x="320.8" y="502" width="115.6" height="26" fill="#172b2e" opacity="1" stroke="#38565a"/>
+<text x="378.6" y="519" fill="#8be5c5" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">unicode aware</text>
+<path d="M48 588 H592" stroke="#38565a" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#8daaa6" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">29 / 50  ·  Midnight Mint</text>
+<text x="592" y="613" fill="#8be5c5" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">COLON</text>
+</svg>

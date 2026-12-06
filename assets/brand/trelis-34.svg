@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal prompt-flow candidate 34: Matcha</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This prompt flow uses the Matcha colour theme and round structural theme to show multi-step terminal input in a Dart prompting library.</desc>
+<rect width="640" height="640" fill="#e5e9d8"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="32" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="114" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="196" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="360" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="606" y="36" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="32" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="114" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="360" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="442" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="606" y="108" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="114" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="196" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="360" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="606" y="180" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="32" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="114" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="360" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="442" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="606" y="252" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="114" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="196" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="360" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="606" y="324" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="32" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="114" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="360" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="442" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="606" y="396" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="114" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="196" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="360" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="606" y="468" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="32" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="114" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="196" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="360" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="442" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="606" y="540" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="32" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="114" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="196" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="278" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">❯</text>
+<text x="360" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">++</text>
+<text x="442" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">··</text>
+<text x="524" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">│</text>
+<text x="606" y="612" fill="#bdc8a7" font-size="12" font-weight="400" opacity="0.22" text-anchor="start" xml:space="preserve">●</text>
+<text x="48" y="48" fill="#718064" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / GUIDED FLOW</text>
+<text x="48" y="82" fill="#384133" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Guided input.</text>
+<text x="48" y="110" fill="#718064" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">a wizard without leaving the terminal</text>
+<rect x="44" y="142" width="552" height="384" fill="#f4f5e8" opacity="1" stroke="#bdc8a7"/>
+<path d="M44 173 H596" stroke="#bdc8a7" stroke-width="1" opacity="1"/>
+<rect x="57" y="153" width="9" height="9" fill="#ad5346" opacity="0.85"/>
+<rect x="72" y="153" width="9" height="9" fill="#718064" opacity="0.85"/>
+<rect x="87" y="153" width="9" height="9" fill="#607c42" opacity="0.85"/>
+<text x="106" y="162" fill="#718064" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">trelis — new workspace</text>
+<rect x="68" y="192" width="504" height="260" fill="none" opacity="1" stroke="#bdc8a7" rx="10"/>
+<text x="86" y="219" fill="#607c42" font-size="14" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">New workspace</text>
+<text x="92" y="250" fill="#607c42" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">1  Project       trelis</text>
+<rect x="86" y="254" width="464" height="20" fill="#607c42" opacity="1"/>
+<text x="92" y="271" fill="#ffffff" font-size="14" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">❯ 2  Runtime       Dart</text>
+<text x="92" y="292" fill="#384133" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">3  Features     [x] tests  [x] docs</text>
+<text x="92" y="313" fill="#718064" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">4  Review       ready</text>
+<text x="86" y="442" fill="#718064" font-size="11" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">enter next / alt+left back / escape cancels</text>
+<text x="80" y="458" fill="#718064" font-size="10" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">progress</text>
+<rect x="152" y="447" width="300" height="10" fill="#bdc8a7" opacity="1"/>
+<rect x="152" y="447" width="168" height="10" fill="#607c42" opacity="1"/>
+<text x="464" y="458" fill="#607c42" font-size="10" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">56%</text>
+<rect x="48" y="540" width="144.4" height="26" fill="#f4f5e8" opacity="1" stroke="#bdc8a7"/>
+<text x="120.2" y="557" fill="#607c42" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">editable defaults</text>
+<rect x="202.4" y="540" width="94" height="26" fill="#f4f5e8" opacity="1" stroke="#bdc8a7"/>
+<text x="249.4" y="557" fill="#607c42" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">validation</text>
+<rect x="306.4" y="540" width="108.4" height="26" fill="#f4f5e8" opacity="1" stroke="#bdc8a7"/>
+<text x="360.6" y="557" fill="#607c42" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">review stage</text>
+<path d="M48 588 H592" stroke="#bdc8a7" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#718064" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">34 / 50  ·  Matcha</text>
+<text x="592" y="613" fill="#607c42" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">ROUND</text>
+</svg>

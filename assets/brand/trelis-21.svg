@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+<title id="title">Trelis terminal component mosaic candidate 21: Vinyl</title>
+<desc id="desc">A 640 by 640 terminal brand image for Trelis. This mosaic places input, choice, structured values and feedback in a Dart prompting library, using the Vinyl colour theme and double structural theme.</desc>
+<rect width="640" height="640" fill="#231d1c"/>
+<style>text{font-family:'Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;font-variant-ligatures:none;white-space:pre}</style>
+<text x="48" y="48" fill="#b5a69b" font-size="11" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve" letter-spacing="1.8">TRELIS / COMPONENTS</text>
+<text x="48" y="82" fill="#f1e7d8" font-size="34" font-weight="750" opacity="1" text-anchor="start" xml:space="preserve">Trelis</text>
+<text x="48" y="110" fill="#b5a69b" font-size="14" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal prompts · input · choice · values · feedback</text>
+<rect x="44" y="118" width="270" height="168" fill="#2e2624" opacity="1" stroke="#62514a"/>
+<path d="M44 149 H314" stroke="#62514a" stroke-width="1" opacity="1"/>
+<rect x="57" y="129" width="9" height="9" fill="#ed9890" opacity="0.85"/>
+<rect x="72" y="129" width="9" height="9" fill="#b5a69b" opacity="0.85"/>
+<rect x="87" y="129" width="9" height="9" fill="#b3ca9c" opacity="0.85"/>
+<text x="106" y="138" fill="#b5a69b" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">vinyl</text>
+<rect x="60" y="160" width="238" height="116" fill="none" opacity="1" stroke="#62514a"/>
+<rect x="64" y="164" width="230" height="108" fill="none" opacity="0.75" stroke="#62514a"/>
+<text x="74" y="182" fill="#e2aa74" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Project name</text>
+<text x="80" y="205" fill="#e2aa74" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">» trelis▏</text>
+<rect x="326" y="118" width="270" height="168" fill="#f7f0e5" opacity="1" stroke="#c8b9a3"/>
+<path d="M326 149 H596" stroke="#c8b9a3" stroke-width="1" opacity="1"/>
+<rect x="339" y="129" width="9" height="9" fill="#ad4d43" opacity="0.85"/>
+<rect x="354" y="129" width="9" height="9" fill="#7d7261" opacity="0.85"/>
+<rect x="369" y="129" width="9" height="9" fill="#4d7553" opacity="0.85"/>
+<text x="388" y="138" fill="#7d7261" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">sandstone</text>
+<rect x="342" y="160" width="238" height="116" fill="none" opacity="1" stroke="#c8b9a3"/>
+<text x="356" y="182" fill="#826947" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Choose a template</text>
+<rect x="356" y="190.5" width="206" height="15" fill="#826947" opacity="1"/>
+<text x="362" y="205" fill="#ffffff" font-size="11.5" font-weight="650" opacity="1" text-anchor="start" xml:space="preserve">▸ Starter</text>
+<text x="362" y="221" fill="#403a31" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Library</text>
+<text x="362" y="237" fill="#403a31" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Workspace</text>
+<rect x="44" y="304" width="270" height="168" fill="#12231b" opacity="1" stroke="#3d614a"/>
+<path d="M44 335 H314" stroke="#3d614a" stroke-width="1" opacity="1"/>
+<rect x="57" y="315" width="9" height="9" fill="#efb37d" opacity="0.85"/>
+<rect x="72" y="315" width="9" height="9" fill="#82a98e" opacity="0.85"/>
+<rect x="87" y="315" width="9" height="9" fill="#81e69f" opacity="0.85"/>
+<text x="106" y="324" fill="#82a98e" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">terminal green</text>
+<text x="60" y="363" fill="#81e69f" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">? Backup schedule</text>
+<text x="80" y="391" fill="#81e69f" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">&gt; [0] [2] [*] [*] [1]</text>
+<text x="80" y="407" fill="#81e69f" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  Every Monday at 02:00</text>
+<rect x="326" y="304" width="270" height="168" fill="#191919" opacity="1" stroke="#5c5c5c"/>
+<path d="M326 335 H596" stroke="#5c5c5c" stroke-width="1" opacity="1"/>
+<rect x="339" y="315" width="9" height="9" fill="#ffffff" opacity="0.85"/>
+<rect x="354" y="315" width="9" height="9" fill="#b2b2b2" opacity="0.85"/>
+<rect x="369" y="315" width="9" height="9" fill="#eeeeee" opacity="0.85"/>
+<text x="388" y="324" fill="#b2b2b2" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">ink</text>
+<text x="342" y="363" fill="#ffffff" font-size="11.5" font-weight="700" opacity="1" text-anchor="start" xml:space="preserve">Install packages?</text>
+<text x="362" y="391" fill="#ffffff" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  ##########.....  64%</text>
+<text x="362" y="407" fill="#b2b2b2" font-size="11.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">  resolving registry metada…</text>
+<rect x="48" y="502" width="108.4" height="26" fill="#2e2624" opacity="1" stroke="#62514a"/>
+<text x="102.2" y="519" fill="#e2aa74" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">typed values</text>
+<rect x="166.4" y="502" width="144.4" height="26" fill="#2e2624" opacity="1" stroke="#62514a"/>
+<text x="238.6" y="519" fill="#e2aa74" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">explicit outcomes</text>
+<rect x="320.8" y="502" width="115.6" height="26" fill="#2e2624" opacity="1" stroke="#62514a"/>
+<text x="378.6" y="519" fill="#e2aa74" font-size="10.5" font-weight="650" opacity="1" text-anchor="middle" xml:space="preserve">unicode aware</text>
+<path d="M48 588 H592" stroke="#62514a" stroke-width="1" opacity="1"/>
+<text x="48" y="613" fill="#b5a69b" font-size="10.5" font-weight="400" opacity="1" text-anchor="start" xml:space="preserve">21 / 50  ·  Vinyl</text>
+<text x="592" y="613" fill="#e2aa74" font-size="10.5" font-weight="700" opacity="1" text-anchor="end" xml:space="preserve">DOUBLE</text>
+</svg>
