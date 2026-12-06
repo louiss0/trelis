@@ -13,8 +13,8 @@ The export barrel is `lib/trelis.dart`.
 ## Current project state
 
 - Package: `trelis`
-- Version: `1.0.0-dev.1`
-- Status: **prerelease / unstable public API**
+- Version: `1.0.0`
+- Status: **official stable release**; accessibility remains unqualified because the interaction and colour release gates were waived, not passed
 - Current architectural direction: separate component behavior from terminal ownership through theme-owned I/O environments and projection-based rendering.
 - The package was renamed from `prompty` to `trelis`.
 

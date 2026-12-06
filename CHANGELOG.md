@@ -1,13 +1,13 @@
-<!-- Release channel: prerelease 1.0.0-dev.1 -->
+<!-- Release channel: stable 1.0.0 -->
 
-## 1.0.0-dev.1
+## 1.0.0
 
-Prerelease. The public API is **unstable**: the independent interaction and
-colour release gates have not passed. Their missing human evidence is
-explicitly waived by maintainer decision for the initial official stable
-release (`1.0.0`) only, which is risk acceptance rather than qualification.
-Do not rely on API stability, accessibility qualification, screen-reader
-usability or real-terminal colour quality from this version.
+Official stable release of the theme-instance public API. The independent
+interaction and colour release gates did not receive their required human
+evidence and were explicitly waived by maintainer decision as risk acceptance
+rather than qualification. This stable package version does not claim
+accessibility qualification, screen-reader usability or real-terminal colour
+quality.
 
 ### Package rename
 
@@ -36,7 +36,7 @@ usability or real-terminal colour quality from this version.
 - `prompt()`, `present()` and `start()` are parameterless. I/O, mode, colour
   and resolution configuration are captured by the theme at construction.
 - Non-interactive input is an explicit stream environment,
-  `TerminalEnvironment.scripted`, whose bytes still pass through parsing,
+  `IoRecipe.scripted`, whose input still passes through parsing,
   editing, validation, help commands and EOF handling. It is not
   behaviourally equivalent to the removed supplied-answer shortcut.
 - The compact primary-action/help hint is now mandatory protected content;

@@ -1,11 +1,10 @@
-// Release channel: prerelease 1.0.0-dev.1
+// Release channel: stable 1.0.0
 
 /// Terminal prompts for Dart with rich and linear interaction.
 ///
-/// This public API is **unstable**: the coordinated theme-instance cutover is
-/// complete, but the independent interaction and colour release gates have not
-/// passed (they are explicitly waived, not qualified, for the initial stable
-/// `1.0.0` release).
+/// This is the stable `1.0.0` public API. Accessibility remains unqualified:
+/// the independent interaction and colour release gates were explicitly
+/// waived for this release, not passed.
 /// Themes own one I/O environment and recover terminal resources after their
 /// last active component; components are created through theme instances and
 /// their `.prompt()`, `.present()` or `.start()` methods take no runtime

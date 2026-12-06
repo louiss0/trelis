@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
 import 'package:test/test.dart';
 
 void main() {
@@ -104,6 +105,19 @@ void main() {
     final indexFile = File('$brandDirectory/index.html');
     expect(indexFile.existsSync(), isTrue);
     expect(indexFile.readAsStringSync(), contains('slideshow.html'));
+  });
+
+  test('brand gif animates the thirty single-theme candidates', () {
+    final gifFile = File('$brandDirectory/trelis-brand.gif');
+    expect(gifFile.existsSync(), isTrue);
+
+    final gif = img.decodeGif(gifFile.readAsBytesSync());
+    expect(gif, isNotNull);
+    expect(gif!.width, 640);
+    expect(gif.height, 640);
+    expect(gif.numFrames, 30);
+    expect(gif.loopCount, 0);
+    expect(gif.frameDuration, 500);
   });
 
   test('slideshow presents all fifty candidates with playback controls', () {

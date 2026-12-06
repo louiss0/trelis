@@ -1,18 +1,14 @@
-# Migrating to the unstable theme-instance API
+# Migrating to the theme-instance API
 
-<!-- Release channel: prerelease 1.0.0-dev.1 -->
+<!-- Release channel: stable 1.0.0 -->
 
 This guide covers the coordinated breaking cutover for adaptive-theme
-presentation ticket 32. The new public API is **unstable**: the interaction and
-colour release gates have not passed. Their missing native/screen-reader and
-visual evidence is explicitly waived by maintainer decision for the initial
-official stable release (`1.0.0`) only; that waiver is risk acceptance, not
-qualification. Treat the signatures as a reviewable cutover, not as an
-accessibility or long-term compatibility guarantee. While the package version
-remains a prerelease
-(`1.0.0-dev.x`), depending on it requires an explicit prerelease constraint
-such as `trelis: 1.0.0-dev.1`, because caret constraints like `^1.0.0` do not
-select prerelease versions.
+presentation ticket 32. The theme-instance API is the stable authoring model in
+Trelis `1.0.0`. The interaction and colour release gates did not receive their
+required native/screen-reader and visual evidence; the maintainer explicitly
+waived them for this release as risk acceptance, not qualification. The stable
+package version does not establish accessibility or long-term guarantees for
+unqualified terminal behavior.
 
 BREAKING CHANGE: static theme component factories, public direct component
 constructors, invocation-level I/O/session/mode/presentation configuration,
