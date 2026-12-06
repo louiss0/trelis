@@ -13,6 +13,8 @@
 /// detection, acquisition or output.
 library;
 
+export 'projection_color_input.dart' show ProjectionColorInput;
+
 import 'dart:io' show InternetAddress, InternetAddressType;
 
 import 'package:characters/characters.dart';
@@ -477,102 +479,6 @@ final class ProjectionNumberInput {
       return Future.value(Unavailable<NumericAnswer?>(unavailableReason));
     }
     return promptWithConvention(surface, resolved);
-  }
-}
-
-/// Immutable textual sRGB color entry configuration.
-///
-/// The editing contract is the validated single line the pre-migration
-/// component delegated to the legacy text input, plus the live preview of
-/// the current draft: the parsed value with its approximate rounded hex, or
-/// the reason no preview is available. The preview is pure task logic — rows
-/// and the unavailable fact — while rendering owns its measurement, colour
-/// and placement.
-final class ProjectionColorInput {
-  ProjectionColorInput(
-    this.label, {
-    this.required = true,
-    this.initialValue = '',
-    List<String> supplementaryHelp = const [],
-  }) : supplementaryHelp = List.unmodifiable(supplementaryHelp) {
-    if (label.trim().isEmpty || label.runes.any((c) => c < 32 || c == 127)) {
-      throw ArgumentError.value(label, 'label');
-    }
-    if (initialValue.isNotEmpty && parseSRGBColor(initialValue) == null) {
-      throw ArgumentError.value(initialValue, 'initialValue');
-    }
-  }
-
-  final String label;
-  final bool required;
-  final String initialValue;
-  final List<String> supplementaryHelp;
-
-  /// The preview of one draft, as the rows it is read as — the exact content
-  /// the pre-migration preview produced in both interaction modes.
-  static ({List<String> rows, bool unavailable}) previewRows(String text) {
-    final value = parseSRGBColor(text);
-    if (value == null) {
-      return (
-        rows: [
-          text.isEmpty
-              ? 'Preview unavailable: no color entered.'
-              : 'Preview unavailable: draft is not a valid color.',
-        ],
-        unavailable: true,
-      );
-    }
-    String byte(double v) =>
-        (v * 255).round().toRadixString(16).padLeft(2, '0');
-    return (
-      rows: [
-        'Value: ${value.source}. sRGB: ${value.red}, ${value.green}, ${value.blue}. Alpha: ${value.alpha}.${value.hue == null ? '' : ' Hue: ${value.hue} degrees (modulo 360).'}',
-        'approximate rounded hex preview: #${byte(value.red)}${byte(value.green)}${byte(value.blue)}${byte(value.alpha)} (not the stored value).',
-      ],
-      unavailable: false,
-    );
-  }
-
-  /// The single-line editing blueprint this family composes. The cue,
-  /// validation message, format help and live preview hook are the task
-  /// contract this component constructs.
-  ProjectionTextInput textInput() => ProjectionTextInput(
-    '$label (CSS sRGB color: hex, RGB, HSL, or static name).',
-    required: required,
-    initialValue: initialValue,
-    validate: (value) =>
-        value.isEmpty && !required || parseSRGBColor(value) != null ? null : 'Enter a valid sRGB color: hex like #ff0000, rgb()/hsl() like hsl(200 50% 50%), or a static name like red. RGB channels must be 0-255 or 0-100%; HSL saturation and lightness 0-100%; alpha 0-1 or 0-100%. Use at most 12 digits per number; expressions and other color spaces are not supported.',
-    preview: (draft) {
-      final report = previewRows(draft);
-      return TextInputPreview(
-        rows: [for (final row in report.rows) DisplayText.from(row)],
-        unavailable: report.unavailable,
-      );
-    },
-    helpTitle: 'ColorInput',
-    helpRestrictions: const [
-      'Expressions and other colour spaces are not supported.',
-      'ASCII decimals use at most 12 digits.',
-    ],
-    helpFormat: const [
-      'CSS Color 4 sRGB #RGB, #RGBA, #RRGGBB, #RRGGBBAA, rgb()/hsl() functions, and static names.',
-      'Examples: #ff0000, rgb(255 0 0), rgb(255, 0, 0, 0.5), hsl(200 50% 50%), hsla(200deg, 50%, 50%, 0.5), red, transparent.',
-      'Alpha is last (0-1 or 0-100%); hue accepts deg, grad, rad or turn (wraps modulo 360); RGB channels 0-255 or 0-100%; HSL S/L 0-100%.',
-    ],
-    supplementaryHelp: supplementaryHelp,
-  );
-
-  /// Runs editing and outcome conversion.
-  Future<PromptResult<ColorValue?>> prompt(PromptSurface surface) async {
-    final result = await textInput().prompt(surface);
-    if (result is Accepted<String>) {
-      final value = result.value.isEmpty ? null : parseSRGBColor(result.value)!;
-      return Accepted(value);
-    }
-    if (result is Cancelled<String>) return Cancelled();
-    if (result is Interrupted<String>) return Interrupted();
-    if (result is InputEnded<String>) return InputEnded();
-    return Unavailable((result as Unavailable<String>).reason);
   }
 }
 

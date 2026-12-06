@@ -1,6 +1,6 @@
 # 06 ColorInput cell surface rendering and theme integration
 
-Status: ready-for-agent
+Status: resolved
 
 **Blocked by:** 04, 05
 
@@ -18,3 +18,7 @@ See the [spec](../spec.md) Solution and Implementation Decisions.
 - [ ] Narrow terminal widths wrap cells without overflowing declared geometry or splitting tokens.
 - [ ] Session-coordinated `F1` modal help, background feedback updates, and resize repaints preserve active mode, cell drafts, focus, and caret.
 - [ ] End-to-end theme tests cover rich `F2` cycling, linear `/rgb` & `/hsl`, ASCII/`NO_COLOR`, narrow terminals, and feedback coexistence.
+
+## Answer
+
+Rich cells render framed inline rows with active-cell cue, F2/F1 compact hint and live preview rows across all 15 structural themes; narrow widths wrap prose rows and window cell contents without overflow; ASCII and unicode glyph profiles verified; session-coordinated modal help and resize repaint flow through the shared runtime. Tests: test/color_input_theme_test.dart (21 tests). theme.colorInput(...) signature unchanged.

@@ -1,6 +1,6 @@
 # 05 ColorInput linear and screen-reader /rgb and /hsl commands
 
-Status: ready-for-agent
+Status: resolved
 
 **Blocked by:** 04
 
@@ -21,3 +21,7 @@ See the [spec](../spec.md) Solution and User Stories.
 - [ ] `Escape` and `/text` return cleanly to free-text entry; `/cancel` returns `Cancelled`; `Ctrl+C` returns `Interrupted`.
 - [ ] Linear `F1` and `/help` emit the same structured `HelpMenu` for both free-text and active cell steps.
 - [ ] Linear and screen-reader tests verify full flows, validation retries, command quoting, and outcomes.
+
+## Answer
+
+Linear and screen-reader modes accept /rgb and /hsl step-by-step cell entry commands, /text (or Escape) returns to free-text entry, /cancel cancels. No opening notices in linear mode; legacy dialect label and guidance contracts preserved. Tests: test/color_input_cells_test.dart.

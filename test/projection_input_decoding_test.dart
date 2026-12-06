@@ -52,6 +52,8 @@ void main() {
         '\x1b[3~': PromptSurfaceKey.delete,
         '\x1bOP': PromptSurfaceKey.help,
         '\x1b[11~': PromptSurfaceKey.help,
+        '\x1bOQ': PromptSurfaceKey.f2,
+        '\x1b[12~': PromptSurfaceKey.f2,
         '\x1b': PromptSurfaceKey.escape,
         '\x03': PromptSurfaceKey.interrupt,
         '\r': PromptSurfaceKey.enter,
@@ -64,6 +66,21 @@ void main() {
           reason: 'expected key event for ${entry.key.codeUnits}',
         );
         expect((event as PromptKeyEvent).key, entry.value);
+      }
+    });
+
+    test('capture decoding keeps F2 a capturable gesture', () {
+      for (final spelling in ['\x1bOQ', '\x1b[12~']) {
+        final event = decodePromptInputKey(
+          spelling,
+          PromptInputDecoding.capture,
+        );
+        expect(
+          event,
+          isA<PromptGestureEvent>(),
+          reason: 'expected gesture for ${spelling.codeUnits}',
+        );
+        expect((event as PromptGestureEvent).key, 'F2');
       }
     });
 

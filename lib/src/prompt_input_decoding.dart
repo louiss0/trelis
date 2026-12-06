@@ -130,6 +130,9 @@ PromptInputEvent decodePromptInputKey(
 PromptInputEvent _decodeOrdinaryKey(String key, PromptInputDecoding decoding) {
   final plain = _plainKeys[key];
   if (plain != null) return PromptKeyEvent(plain);
+  if (key == '\x1bOQ' || key == '\x1b[12~') {
+    return const PromptKeyEvent(PromptSurfaceKey.f2);
+  }
   if (key == '\t') return const PromptKeyEvent(PromptSurfaceKey.tab);
   if (key == '\x1b[Z') return const PromptKeyEvent(PromptSurfaceKey.backtab);
   if (key == '\x7f') {
@@ -201,6 +204,8 @@ const _plainKeys = {
 };
 
 const _captureNames = {
+  '\x1bOQ': 'F2',
+  '\x1b[12~': 'F2',
   '\x1b[A': 'ArrowUp',
   '\x1b[B': 'ArrowDown',
   '\x1b[C': 'ArrowRight',

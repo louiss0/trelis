@@ -265,7 +265,7 @@ int compareExactDecimals((BigInt, int) a, (BigInt, int) b) {
 }
 
 /// An sRGB color and the original validated expression.
-final class ColorValue {
+sealed class ColorValue {
   ColorValue._(
     this.source,
     this.red,
@@ -284,17 +284,81 @@ final class ColorValue {
   final double? hue;
 }
 
+/// A color entered through the `rgb()` or `rgba()` CSS function.
+final class RgbColorValue extends ColorValue {
+  RgbColorValue._(
+    super.source,
+    super.red,
+    super.green,
+    super.blue,
+    super.alpha,
+    this.r,
+    this.g,
+    this.b,
+  ) : super._();
+
+  /// Red channel in 0-255.
+  final double r;
+
+  /// Green channel in 0-255.
+  final double g;
+
+  /// Blue channel in 0-255.
+  final double b;
+}
+
+/// A color entered through the `hsl()` or `hsla()` CSS function.
+final class HslColorValue extends ColorValue {
+  HslColorValue._(
+    super.source,
+    super.red,
+    super.green,
+    super.blue,
+    super.alpha,
+    super.hue,
+    this.saturation,
+    this.lightness,
+  ) : super._();
+
+  /// Hue normalized to degrees in [0, 360); always present for HSL entry.
+  @override
+  double get hue => super.hue!;
+
+  /// Saturation in 0-100.
+  final double saturation;
+
+  /// Lightness in 0-100.
+  final double lightness;
+}
+
+/// A color entered as a hex `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA` token.
+final class HexColorValue extends ColorValue {
+  HexColorValue._(super.source, super.red, super.green, super.blue, super.alpha)
+    : super._();
+}
+
+/// A color entered as a static CSS color name, including `transparent`.
+final class NamedColorValue extends ColorValue {
+  NamedColorValue._(
+    super.source,
+    super.red,
+    super.green,
+    super.blue,
+    super.alpha,
+  ) : super._();
+}
+
 /// Parses one CSS sRGB color expression. Internal formatted input behavior
 /// and the legacy component share this seam; it is deliberately not exported
 /// publicly.
 ColorValue? parseSRGBColor(String value) {
   if (value.runes.any((c) => c < 32 || c > 126)) return null;
   if (value.toLowerCase() == 'transparent') {
-    return ColorValue._(value, 0, 0, 0, 0);
+    return NamedColorValue._(value, 0, 0, 0, 0);
   }
   final named = cssColorNames[value.toLowerCase()];
   if (named != null) {
-    return ColorValue._(
+    return NamedColorValue._(
       value,
       ((named >> 16) & 255) / 255,
       ((named >> 8) & 255) / 255,
@@ -372,7 +436,16 @@ ColorValue? parseSRGBColor(String value) {
       return l - a * (t > -1 ? t : -1);
     }
 
-    return ColorValue._(value, channel(0), channel(8), channel(4), alpha, hue);
+    return HslColorValue._(
+      value,
+      channel(0),
+      channel(8),
+      channel(4),
+      alpha,
+      hue,
+      saturation,
+      lightness,
+    );
   }
   final function = RegExp(
     r'^rgba?\((.*)\)$',
@@ -411,12 +484,15 @@ ColorValue? parseSRGBColor(String value) {
       if (n == null || !n.isFinite || n < 0 || n > max) return null;
       channels.add(n / max);
     }
-    return ColorValue._(
+    return RgbColorValue._(
       value,
       channels[0],
       channels[1],
       channels[2],
       channels.length == 4 ? channels[3] : 1,
+      channels[0] * 255,
+      channels[1] * 255,
+      channels[2] * 255,
     );
   }
   if (!RegExp(r'^#(?:[a-fA-F0-9]{3,4}|[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$')
@@ -426,7 +502,7 @@ ColorValue? parseSRGBColor(String value) {
   var h = value.substring(1);
   if (h.length <= 4) h = h.split('').map((c) => '$c$c').join();
   if (h.length == 6) h += 'ff';
-  return ColorValue._(
+  return HexColorValue._(
     value,
     int.parse(h.substring(0, 2), radix: 16) / 255,
     int.parse(h.substring(2, 4), radix: 16) / 255,

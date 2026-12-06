@@ -139,7 +139,6 @@ void main() {
   });
 
   test('invalid values are not repaired or clamped', () {
-    final input = ProjectionColorInput('Color');
     for (final invalid in [
       'rgb(1. 2 3)',
       'rgb(1 2 3)',
@@ -157,7 +156,7 @@ void main() {
       'rgb(from red r g b)',
       'rgb(calc(1) 0 0)',
     ]) {
-      expect(input.textInput().validate!(invalid), isNotNull, reason: invalid);
+      expect(parseSRGBColor(invalid), isNull, reason: invalid);
     }
     expect(
       () => ProjectionColorInput('Color', initialValue: 'rgb(999 0 0)'),

@@ -33,6 +33,10 @@ enum PromptSurfaceKey {
   escape,
   interrupt,
   help,
+
+  /// The F2 function key: color entry uses it to cycle free-text, RGB-cell
+  /// and HSL-cell modes. Components that do not act on it ignore it safely.
+  f2,
   arrowLeft,
   arrowRight,
   arrowUp,
@@ -840,6 +844,131 @@ final class CronProjection extends PresentationProjection {
   /// than editing semantics, so presentation must not end editable lines
   /// for it.
   final bool? previewRunning;
+}
+
+/// The entry mode of one color input projection.
+enum ColorInputMode {
+  /// Free-text CSS color entry.
+  text,
+
+  /// RGB field-cell entry (red, green, blue, optional alpha).
+  rgb,
+
+  /// HSL field-cell entry (hue, saturation, lightness, optional alpha).
+  hsl,
+}
+
+/// The presentation facts of one color field cell the renderer needs.
+///
+/// Behavior owns the schema semantics; this immutable shape carries only
+/// what presentation must announce. Measurement, glyphs, width and caret
+/// placement never appear here: they belong to theme-owned rendering.
+final class ColorCellPresentation {
+  const ColorCellPresentation({
+    required this.name,
+    required this.position,
+    required this.total,
+    required this.rangeCue,
+    required this.optional,
+  });
+
+  final String name;
+  final int position;
+  final int total;
+  final String rangeCue;
+  final bool optional;
+}
+
+/// Submission-attempt evidence carried with the current color projection.
+final class ColorInputSubmission {
+  const ColorInputSubmission({
+    required this.value,
+    required this.isLiteral,
+    required this.containsPaste,
+  });
+
+  final String value;
+  final bool isLiteral;
+  final bool containsPaste;
+}
+
+/// The current editable and workflow state of a color input.
+///
+/// One shape covers both entry modes because they share the session frame:
+/// free-text entry carries [lineText], [lineCaret] and [lineLength]; RGB/HSL
+/// field-cell entry carries [cells], [carets], [focus] and [cellSchema]. The
+/// live preview rows, validation, notices, modal help and one-shot opening
+/// or transcript occurrences ride the same projection so presentation order
+/// is preserved exactly.
+final class ColorInputProjection extends PresentationProjection {
+  const ColorInputProjection({
+    required this.label,
+    required this.mode,
+    this.lineText,
+    this.lineCaret = 0,
+    this.lineLength = 0,
+    this.lineContainsPaste = false,
+    this.cells,
+    this.carets,
+    this.focus = 0,
+    this.cellSchema,
+    this.previewRows,
+    this.previewUnavailable = false,
+    this.validation,
+    this.notice,
+    this.helpTranscript,
+    this.help,
+    this.helpActive = false,
+    this.submission,
+    this.openingNotices,
+    this.entryEnd = false,
+  });
+
+  final DisplayText label;
+  final ColorInputMode mode;
+
+  /// Free-text line-editing state. A null [lineText] means this projection
+  /// carries no editable echo.
+  final String? lineText;
+  final int lineCaret;
+  final int lineLength;
+  final bool lineContainsPaste;
+
+  /// RGB/HSL field-cell entry state: cell drafts, per-cell caret grapheme
+  /// offsets and the focused cell index.
+  final List<String>? cells;
+  final List<int>? carets;
+  final int focus;
+  final List<ColorCellPresentation>? cellSchema;
+
+  /// The live color preview rows and whether the preview withdraws
+  /// interpretation rather than offering one.
+  final List<DisplayText>? previewRows;
+  final bool previewUnavailable;
+
+  /// The current validation message.
+  final DisplayText? validation;
+
+  /// A one-shot notice occurrence preceding this projection's editable
+  /// rendering.
+  final String? notice;
+
+  /// A one-shot transcript help occurrence (the linear `/help` command).
+  final String? helpTranscript;
+
+  /// Modal help content and whether modal help currently owns painting.
+  final List<DisplayText>? help;
+  final bool helpActive;
+
+  /// Submission-attempt evidence for transcript recording.
+  final ColorInputSubmission? submission;
+
+  /// Opening guidance notices emitted when a workflow opens.
+  final List<String>? openingNotices;
+
+  /// Whether this projection ends the editable row after an accepted entry,
+  /// as the shared editor's Enter line ending does.
+  final bool entryEnd;
 }
 
 /// Which boolean family component a projection describes.

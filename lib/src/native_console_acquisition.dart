@@ -118,6 +118,7 @@ Stream<String> _consoleInput(
               0x23 => '\x1b[F',
               0x2e => '\x1b[3~',
               0x70 => '\x1bOP',
+              0x71 => '\x1bOQ',
               _ => '',
             };
       if (key.isNotEmpty) controller.add(key);

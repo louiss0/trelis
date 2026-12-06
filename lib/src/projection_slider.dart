@@ -223,6 +223,7 @@ final class _SliderEditorState {
       case PromptSurfaceKey.interrupt:
       case PromptSurfaceKey.escape:
       case PromptSurfaceKey.help:
+      case PromptSurfaceKey.f2:
         // Vertical, paging, tab and insertion keys are decoded input consumed
         // by this editor but deliberately have no draft-editing meaning.
         break;

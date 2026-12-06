@@ -1,6 +1,6 @@
 # 02 Color field-cell model, stepping, and mode conversion
 
-Status: ready-for-agent
+Status: resolved
 
 **Blocked by:** 01
 
@@ -23,3 +23,7 @@ See the [spec](../spec.md) Implementation Decisions.
 - [ ] Mode conversion round-trips valid colors across `Text`, `RGB`, and `HSL`, maps empty to empty, and refuses invalid/incomplete drafts with a notice.
 - [ ] Smart paste populates all cells on full valid CSS colors (hex, named, rgb, hsl) and inserts single tokens into the focused cell.
 - [ ] Unit tests in `test/color_field_cells_test.dart` cover all schemas, validation, stepping, assembly, conversion, and paste cases.
+
+## Answer
+
+Internal lib/src/color_field_cells.dart implements RGB/HSL 4-cell schemas, strict numeric validation, Up/Down stepping (clamped/wrapped per channel), CSS assembly, exact-subtype construction, mode conversion with refusal reasons, and smart paste classification. Tests: test/color_field_cells_test.dart (35 tests).

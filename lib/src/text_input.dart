@@ -38,10 +38,14 @@ export 'prompt_result.dart';
 export 'formatted_values.dart'
     show
         ColorValue,
+        HexColorValue,
+        HslColorValue,
         IPAddressValue,
+        NamedColorValue,
         NumericAnswer,
         NumericConvention,
         NumericNegativePattern,
+        RgbColorValue,
         MaskElement,
         MaskInterpretation,
         MaskLiteral,
@@ -96,6 +100,7 @@ part 'projection_secret_input_surface.dart';
 part 'projection_slider_surface.dart';
 part 'projection_key_capture_surface.dart';
 part 'projection_cron_input_surface.dart';
+part 'projection_color_input_surface.dart';
 part 'projection_tree_search_surface.dart';
 part 'projection_filesystem_surface.dart';
 part 'projection_time_input_surface.dart';

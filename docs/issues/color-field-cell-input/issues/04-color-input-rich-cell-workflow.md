@@ -1,6 +1,6 @@
 # 04 ColorInput rich cell workflow and projection
 
-Status: ready-for-agent
+Status: resolved
 
 **Blocked by:** 01, 02, 03
 
@@ -21,3 +21,7 @@ See the [spec](../spec.md) User Stories and Implementation Decisions.
 - [ ] Cell navigation (`Tab`/`Shift+Tab`/`Ctrl+B`), `Up`/`Down` stepping, smart paste, and targeted validation focus all work as specified.
 - [ ] `Accepted` outcomes return `RgbColorValue` from RGB cells, `HslColorValue` from HSL cells, and the matching `ColorValue` subtype from text mode (or `null` when `!required` and empty).
 - [ ] Behavior tests cover all transitions, stepping, paste, validation recovery, help preservation, cancellation, interruption, and EOF.
+
+## Answer
+
+ProjectionColorInput rewritten as its own state machine in lib/src/projection_formatted_inputs.dart with rich F2 cycling (Text -> RGB -> HSL -> Text), conversion/refusal notices, Tab/Shift+Tab/Ctrl+B cell navigation, Up/Down stepping, smart paste, ordered validation (empty before invalid), per-mode/cell F1 help, and live preview rows. Adapter: lib/src/projection_color_input_surface.dart. Tests: test/color_input_cells_test.dart (26 tests).

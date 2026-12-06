@@ -1,6 +1,6 @@
 # 01 Sealed ColorValue subtypes
 
-Status: ready-for-agent
+Status: resolved
 
 **Blocked by:** none
 
@@ -13,3 +13,7 @@ Status: ready-for-agent
 - [ ] `parseSRGBColor` returns the exact subtype for hex, named/`transparent`, `rgb()`/`rgba()`, and `hsl()`/`hsla()` inputs, with exact `r`/`g`/`b` (`0–255`) or `hue`/`saturation`/`lightness` (`0–360`, `0–100`, `0–100`) values.
 - [ ] Public API check (`tool/check_public_api.dart` and `fixtures/public_api_fixture`) is updated and passes.
 - [ ] Unit tests cover exhaustive `switch (color)` pattern matching and channel accuracy across all four subtypes.
+
+## Answer
+
+ColorValue is sealed with RgbColorValue, HslColorValue, HexColorValue and NamedColorValue subtypes in lib/src/formatted_values.dart; parseSRGBColor returns exact subtypes. Exported through lib/trelis.dart; public API fixture extended. Tests: test/color_value_subtypes_test.dart.
