@@ -385,4 +385,69 @@ void main() {
       expect(out.toString(), contains('red 1/4'));
     });
   });
+
+  group('review regressions', () {
+    test(
+      'rich mid-cell caret keeps the closing frame after the cell',
+      () async {
+        // Caret between the two digits of "25": the row must read [>25<],
+        // never [>2<]5 (closing frame written before the after-caret text).
+        final controller = StreamController<String>();
+        final out = StringBuffer();
+        final future = TerminalSession.run(
+          (session) => promptProjectionColorInputWithSession(
+            session,
+            label: 'Color',
+            colors: ColorThemes.terminalDefault,
+            structure: PromptStructure.plain,
+          ),
+          source: ScriptedInput(
+            controller.stream,
+            out,
+            outputProfile: OutputProfile(
+              cursor: CapabilitySupport.supported,
+              geometry: OutputGeometry.fixed(columns: 100, rows: 30),
+            ),
+          ),
+        );
+        controller.add('\x1bOQ25\x1b[D');
+        await awaitOutputContains(out, '[>2');
+        controller.add('\t128\t0\r');
+        final result = await future;
+        expect(result, isA<Accepted<ColorValue?>>());
+        // The terminal row is written as before+caret-save+after+restore, so
+        // visible row content is the escape-stripped concatenation. A closing
+        // frame written into the before-buffer would surface as [>2<]5.
+        final visibleRows = out.toString().replaceAll(
+          RegExp(r'\x1b\[[0-9;]*[A-Za-z]|\x1b.'),
+          '',
+        );
+        expect(visibleRows, isNot(contains('[>2<]5')));
+      },
+    );
+
+    test('linear F1 prints structured help and preserves the draft', () async {
+      final out = StringBuffer();
+      final result = await _promptColor(
+        keys: '#fff$f1\r',
+        mode: PromptMode.linear,
+        output: out,
+      );
+      expect(result, isA<Accepted<ColorValue?>>());
+      final value = (result as Accepted<ColorValue?>).value!;
+      expect(value.red, closeTo(1, 1e-9));
+      expect(out.toString(), contains('Restrictions:'));
+    });
+
+    test('linear F1 during /rgb step entry names the current cell', () async {
+      final out = StringBuffer();
+      final result = await _promptColor(
+        keys: '/rgb\r255\r${f1}128\r0\r\r',
+        mode: PromptMode.linear,
+        output: out,
+      );
+      expect(result, isA<Accepted<ColorValue?>>());
+      expect(out.toString(), contains('green'));
+    });
+  });
 }

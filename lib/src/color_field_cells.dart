@@ -98,7 +98,7 @@ String colorFormatChannel(double value) {
 }
 
 double? _strictNumber(String text) {
-  if (!RegExp(r'^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$').hasMatch(text) ||
+  if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$').hasMatch(text) ||
       text.replaceAll(RegExp(r'[^0-9]'), '').length > 12) {
     return null;
   }

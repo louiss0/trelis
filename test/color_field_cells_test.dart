@@ -310,4 +310,11 @@ void main() {
       expect(colorClassifyPaste('hello world').kind, ColorPasteKind.reject);
     });
   });
+
+  test('strict numeric validation rejects signed input as symbols', () {
+    expect(colorFieldCellError(ColorCellMode.rgb, 0, '+5'), isNotNull);
+    expect(colorFieldCellError(ColorCellMode.rgb, 0, '-5'), isNotNull);
+    expect(colorFieldCellError(ColorCellMode.rgb, 0, '5'), isNull);
+    expect(colorFieldCellError(ColorCellMode.rgb, 3, '.5'), isNull);
+  });
 }

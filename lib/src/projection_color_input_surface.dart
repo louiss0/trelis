@@ -476,10 +476,11 @@ final class ProjectionColorInputSessionAdapter implements PromptSurface {
         before.write(beforeCaret);
         caretPassed = true;
         after.write(afterCaret);
+        after.write(frames[i].close);
       } else {
         sink.write(content);
+        sink.write(frames[i].close);
       }
-      sink.write(frames[i].close);
     }
     return (before: before.toString(), after: after.toString());
   }

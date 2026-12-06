@@ -200,7 +200,7 @@ final class ProjectionColorInput {
       shortcuts: linear
           ? const []
           : [
-              const HelpEntry('Tab or /', 'Move to next cell'),
+              const HelpEntry('Tab', 'Move to next cell'),
               const HelpEntry('Shift+Tab or Ctrl+B', 'Move to previous cell'),
               const HelpEntry('Up/Down', 'Step the focused cell value'),
               const HelpEntry('Left/Right', 'Move caret within the cell'),
@@ -920,6 +920,14 @@ final class ProjectionColorInput {
       }
       if (event is! PromptKeyEvent) continue;
       final key = event.key;
+      if (key == PromptSurfaceKey.help) {
+        // Linear F1 prints the same structured help as /help without
+        // discarding the in-progress draft the way command entry does.
+        emit(
+          helpTranscript: helpText(linear: true, mode: mode, focus: focus),
+        );
+        continue;
+      }
       if (key == PromptSurfaceKey.enter) {
         var text = chars.join();
         var literal = provenance.contains(true);
