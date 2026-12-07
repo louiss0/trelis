@@ -1,4 +1,13 @@
-<!-- Release channel: stable 1.0.1 -->
+<!-- Release channel: stable 1.0.2 -->
+
+## 1.0.2
+
+Dependency maintenance release. The exact `termunicode` pin moves from
+`0.2.0` to `0.3.0`, updating the bundled Unicode data under the same
+deliberate exact-pin policy: Unicode data still cannot drift indirectly
+beneath consumers. The dev-only `image` pin moves to `4.13.1` and transitive
+development dependencies refresh. The full verification battery (formatter,
+analyzer, 4564 tests, generated-file byte comparison) passes unchanged.
 
 ## 1.0.1
 

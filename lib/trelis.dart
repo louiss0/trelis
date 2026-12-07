@@ -1,4 +1,4 @@
-// Release channel: stable 1.0.1
+// Release channel: stable 1.0.2
 
 /// Terminal prompts for Dart with rich and linear interaction.
 ///
