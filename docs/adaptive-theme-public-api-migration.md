@@ -1,6 +1,6 @@
 # Migrating to the theme-instance API
 
-<!-- Release channel: stable 1.0.2 -->
+<!-- Release channel: stable 1.0.3 -->
 
 This guide covers the coordinated breaking cutover for adaptive-theme
 presentation ticket 32. The theme-instance API is the stable authoring model in

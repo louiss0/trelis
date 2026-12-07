@@ -1,4 +1,13 @@
-<!-- Release channel: stable 1.0.2 -->
+<!-- Release channel: stable 1.0.3 -->
+
+## 1.0.3
+
+Packaging bug fix: the README header animation never reached pub.dev.
+`.pubignore` excluded all of `assets/brand/` as repository-only candidate
+artwork, but pub.dev serves relative image references from the package
+archive, so `assets/brand/trelis-brand.gif` rendered as a broken image on
+the package page. The exclusion now covers only the candidate artwork; the
+referenced animation ships with the library.
 
 ## 1.0.2
 

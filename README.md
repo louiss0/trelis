@@ -1,6 +1,6 @@
 # Trelis
 
-<!-- Release channel: stable 1.0.2 -->
+<!-- Release channel: stable 1.0.3 -->
 
 Trelis is a Dart library for building terminal prompts with a distinct
 visual structure. Its fifteen structural themes turn the same editable,
