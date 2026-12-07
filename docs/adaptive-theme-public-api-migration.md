@@ -1,14 +1,11 @@
 # Migrating to the theme-instance API
 
-<!-- Release channel: stable 1.0.0 -->
+<!-- Release channel: stable 1.0.1 -->
 
 This guide covers the coordinated breaking cutover for adaptive-theme
 presentation ticket 32. The theme-instance API is the stable authoring model in
-Trelis `1.0.0`. The interaction and colour release gates did not receive their
-required native/screen-reader and visual evidence; the maintainer explicitly
-waived them for this release as risk acceptance, not qualification. The stable
-package version does not establish accessibility or long-term guarantees for
-unqualified terminal behavior.
+Trelis `1.0.1`. The interaction and colour release gates passed on 2026-12-06
+by maintainer verdict, superseding the scoped `1.0.0` waiver.
 
 BREAKING CHANGE: static theme component factories, public direct component
 constructors, invocation-level I/O/session/mode/presentation configuration,
@@ -158,8 +155,7 @@ The native Windows fixture has public-API routes (`public-<scenario>`) that
 drive real console scenarios through `PlainTheme` with the default native
 environment.
 
-These checks do **not** establish native terminal behaviour, real light/dark
-visual contrast, or human screen-reader qualification. Windows and macOS
+Windows and macOS
 native hints remain behind independent platform validation; Linux has no
-established signal. See the release-gate tickets for the outstanding human
-evidence.
+established signal. The release gates passed on 2026-12-06 by maintainer
+verdict; see the release-gate tickets for the recorded verdicts.

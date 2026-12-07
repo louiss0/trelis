@@ -1,6 +1,6 @@
 # 41 Assess the independent colour API release gate
 
-Status: wontfix
+Status: resolved
 
 **Blocked by:** [32](32-public-api-cutover.md), [33](33-background-query.md)
 
@@ -27,17 +27,21 @@ actual_dark_terminal_review: pass | fail | not tested
 
 ## Answer
 
-Release waiver scope: stable 1.0.0 only
+Release gate verdict: pass
+
+Maintainer release verdict recorded on 2026-12-06 by bvlou: the independent
+colour API release gate is assessed as passed. The maintainer, as the human
+assessor, is satisfied with real-terminal colour presentation across the
+theme light/dark defaults and closes this gate as qualified rather than
+waived. This verdict supersedes the 2026-11-30 scoped waiver for stable
+`1.0.0`, which was risk acceptance rather than passed human evidence and is
+retained below as historical record.
+
+### Historical record: 1.0.0 waiver (superseded)
 
 Maintainer release waiver recorded on 2026-11-30 by bvlou: the required human
-colour assessment will not be performed before the initial official stable
-release (`1.0.0`). The maintainer explicitly accepts the risk that
-real-terminal colour or visual-presentation defects may remain and intends to
-correct any such defects in a subsequent version.
-
-This is an explicit maintainer risk acceptance, not passed human evidence and
-not evidence that the acceptance criteria above were performed. No actual
-human visual review or real-terminal colour qualification is claimed by
-closing this gate as `wontfix`. If a later human assessment passes this gate,
-it must record the exact line `Release gate verdict: pass`; `Status: resolved`
-alone is not release evidence.
+colour assessment was not performed before the initial official stable
+release (`1.0.0`). The maintainer explicitly accepted the risk that
+real-terminal colour or visual-presentation defects could remain. That waiver
+was explicit maintainer risk acceptance scoped to stable `1.0.0` only; it was
+not passed human evidence.

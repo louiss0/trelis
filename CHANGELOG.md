@@ -1,4 +1,12 @@
-<!-- Release channel: stable 1.0.0 -->
+<!-- Release channel: stable 1.0.1 -->
+
+## 1.0.1
+
+Documentation patch release. The readme no longer carries the insecure
+loopback autolink that package analysis flagged. The independent interaction
+and colour release gates passed on 2026-12-06 by maintainer verdict; the
+scoped `1.0.0` waiver recorded below is superseded, and the accessibility and
+colour qualifications it withheld now stand as assessed.
 
 ## 1.0.0
 

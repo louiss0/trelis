@@ -1,28 +1,26 @@
 # Trelis
 
-<!-- Release channel: stable 1.0.0 -->
+<!-- Release channel: stable 1.0.1 -->
 
 Trelis is a Dart library for building terminal prompts with a distinct
 visual structure. Its fifteen structural themes turn the same editable,
 typed prompt components into anything from a quiet plain-text conversation to
-a framed form, branching configuration flow or diagnostic console. It is for
+a framed form, branching configuration flow or diagnostic console. 
+
+It is for
 Dart developers building CLIs, setup flows, administration tools and other
 terminal interfaces who want their prompts to feel like part of the
 application. This README starts with the big picture—how structures,
 components and terminal environments fit together—then provides quick starts,
 configuration guidance and links to deeper references.
 
+![Pub version](https://img.shields.io/pub/v/trelis.svg)
+![Platform regression](https://github.com/louiss0/trelis/actions/workflows/platform-regression.yml/badge.svg)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
+
 ![Trelis terminal prompt cycling through its structural themes](assets/brand/trelis-brand.gif)
 
-[![Pub version](https://img.shields.io/pub/v/trelis.svg)](https://pub.dev/packages/trelis)
-[![Platform regression](https://github.com/louiss0/trelis/actions/workflows/platform-regression.yml/badge.svg)](https://github.com/louiss0/trelis/actions/workflows/platform-regression.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-> **Release 1.0.0:** the theme-instance public API is now the stable authoring
-> model. Accessibility remains unqualified: the independent interaction and
-> colour release gates did not pass their human-evidence requirements and were
-> explicitly waived for this release. That waiver is risk acceptance, not
-> accessibility or colour qualification.
 
 ## Contents
 
@@ -58,13 +56,15 @@ changes the task being performed.
 all collect a single-line string. Their layouts differ; their answer model
 does not. Every structural theme exposes the same component methods.
 
-| Concern | Examples | Where it belongs |
-|---|---|---|
-| Task | Ask for a name, choose a file, show progress | Component method and its options |
-| Structure | Rail framing, box drawing, plain output | Structural theme instance |
-| Colour | Semantic roles, light/dark palettes | `ColorPreferences` or component colours |
-| Interaction | Rich, linear, automatic; screen-reader preference | `InteractionPreferences` on the theme |
-| Terminal | Native console, scripted stream, custom adapter | `IoRecipe` on the theme |
+
+| Concern     | Examples                                          | Where it belongs                        |
+| ----------- | ------------------------------------------------- | --------------------------------------- |
+| Task        | Ask for a name, choose a file, show progress      | Component method and its options        |
+| Structure   | Rail framing, box drawing, plain output           | Structural theme instance               |
+| Colour      | Semantic roles, light/dark palettes               | `ColorPreferences` or component colours |
+| Interaction | Rich, linear, automatic; screen-reader preference | `InteractionPreferences` on the theme   |
+| Terminal    | Native console, scripted stream, custom adapter   | `IoRecipe` on the theme                 |
+
 
 The [glossary](GLOSSARY.md) defines the project's vocabulary, including prompt
 surfaces, presentation projections, shared sessions, protected content and
@@ -93,13 +93,15 @@ session.
 
 Interactive prompts return `PromptResult<T>` with five layered outcomes:
 
-| Outcome | Meaning |
-|---|---|
-| `Accepted<T>` | The answer passed validation; carries the typed value |
-| `Cancelled<T>` | The user cancelled the prompt |
-| `Interrupted<T>` | The user interrupted the whole prompt |
-| `InputEnded<T>` | Input was exhausted or reached EOF; a draft is not submitted |
-| `Unavailable<T>` | The prompt could not run; carries the reason |
+
+| Outcome          | Meaning                                                      |
+| ---------------- | ------------------------------------------------------------ |
+| `Accepted<T>`    | The answer passed validation; carries the typed value        |
+| `Cancelled<T>`   | The user cancelled the prompt                                |
+| `Interrupted<T>` | The user interrupted the whole prompt                        |
+| `InputEnded<T>`  | Input was exhausted or reached EOF; a draft is not submitted |
+| `Unavailable<T>` | The prompt could not run; carries the reason                 |
+
 
 Cancellation, interruption, EOF and unsupported interaction are not empty
 strings or exceptions to reinterpret. They are distinct application outcomes.
@@ -121,23 +123,25 @@ Structural themes are Trelis's main composition choice. Pick one for the way
 your application asks questions; then use its component methods without
 learning a different prompt API for each layout.
 
-| Theme | Visual grammar | Best suited to |
-|---|---|---|
-| `PlainTheme` | Bare question, indentation and explicit text symbols | Monochrome and minimal environments |
-| `RailTheme` | A vertical spine links question, choices and help | Sequential prompts and focused selections |
-| `AsciiTheme` | ASCII-only question marks, indentation and status words | Restricted terminals and portable output |
-| `DoubleTheme` | Double rules and reverse-video selection | Strongly grouped decisions |
-| `ChevronTheme` | A leading chevron keeps attention moving forward | Fast setup and action-oriented flows |
-| `ColonTheme` | Key:value field names and explicit hint prefixes | Developer tools and diagnostics |
-| `BoxTheme` | A square enclosure contains the whole interaction | Contained forms and grouped decisions |
-| `BracketTheme` | A bracketed title above compact answers | Concise command-line interactions |
-| `BlockTheme` | A filled uppercase label establishes hierarchy | Decisive wizards and high-contrast workflows |
-| `BranchTheme` | A branching context line connects the options | Nested configuration and hierarchical flows |
-| `RoundTheme` | Rounded corners soften a complete enclosure | Friendly forms with clear boundaries |
-| `LineTheme` | A restrained rule separates question and answer | Calm forms and long sessions |
-| `MinimalTheme` | Conversational inline prompts with almost no frame | Friendly defaults and lightweight flows |
-| `FormTheme` | Uppercase labels, rules and a fixed left edge | Configuration and dense data entry |
-| `LedgerTheme` | Numbered steps, dotted rules and indented answers | Repeatable setup and review-oriented forms |
+
+| Theme          | Visual grammar                                          | Best suited to                               |
+| -------------- | ------------------------------------------------------- | -------------------------------------------- |
+| `PlainTheme`   | Bare question, indentation and explicit text symbols    | Monochrome and minimal environments          |
+| `RailTheme`    | A vertical spine links question, choices and help       | Sequential prompts and focused selections    |
+| `AsciiTheme`   | ASCII-only question marks, indentation and status words | Restricted terminals and portable output     |
+| `DoubleTheme`  | Double rules and reverse-video selection                | Strongly grouped decisions                   |
+| `ChevronTheme` | A leading chevron keeps attention moving forward        | Fast setup and action-oriented flows         |
+| `ColonTheme`   | Key:value field names and explicit hint prefixes        | Developer tools and diagnostics              |
+| `BoxTheme`     | A square enclosure contains the whole interaction       | Contained forms and grouped decisions        |
+| `BracketTheme` | A bracketed title above compact answers                 | Concise command-line interactions            |
+| `BlockTheme`   | A filled uppercase label establishes hierarchy          | Decisive wizards and high-contrast workflows |
+| `BranchTheme`  | A branching context line connects the options           | Nested configuration and hierarchical flows  |
+| `RoundTheme`   | Rounded corners soften a complete enclosure             | Friendly forms with clear boundaries         |
+| `LineTheme`    | A restrained rule separates question and answer         | Calm forms and long sessions                 |
+| `MinimalTheme` | Conversational inline prompts with almost no frame      | Friendly defaults and lightweight flows      |
+| `FormTheme`    | Uppercase labels, rules and a fixed left edge           | Configuration and dense data entry           |
+| `LedgerTheme`  | Numbered steps, dotted rules and indented answers       | Repeatable setup and review-oriented forms   |
+
 
 ### Choose structure independently of colour and task
 
@@ -225,7 +229,7 @@ This boundary matters for three reasons:
 
 - Native, scripted and custom terminals share the same component semantics.
 - Terminal acquisition and cleanup have one owner instead of being repeated
-  in every component.
+in every component.
 - Tests can exercise behavior without conflating it with native console state.
 
 The decision is recorded in
@@ -240,9 +244,8 @@ cancellation outcomes, checks and restores exact native state, supports
 repeated sessions, and shares component semantics across rich and linear modes
 without patching a general-purpose TUI runtime.
 
-This is not a claim of universal superiority or completed accessibility. Dart
-TUI retains general rendering and stock-model advantages; POSIX execution and
-the whole-library NVDA baseline retain their recorded evidence gates. Read the
+This is not a claim of universal superiority. Dart
+TUI retains general rendering and stock-model advantages. Read the
 [requirements-based comparison, limitations and archived patch
 evidence](assets/terminal-backend.md).
 
@@ -319,14 +322,16 @@ final theme = RailTheme(
 );
 ```
 
-| Argument | Purpose | Default behavior |
-|---|---|---|
-| `io` | Declarative terminal recipe | `IoRecipe.native()` |
-| `interaction` | Mode and screen-reader preference | Automatic resolution |
-| `colors` | Background and whole-palette preference | Structural theme's authored palette |
-| `selectionStyle` | Single-choice selection presentation | Theme default |
-| `onResolved` | Observe resolved theme configuration | No callback |
-| `hints` | Supply immutable environment observations | Passive/default resolution |
+
+| Argument         | Purpose                                   | Default behavior                    |
+| ---------------- | ----------------------------------------- | ----------------------------------- |
+| `io`             | Declarative terminal recipe               | `IoRecipe.native()`                 |
+| `interaction`    | Mode and screen-reader preference         | Automatic resolution                |
+| `colors`         | Background and whole-palette preference   | Structural theme's authored palette |
+| `selectionStyle` | Single-choice selection presentation      | Theme default                       |
+| `onResolved`     | Observe resolved theme configuration      | No callback                         |
+| `hints`          | Supply immutable environment observations | Passive/default resolution          |
+
 
 Collection arguments—choices, multi-select defaults, supplementary help and
 multi-spinner task names—are snapshotted when the component is created. Later
@@ -392,9 +397,9 @@ Colour resolution has three layers:
 
 1. The structural theme supplies authored light/dark defaults.
 2. Theme-level `ColorPreferences` can select a background or replace the whole
-   palette.
+ palette.
 3. Component-level `ComponentColors` can replace a palette or override semantic
-   roles for one component.
+ roles for one component.
 
 ```dart
 final theme = RailTheme(
@@ -452,22 +457,24 @@ how that task looks. Interactive methods return reusable `ThemePrompt<T>`
 handles; feedback methods return handles whose presentation is explicitly
 presented, started, finished or stopped.
 
-| Workflow | Methods | Answer type |
-|---|---|---|
-| Text and secrets | `textInput`, `password`, `multiline` | `String` |
-| Booleans | `confirm`, `checkbox`, `toggle` | `bool` |
-| Single choice | `select`, `radio` | `T` |
-| Multiple choice | `multiSelect` | `List<T>` |
-| Hierarchical choice | `treeSelect` | `T` |
-| Ordering | `sortableSelect` | `List<T>` |
-| Search and suggestions | `autocomplete`, `searchSelect` | `String` / `T` |
-| Continuous values | `slider`, `rangeSlider` | `String` / `(String, String)` |
-| Numbers | `numberInput` | `NumericAnswer?` |
-| Network-shaped values | `portInput`, `ipAddressInput`, `urlInput`, `emailInput` | `int`, `IPAddressValue`, `String` |
-| Dates and time | `dateInput`, `timeInput`, `durationInput`, `timezoneSelect`, `cronInput` | Typed value models |
-| Structured entry | `tagInput`, `maskedInput`, `colorInput` | `List<String>`, `MaskedValue`, `ColorValue?` |
-| Filesystem | `pathInput`, `filePicker`, `directoryPicker` | `String` |
-| Key capture | `keypress`, `keybind`, `joinedKeybind` | `KeyGesture`, `List<String>`, `String` |
+
+| Workflow               | Methods                                                                  | Answer type                                  |
+| ---------------------- | ------------------------------------------------------------------------ | -------------------------------------------- |
+| Text and secrets       | `textInput`, `password`, `multiline`                                     | `String`                                     |
+| Booleans               | `confirm`, `checkbox`, `toggle`                                          | `bool`                                       |
+| Single choice          | `select`, `radio`                                                        | `T`                                          |
+| Multiple choice        | `multiSelect`                                                            | `List<T>`                                    |
+| Hierarchical choice    | `treeSelect`                                                             | `T`                                          |
+| Ordering               | `sortableSelect`                                                         | `List<T>`                                    |
+| Search and suggestions | `autocomplete`, `searchSelect`                                           | `String` / `T`                               |
+| Continuous values      | `slider`, `rangeSlider`                                                  | `String` / `(String, String)`                |
+| Numbers                | `numberInput`                                                            | `NumericAnswer?`                             |
+| Network-shaped values  | `portInput`, `ipAddressInput`, `urlInput`, `emailInput`                  | `int`, `IPAddressValue`, `String`            |
+| Dates and time         | `dateInput`, `timeInput`, `durationInput`, `timezoneSelect`, `cronInput` | Typed value models                           |
+| Structured entry       | `tagInput`, `maskedInput`, `colorInput`                                  | `List<String>`, `MaskedValue`, `ColorValue?` |
+| Filesystem             | `pathInput`, `filePicker`, `directoryPicker`                             | `String`                                     |
+| Key capture            | `keypress`, `keybind`, `joinedKeybind`                                   | `KeyGesture`, `List<String>`, `String`       |
+
 
 Feedback methods are `text`, `progress`, `spinner` and `multiSpinner`. They
 present information or an operation's state rather than requesting an answer.
@@ -491,42 +498,6 @@ Use `finish()` when an operation has a truthful outcome and `stop()` when
 presentation ends without one. Live feedback can remain active while a prompt
 runs, sharing the same output and session. The final active component ending
 restores terminal resources.
-
-## Examples and visual reference
-
-The runnable examples cover every component under every structural theme:
-**15 × 38 = 570 combinations**. Each file shows exactly one component, one
-structural theme and one colour theme.
-
-```console
-dart run example/rail/text_input.dart
-dart run example/branch/tree_select.dart
-dart run example/box/multi_select.dart --scripted
-```
-
-Add `--scripted` to replay a fixed linear answer without a terminal; redirected
-output also replays automatically. The four feedback components need no input.
-See [example/README.md](example/README.md) for the folder, component and palette
-inventory.
-
-For static visual comparison:
-
-- [15 prompt structures](assets/prototype-themes/structures.html) compares four
-  components across all structural themes.
-- [45-theme atlas](assets/prototype-themes/index.html) combines structures and
-  palettes.
-
-These are static references, not working prompts. Open the HTML directly, or
-serve the complete folder locally so its data, gallery links and images work
-together:
-
-```console
-python tool/serve_theme_atlas.py
-```
-
-Then visit <http://127.0.0.1:8765/structures.html>. The HTML and images live in
-`assets/`; the Python generator and local server live in `tool/`, not
-`example/`.
 
 ## Recipes
 
@@ -689,17 +660,15 @@ framed paste is literal data and never executes commands.
 
 ## Accessibility status
 
-Accessibility is **not** qualified by the automated tests. The whole-library
-Windows Terminal + NVDA baseline has not been performed, and no screen-reader
-usability, accessibility qualification or real-terminal colour-quality claim
-is made.
+Accessibility qualification rests on human assessment, not on the automated
+tests alone. The independent interaction and colour release gates passed on
+2026-12-06 by maintainer verdict; the earlier `1.0.0` waiver is superseded.
 
 A focused human check of Password entry with real keyboard typing at one
 historical revision completed both sessions without NVDA character or length
-disclosure. That verifies one recorded Windows Terminal/NVDA configuration only
-and is not a broader qualification. The interaction and colour release gates
-are waived by explicit maintainer decision, not passed. See the [editable
-probe](assets/editable-probe.md) for evidence and limitations.
+disclosure. That verifies one recorded Windows Terminal/NVDA configuration
+only. See the [editable probe](assets/editable-probe.md) for evidence and
+limitations.
 
 ## Project handbook
 
@@ -709,16 +678,18 @@ Use this section when working on Trelis itself rather than consuming it.
 
 ### Find the right document
 
-| Goal | Start here |
-|---|---|
-| Use the Dart API | [Public API overview](docs/public-api-overview.md) |
-| Understand terminology | [GLOSSARY.md](GLOSSARY.md) |
-| Migrate an existing application | [Theme-instance migration guide](docs/adaptive-theme-public-api-migration.md) |
-| Understand terminal ownership | [ADR-0001](docs/adr/0001-separate-components-from-terminal-ownership.md) |
-| Review presentation architecture | [Adaptive-theme implementation plan](docs/adaptive-theme-implementation-plan.md) |
-| Review accessibility design | [Adaptive-theme accessibility design](docs/adaptive-theme-accessibility-design.md) |
-| Follow implementation work | [Git-backed issue tracker](docs/issues/) |
-| Check internal test-only component behavior | [Internal compatibility reference](docs/internal-component-compatibility.md) |
+
+| Goal                                        | Start here                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Use the Dart API                            | [Public API overview](docs/public-api-overview.md)                                 |
+| Understand terminology                      | [GLOSSARY.md](GLOSSARY.md)                                                         |
+| Migrate an existing application             | [Theme-instance migration guide](docs/adaptive-theme-public-api-migration.md)      |
+| Understand terminal ownership               | [ADR-0001](docs/adr/0001-separate-components-from-terminal-ownership.md)           |
+| Review presentation architecture            | [Adaptive-theme implementation plan](docs/adaptive-theme-implementation-plan.md)   |
+| Review accessibility design                 | [Adaptive-theme accessibility design](docs/adaptive-theme-accessibility-design.md) |
+| Follow implementation work                  | [Git-backed issue tracker](docs/issues/)                                           |
+| Check internal test-only component behavior | [Internal compatibility reference](docs/internal-component-compatibility.md)       |
+
 
 Issues and specs are versioned Markdown under `docs/issues/<feature-slug>/`.
 Each feature has a `spec.md` and numbered issue files under `issues/`. Claim,
@@ -747,12 +718,10 @@ the PowerShell scripts in `test/`, including `text_input_windows.ps1`.
 
 ### Release status and evidence
 
-Trelis `1.0.0` is the official stable release, using the theme-instance public
+Trelis `1.0.1` is the official stable release, using the theme-instance public
 API described in this README. The independent interaction and colour release
-gates did not receive their required human evidence and were explicitly waived
-on 2026-11-30 as risk acceptance. The stable package version does not imply
-accessibility qualification, screen-reader usability or real-terminal colour
-quality.
+gates passed on 2026-12-06 by maintainer verdict, superseding the scoped
+`1.0.0` waiver.
 
 The prerelease `dart pub publish --dry-run` output is retained as historical
 evidence in the
@@ -813,8 +782,8 @@ non-capable output, but input exhaustion still produces `InputEnded`.
 
 ### Does rich mode imply accessibility?
 
-No. Rich describes in-place presentation, not accessibility qualification. The
-whole-library screen-reader baseline remains unperformed.
+No. Rich describes in-place presentation. Accessibility qualification comes
+from the human release-gate assessment, not from the interaction mode.
 
 ## Troubleshooting
 

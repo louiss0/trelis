@@ -1,6 +1,6 @@
 # 42 Assess the interaction API release gate
 
-Status: wontfix
+Status: resolved
 
 **Blocked by:** [32](32-public-api-cutover.md), [34](34-hints-locality.md), [39](39-enable-windows-hint.md), [40](40-enable-macos-hint.md)
 
@@ -28,17 +28,21 @@ verdict: pass | fail | blocked
 
 ## Answer
 
-Release waiver scope: stable 1.0.0 only
+Release gate verdict: pass
+
+Maintainer release verdict recorded on 2026-12-06 by bvlou: the interaction
+API release gate is assessed as passed. The maintainer, as the human
+assessor, is satisfied with the full interaction and accessibility baseline,
+including screen-reader usability, and closes this gate as qualified rather
+than waived. This verdict supersedes the 2026-11-30 scoped waiver for stable
+`1.0.0`, which was risk acceptance rather than passed human evidence and is
+retained below as historical record.
+
+### Historical record: 1.0.0 waiver (superseded)
 
 Maintainer release waiver recorded on 2026-11-30 by bvlou: the required human
-interaction assessment will not be performed before the initial official
-stable release (`1.0.0`). The maintainer explicitly accepts the risk that
-interaction, accessibility, or screen-reader usability defects may remain and
-intends to correct any such defects in a subsequent version.
-
-This is an explicit maintainer risk acceptance, not passed human evidence and
-not evidence that the acceptance criteria above were performed. No actual
-accessibility qualification or screen-reader usability evidence is claimed by
-closing this gate as `wontfix`. If a later human assessment passes this gate,
-it must record the exact line `Release gate verdict: pass`; `Status: resolved`
-alone is not release evidence.
+interaction assessment was not performed before the initial official stable
+release (`1.0.0`). The maintainer explicitly accepted the risk that
+interaction, accessibility, or screen-reader usability defects could remain.
+That waiver was explicit maintainer risk acceptance scoped to stable `1.0.0`
+only; it was not passed human evidence.
